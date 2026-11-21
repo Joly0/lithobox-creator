@@ -120,11 +120,13 @@ const client = new GeometryClient(
     status.textContent = fine ? t('status.builtFine', { ms: Math.round(ms), res: lastRes }) : t('status.built', { ms: Math.round(ms) });
     // a new build clears the failure shown by the last one
     statusError.textContent = '';
+    applyShare();
   },
   (err) => {
     // the failure is announced through the alert element, not the progress line
     status.textContent = '';
     statusError.textContent = t('status.error', { error: err });
+    applyShare();
   },
   (busy) => document.body.classList.toggle('busy', busy),
 );
@@ -547,10 +549,12 @@ const phone = matchMedia('(max-width: 760px)');
 const splitter = $('splitter');
 let share: number | null = null; // null: the stylesheet's default height
 
-/** Height the preview and the settings share: the column minus the bar, the handle and the stage's border. */
+/** Height the preview and the settings share: the column minus the bar, the handle, the stage's border and the status rows. */
 function room(): number {
   const layout = document.querySelector('.layout')!.getBoundingClientRect().height;
-  return layout - document.querySelector<HTMLElement>('.outbar')!.offsetHeight - splitter.offsetHeight - 1;
+  // the status line and the failure alert live in the stage too, so the preview must leave room for them
+  const statusRows = $('status').offsetHeight + $('statusError').offsetHeight;
+  return layout - document.querySelector<HTMLElement>('.outbar')!.offsetHeight - splitter.offsetHeight - 1 - statusRows;
 }
 
 function applyShare(): void {

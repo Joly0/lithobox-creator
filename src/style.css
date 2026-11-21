@@ -218,14 +218,15 @@ body.no-3d .viewbar label, body.no-3d .viewbar button { display: none; }
 .viewbar > * { pointer-events: auto; background: color-mix(in srgb, var(--panel) 85%, transparent); border-radius: 8px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 6px; }
 .viewbar input[type='range'] { width: 110px; }
 /* build progress and failures: a row under the model, never over it */
-.status { grid-column: 1; margin: 0; padding: 0 14px 8px; color: var(--muted); font-size: 12px; }
-#status { grid-row: 3; }
+.status { grid-column: 1; margin: 0; padding: 0 14px 8px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+/* progress keeps one line whether or not it has text, so the canvas never jumps */
+#status { grid-row: 3; min-height: calc(1.45em + 8px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #statusError { grid-row: 4; }
-/* an empty live region keeps its place in the accessibility tree without taking space */
-.status:empty { height: 0; padding: 0; overflow: hidden; }
-body.busy #status:empty { height: auto; padding: 0 14px 8px; overflow: visible; }
+/* the failure line appears only on failure: empty, it keeps its live region but no space */
+#statusError:empty { height: 0; padding: 0; overflow: hidden; }
 .status.error { color: var(--warn); }
-body.busy .status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 0.8s infinite alternate; }
+/* the build dot: inline-block, or a block <p> gives it no size */
+body.busy #status::before { content: ''; display: inline-block; vertical-align: middle; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent); animation: pulse 0.8s infinite alternate; }
 @keyframes pulse { to { opacity: 0.2; } }
 
 .outbar { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; align-items: flex-end; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--line); }

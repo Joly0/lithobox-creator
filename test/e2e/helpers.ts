@@ -21,10 +21,7 @@ export async function built(page: Page, timeout = 120_000): Promise<void> {
         const failure = page.locator('#statusError');
         const failureText = (await failure.textContent()) ?? '';
         if (failureText.trim()) return 'build error';
-        const status = page.locator('#status');
-        const cls = (await status.getAttribute('class')) ?? '';
-        if (cls.includes('error')) return 'build error';
-        return (await status.textContent()) ?? '';
+        return (await page.locator('#status').textContent()) ?? '';
       },
       { timeout },
     )
