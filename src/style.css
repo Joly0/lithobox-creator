@@ -25,6 +25,8 @@
   }
 }
 * { box-sizing: border-box; }
+/* a file input a real button opens: out of sight but still focusable and labelled */
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; display: flex; flex-direction: column; }
 button, input, select { font: inherit; color: inherit; }
@@ -200,7 +202,7 @@ select { width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-ra
 .btn.link-size[aria-pressed='true'] .cut { display: none; }
 .pformat-size { margin: 4px 0 0; }
 
-.stage { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; background: var(--stage); }
+.stage { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: auto 1fr auto auto; min-width: 0; min-height: 0; background: var(--stage); }
 .stage #viewport { grid-row: 1 / 3; grid-column: 1; position: relative; min-height: 320px; }
 .stage #viewport canvas { position: absolute; inset: 0; display: block; }
 .no-webgl { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; padding: 24px; text-align: center; color: var(--muted); max-width: 520px; margin: auto; }
@@ -215,8 +217,13 @@ body.no-3d .viewbar label, body.no-3d .viewbar button { display: none; }
 .viewbar { grid-row: 1; grid-column: 1; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 14px; pointer-events: none; }
 .viewbar > * { pointer-events: auto; background: color-mix(in srgb, var(--panel) 85%, transparent); border-radius: 8px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 6px; }
 .viewbar input[type='range'] { width: 110px; }
-.status { color: var(--muted); font-size: 12px; margin-left: auto; }
-.status:empty { display: none; }
+/* build progress and failures: a row under the model, never over it */
+.status { grid-column: 1; margin: 0; padding: 0 14px 8px; color: var(--muted); font-size: 12px; }
+#status { grid-row: 3; }
+#statusError { grid-row: 4; }
+/* an empty live region keeps its place in the accessibility tree without taking space */
+.status:empty { height: 0; padding: 0; overflow: hidden; }
+body.busy #status:empty { height: auto; padding: 0 14px 8px; overflow: visible; }
 .status.error { color: var(--warn); }
 body.busy .status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 0.8s infinite alternate; }
 @keyframes pulse { to { opacity: 0.2; } }
@@ -266,7 +273,8 @@ a.btn { color: var(--fg); text-decoration: none; }
   .stage #viewport { height: 30dvh; min-height: 0; }
   .viewbar { position: absolute; top: 0; left: 0; right: 0; padding: 8px; gap: 6px; }
   .viewbar input[type='range'] { width: 80px; }
-  .status { display: none; }
+  /* build progress and failures stay visible, as one compact line under the preview */
+  .status { padding: 0 12px 6px; }
   /* the handle between the preview and the settings (drag it; see main.ts) */
   .splitter { display: block; order: 2; flex: none; height: 22px; position: relative; background: var(--panel); border-bottom: 1px solid var(--line); touch-action: none; cursor: row-resize; }
   .splitter::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 2px; background: var(--muted); opacity: 0.6; }

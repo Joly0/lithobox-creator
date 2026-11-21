@@ -51,7 +51,8 @@
       <div class="brand"><span class="logo"></span><span data-i18n="app.title"></span><button type="button" id="version" class="version"></button></div>
       <div class="top-actions">
         <button type="button" id="saveProject" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
-        <label class="btn small" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span><input type="file" id="projectFile" accept=".lithobox" hidden /></label>
+        <button type="button" class="btn small" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span></button>
+        <input type="file" id="projectFile" class="visually-hidden" accept=".lithobox" aria-labelledby="projectOpen" />
         <button type="button" id="feedbackOpen" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg><span class="btn-text" data-i18n="feedback.button"></span></button>
         <!-- what the page is, and links to the other pages: closed so the app keeps its layout, but in the page for search engines -->
         <details class="about" id="about">
@@ -87,7 +88,8 @@
         <div class="feedback-field">
           <span><span data-i18n="feedback.shots"></span> <small data-i18n="feedback.shotsHint"></small></span>
           <div id="feedbackShots" class="feedback-shots"></div>
-          <label id="feedbackShotAdd" class="btn small"><span data-i18n="feedback.shotAdd"></span><input type="file" id="feedbackShotFile" accept="image/*" multiple hidden /></label>
+          <button type="button" id="feedbackShotAdd" class="btn small" data-i18n="feedback.shotAdd"></button>
+          <input type="file" id="feedbackShotFile" class="visually-hidden" accept="image/*" multiple aria-labelledby="feedbackShotAdd" />
         </div>
         <label class="feedback-field"><span><span data-i18n="feedback.email"></span> <small data-i18n="feedback.emailHint"></small></span><input type="email" name="email" maxlength="254" placeholder="name@example.com" autocomplete="email" /></label>
         <!-- empty for people; bots fill it in and the server then drops the message -->
@@ -118,7 +120,8 @@
             <p class="hint" data-i18n="profile.hint"></p>
             <p id="profileInfo" class="hint"></p>
             <div class="profile-actions">
-              <label class="btn small"><span data-i18n="profile.load"></span><input type="file" id="profileFile" accept=".3mf" hidden /></label>
+              <button type="button" class="btn small" id="profileLoad" data-i18n="profile.load"></button>
+              <input type="file" id="profileFile" class="visually-hidden" accept=".3mf" aria-labelledby="profileLoad" />
               <button id="profileClear" class="link" data-i18n="profile.clear"></button>
             </div>
           </details>
@@ -143,8 +146,10 @@
           <label><input type="checkbox" id="lamp" /> <span data-i18n="ui.lamp"></span></label>
   <label><input type="checkbox" id="printView" /> <span data-i18n="ui.printView"></span></label>
           <button id="frame" class="link" data-i18n="ui.frame"></button>
-          <span id="status" class="status"></span>
         </div>
+        <!-- build progress and failures sit under the model at every width, so they never cover it -->
+        <p id="status" class="status" role="status"></p>
+        <p id="statusError" class="status error" role="alert"></p>
       </section>
       <!-- phone only: drag to share the screen between the preview and the settings -->
       <div id="splitter" class="splitter" role="separator" aria-orientation="horizontal" tabindex="0"></div>

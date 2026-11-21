@@ -63,6 +63,7 @@ export async function sendFeedback(data: Record<string, unknown>): Promise<void>
 /** The labels that are not plain text in the page; call again after a language change. */
 export function renderFeedback(): void {
   $('feedbackOpen').setAttribute('aria-label', t('feedback.button'));
+  $('feedbackShotAdd').setAttribute('aria-label', t('feedback.shotAdd'));
   $('feedbackShots').querySelectorAll('button').forEach((b) => b.setAttribute('aria-label', t('feedback.shotRemove')));
   ($('feedbackMessage') as HTMLTextAreaElement).placeholder = t('feedback.placeholder');
 }
@@ -113,6 +114,7 @@ export function wireFeedback(shape: () => string): void {
     renderShots();
   };
   const picker = $('feedbackShotFile') as HTMLInputElement;
+  $('feedbackShotAdd').addEventListener('click', () => picker.click());
   picker.addEventListener('change', () => {
     void addShots([...(picker.files ?? [])]);
     picker.value = '';

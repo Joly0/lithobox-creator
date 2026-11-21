@@ -17,6 +17,10 @@ export async function built(page: Page, timeout = 120_000): Promise<void> {
   await expect
     .poll(
       async () => {
+        // a failed build goes to the alert element, a finished one to the status line
+        const failure = page.locator('#statusError');
+        const failureText = (await failure.textContent()) ?? '';
+        if (failureText.trim()) return 'build error';
         const status = page.locator('#status');
         const cls = (await status.getAttribute('class')) ?? '';
         if (cls.includes('error')) return 'build error';
@@ -36,6 +40,8 @@ export async function armBuild(page: Page): Promise<void> {
       s.textContent = '';
       s.className = 'status';
     }
+    const e = document.getElementById('statusError');
+    if (e) e.textContent = '';
   });
 }
 

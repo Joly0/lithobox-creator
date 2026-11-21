@@ -96,6 +96,7 @@ function showNoViewer(): void {
 
 if (!startViewer()) showNoViewer();
 const status = $('status');
+const statusError = $('statusError');
 const client = new GeometryClient(
   (r, ms, res, from) => {
     // a build of the shape shown before (still running when the shape changed): its slots would
@@ -117,11 +118,13 @@ const client = new GeometryClient(
     // say whether the relief shown is the quick sketch or the chosen detail
     const fine = lastRes < PREVIEW_RES && r.parts.some((p) => p.relief);
     status.textContent = fine ? t('status.builtFine', { ms: Math.round(ms), res: lastRes }) : t('status.built', { ms: Math.round(ms) });
-    status.className = 'status';
+    // a new build clears the failure shown by the last one
+    statusError.textContent = '';
   },
   (err) => {
-    status.textContent = t('status.error', { error: err });
-    status.className = 'status error';
+    // the failure is announced through the alert element, not the progress line
+    status.textContent = '';
+    statusError.textContent = t('status.error', { error: err });
   },
   (busy) => document.body.classList.toggle('busy', busy),
 );
@@ -491,6 +494,7 @@ function renderProfile(): void {
   $('profileClear').hidden = !profile;
 }
 
+$('profileLoad').addEventListener('click', () => $<HTMLInputElement>('profileFile').click());
 $<HTMLInputElement>('profileFile').addEventListener('change', async (e) => {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -637,6 +641,7 @@ $('saveProject').addEventListener('click', async () => {
   const { photos, slots } = pictures.snapshot();
   save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${baseName()}${PROJECT_EXT}`);
 });
+$('projectOpen').addEventListener('click', () => $<HTMLInputElement>('projectFile').click());
 $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -702,9 +707,11 @@ function translateStatic(): void {
   langSel.value = document.documentElement.lang;
   $('saveProject').title = t('project.saveHint');
   $('projectOpen').title = t('project.openHint');
-  // on a phone these two show only their icon
+  // on a phone these show only their icon, so each keeps an accessible name
   $('saveProject').setAttribute('aria-label', t('project.save'));
-  $('projectFile').setAttribute('aria-label', t('project.open'));
+  $('projectOpen').setAttribute('aria-label', t('project.open'));
+  $('profileLoad').setAttribute('aria-label', t('profile.load'));
+  document.querySelector('#about summary')?.setAttribute('aria-label', t('seo.about'));
   $('foldPreview').title = t(document.body.classList.contains('preview-folded') ? 'ui.previewShow' : 'ui.previewHide');
   splitter.setAttribute('aria-label', t('ui.splitter'));
   splitter.title = t('ui.splitter');
@@ -748,6 +755,16 @@ for (const el of viewToggles)
 // a reload can bring back ticked boxes and moved sliders: apply them like a click would
 // the About panel lies over the app: a click anywhere else closes it
 const about = document.getElementById('about') as HTMLDetailsElement;
+const aboutSummary = about.querySelector('summary') as HTMLElement;
 document.addEventListener('click', (e) => { if (!about.contains(e.target as Node)) about.open = false; });
+// Escape closes it too, and puts focus back on the summary that opened it. A modal's own
+// Escape (the changes list or the feedback form) is left alone.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !about.open) return;
+  if (document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  about.open = false;
+  aboutSummary.focus();
+});
 
 replayRestored(staticInputs);
