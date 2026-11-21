@@ -7,6 +7,20 @@ stable ids, the status line and downloaded files (not layout or CSS classes), an
 proves the canvas really draws by checking a screenshot of the preview is neither
 blank nor a flat colour.
 
+## Why Playwright
+
+The suite is a regression suite that must block deployment, so it needs the
+machinery around the clicks as much as the clicks: assertions with retries and
+timeouts, fixtures for shared setup, `page.route` for mocking the feedback
+server and trapping downloads, and a reporter whose output GitHub Actions
+understands. Playwright provides all of that out of the box and installs its
+browser in one step (`npx playwright install chromium`) on ubuntu-latest, which
+the deployment workflow relies on. puppeteer-core would have needed a hand-built
+harness around every one of those pieces, with no CI integration to show for it.
+Where Playwright's bundled Chromium cannot start at all (containers without its
+system libraries), the CDP mode below drives an external Chrome instead, so the
+same specs cover both worlds.
+
 ## How to run
 
 ```sh
@@ -54,10 +68,13 @@ E2E_CDP_ENDPOINT=http://localhost:9222 npx playwright test -c test/e2e/playwrigh
 
 In this CDP mode the external Chrome has one shared profile, so the suite clears
 the app's local storage and IndexedDB before every test and must run with a single
-worker. `E2E_CDP_APP` points the tests at another URL, for example when several
-worktrees share one emulator and each serves the app on its own port. Downloads are
-verified by capturing the blob the app hands to the browser. CI and developer
-machines do not need any of this.
+worker. Each page gets the locale and the 1280x900 desktop viewport of the normal
+config pinned through CDP emulation, so the layout matches CI (the external Chrome
+keeps its own size otherwise); a test that needs the phone layout calls
+`emulatePhone()`. `E2E_CDP_APP` points the tests at another URL, for example when
+several worktrees share one emulator and each serves the app on its own port.
+Downloads are verified by capturing the blob the app hands to the browser. CI and
+developer machines do not need any of this.
 
 ## CI
 

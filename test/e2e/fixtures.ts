@@ -71,6 +71,15 @@ export const test = endpoint
         // suite's text assertions and the app's language detection see English
         const session = await context.newCDPSession(page);
         await session.send('Emulation.setLocaleOverride', { locale: 'en-US' });
+        // the shared Chrome also keeps its own size (a phone emulator's, say): pin
+        // the config's 1280x900 desktop viewport, so the layout matches CI and the
+        // local check is not silently phone-only; emulatePhone() overrides it
+        await session.send('Emulation.setDeviceMetricsOverride', {
+          width: 1280,
+          height: 900,
+          deviceScaleFactor: 1,
+          mobile: false,
+        });
         await clearStorage(page);
         await use(page);
         await page.close();
@@ -87,6 +96,15 @@ export async function freshPage(
 ): Promise<{ page: Page; close: () => Promise<void> }> {
   if (endpoint) {
     const page = await context.newPage();
+    // the same pinned locale and desktop viewport as the page fixture above
+    const session = await context.newCDPSession(page);
+    await session.send('Emulation.setLocaleOverride', { locale: 'en-US' });
+    await session.send('Emulation.setDeviceMetricsOverride', {
+      width: 1280,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
     // give a just-closed page's IndexedDB connection time to drop before clearing
     await page.waitForTimeout(300);
     await clearStorage(page);

@@ -113,32 +113,36 @@ test('the Rate tab on the preview edge opens the rating panel, stars and message
   expect(body.message).toBe('The suite checks the rating panel.');
 });
 
-test.use({ viewport: { width: 390, height: 844 } });
-test('on a phone the rating appears as a strip above the download bar after a download', async ({ page }) => {
-  await emulatePhone(page);
-  await open(page, '/');
-  await built(page);
+// The phone size lives inside this describe: a file-level test.use would shrink
+// the dialog and Rate tab tests too, and at 390 px the Rate tab is hidden.
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('on a phone the rating appears as a strip above the download bar after a download', async ({ page }) => {
+    await emulatePhone(page);
+    await open(page, '/');
+    await built(page);
 
-  // before any download there is no tab and no strip on a phone
-  await expect(page.locator('#rateTab')).toBeHidden();
-  await expect(page.locator('#rateBody')).toBeHidden();
+    // before any download there is no tab and no strip on a phone
+    await expect(page.locator('#rateTab')).toBeHidden();
+    await expect(page.locator('#rateBody')).toBeHidden();
 
-  const file = await download(page, '#export3mf', 'lithobox-box.3mf', true);
-  expect(file.length).toBeGreaterThan(1_000);
+    const file = await download(page, '#export3mf', 'lithobox-box.3mf', true);
+    expect(file.length).toBeGreaterThan(1_000);
 
-  // the app waits out the browser's own download prompt, then slides the strip in
-  await expect(page.locator('#rate')).toHaveClass(/open/, { timeout: 10_000 });
-  await expect(page.locator('#rateBody')).toBeVisible();
+    // the app waits out the browser's own download prompt, then slides the strip in
+    await expect(page.locator('#rate')).toHaveClass(/open/, { timeout: 10_000 });
+    await expect(page.locator('#rateBody')).toBeVisible();
 
-  // the strip sits above the download bar, covering nothing
-  const rate = await page.locator('#rate').boundingBox();
-  const bar = await page.locator('.outbar').boundingBox();
-  expect(rate).toBeTruthy();
-  expect(bar).toBeTruthy();
-  expect(rate!.y + rate!.height).toBeLessThanOrEqual(bar!.y + 2);
+    // the strip sits above the download bar, covering nothing
+    const rate = await page.locator('#rate').boundingBox();
+    const bar = await page.locator('.outbar').boundingBox();
+    expect(rate).toBeTruthy();
+    expect(bar).toBeTruthy();
+    expect(rate!.y + rate!.height).toBeLessThanOrEqual(bar!.y + 2);
 
-  // stars work on the phone too, and the preview still draws behind everything
-  await page.locator('#rateStars .star').nth(4).click();
-  await expect(page.locator('#rateForm')).toBeVisible();
-  await expect(page.locator('#viewport canvas')).toBeVisible();
+    // stars work on the phone too, and the preview still draws behind everything
+    await page.locator('#rateStars .star').nth(4).click();
+    await expect(page.locator('#rateForm')).toBeVisible();
+    await expect(page.locator('#viewport canvas')).toBeVisible();
+  });
 });

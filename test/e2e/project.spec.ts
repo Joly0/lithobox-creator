@@ -22,6 +22,7 @@ test('a saved project reopens with its settings and pictures', async ({ page, br
 
   // open it in a browser with empty storage, like the person the file was sent to
   const second = await freshPage(browser, context);
+  await blockExternals(second.page);
   second.page.on('dialog', (d) => void d.accept());
   await second.page.goto(`${APP}/`);
   await built(second.page);
