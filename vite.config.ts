@@ -51,5 +51,7 @@ export default defineConfig({
   test: {
     // the geometry tests build whole lamps: slow on shared CI runners
     testTimeout: 60000,
+    // unit tests only: the browser suite in test/e2e runs with Playwright (npm run test:e2e)
+    include: ['test/*.test.ts'],
   },
 });

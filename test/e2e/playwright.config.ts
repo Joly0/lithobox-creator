@@ -1,0 +1,33 @@
+// Playwright configuration for the core-feature browser suite.
+// Runs the built app (npm run build first) through `vite preview`, so the suite
+// exercises the same bundle the site deploys, worker and all.
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: '.',
+  timeout: 120_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: true,
+  // the shape tests build whole lamps in SwiftShader, so keep the parallel load modest
+  workers: process.env.CI ? 4 : 8,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: 'http://localhost:4173',
+    viewport: { width: 1280, height: 900 },
+    launchOptions: {
+      // no GPU in CI or in a container: draw WebGL through SwiftShader everywhere,
+      // so results are the same on a developer's machine and on a runner
+      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    },
+  },
+  // the preview server is managed outside the suite in CDP mode (it serves on the port
+  // the emulator's reverse tunnel points at, not this one)
+  webServer: process.env.E2E_CDP_ENDPOINT
+    ? undefined
+    : {
+        command: 'npm run preview -- --port 4173 --strictPort',
+        url: 'http://localhost:4173',
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+      },
+});
