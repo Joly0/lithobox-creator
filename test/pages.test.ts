@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { languageFromPath, languages } from '../src/i18n';
 import { getShape } from '../src/shapes';
-import { HOME_LANGUAGES, localizePage, SHAPE_PAGES, shapeFromPath, shapePage, sitemapXml } from '../src/i18n/pages';
+import { localizePage, notFoundPage, SHAPE_PAGES, shapeFromPath, shapePage, SITE, sitemapXml } from '../src/i18n/pages';
 
 const html = readFileSync('index.html', 'utf8');
 const dict = (lang: string) => JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'));
@@ -109,12 +109,12 @@ describe('language pages', () => {
   });
 
   it('generates a sitemap from the page lists: every page once, a lastmod, alternates only on the home pages', () => {
-    const sitemap = sitemapXml('2026-11-22');
+    const sitemap = sitemapXml('2026-11-22', languages);
     expect(sitemap).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">');
-    // one entry per page: five home pages plus one per shape page, each with the commit date
-    expect(sitemap.match(/<url>/g)!.length).toBe(HOME_LANGUAGES.length + SHAPE_PAGES.length);
+    // one entry per page: one home page per language plus one per shape page, each with the commit date
+    expect(sitemap.match(/<url>/g)!.length).toBe(languages.length + SHAPE_PAGES.length);
     const slice = (after: string) => sitemap.slice(sitemap.indexOf(after)).slice(0, sitemap.slice(sitemap.indexOf(after)).indexOf('</url>'));
-    for (const lang of HOME_LANGUAGES) {
+    for (const lang of languages) {
       const loc = lang === 'en' ? '<loc>https://lithobox.app/</loc>' : `<loc>https://lithobox.app/${lang}/</loc>`;
       const entry = slice(loc);
       expect(entry, loc).toContain('<lastmod>2026-11-22</lastmod>');
@@ -129,6 +129,19 @@ describe('language pages', () => {
       // no language variants exist, so no alternates on a shape page
       expect(entry, page.slug).not.toContain('xhtml:link');
     }
+  });
+
+  it('picks up a new locale in both the pages and the sitemap, from the same list', () => {
+    // a new locale file would add a built page and a sitemap entry, alternates included
+    const sitemap = sitemapXml('2026-11-22', [...languages, 'nl']);
+    expect(sitemap).toContain('<url><loc>https://lithobox.app/nl/</loc><lastmod>2026-11-22</lastmod>');
+    expect(sitemap).toContain('<xhtml:link rel="alternate" hreflang="nl" href="https://lithobox.app/nl/"/>');
+  });
+
+  it('keeps the home page hreflang list and the locale files in step', () => {
+    // the sitemap's home entries are the built language pages; the HTML alternates must name them all
+    const hreflangs = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)"/g)].map((m) => m[1]).filter((lang) => lang !== 'x-default');
+    expect([...hreflangs].sort()).toEqual(languages);
   });
 
   it('rewrites the JSON-LD per page: the page url, one language and the page texts', () => {
@@ -152,6 +165,18 @@ describe('language pages', () => {
     expect(shape["description"]).toBe(page.texts['seo.description']);
   });
 
+  it('keeps &, quotes and < raw in the JSON-LD', () => {
+    // inside a script no HTML entities are decoded, so the JSON must carry the raw text
+    const raw = localizePage(html, 'de', { ...dict('de'), 'seo.heading': 'Leuchtboxen & Lampen "XL" <3' });
+    const app = jsonLd(raw).find((node) => node["@type"] === 'WebApplication')!;
+    expect(app["name"]).toBe('Leuchtboxen & Lampen "XL" <3');
+    expect(app["description"]).toBe(dict('de')['seo.description']);
+    // the < is JSON-escaped in the script text, so a </script> inside a string cannot close the tag
+    expect(raw).toContain('Leuchtboxen & Lampen \\"XL\\" \\u003c3');
+    // and the other JSON-LD texts still fail loudly when a locale misses them
+    expect(() => localizePage(html, 'de', { ...dict('de'), 'seo.heading': '' })).toThrow('https://lithobox.app/de/ has no seo.heading');
+  });
+
   it('names the organization next to the application and adds no breadcrumb node', () => {
     const nodes = jsonLd(localizePage(html, 'de', dict('de')));
     const org = nodes.find((node) => node["@type"] === 'Organization')!;
@@ -164,5 +189,13 @@ describe('language pages', () => {
     const shapeHtml = shapePage(html, SHAPE_PAGES[0], dict('en'));
     expect(pageHtml).not.toContain('BreadcrumbList');
     expect(shapeHtml).not.toContain('BreadcrumbList');
+  });
+
+  it('builds an unindexed 404 page with the stylesheet and a link to every page', () => {
+    const page = notFoundPage('/assets/x.css');
+    expect(page).toContain('<meta name="robots" content="noindex" />');
+    expect(page).toContain('<link rel="stylesheet" crossorigin href="/assets/x.css" />');
+    expect(page).toContain(`<a href="${SITE}">lithobox.app</a>`);
+    for (const p of SHAPE_PAGES) expect(page, p.slug).toContain(`href="${SITE}${p.slug}/"`);
   });
 });

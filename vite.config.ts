@@ -21,11 +21,15 @@ function languagePages(): Plugin {
     apply: 'build',
     closeBundle() {
       const html = readFileSync('dist/index.html', 'utf8');
-      for (const file of readdirSync('src/i18n/locales')) {
-        const lang = file.replace(/\.json$/, '');
+      // the language list comes from the locale files; the root page is the English home,
+      // every other locale gets a folder, and the same list feeds the sitemap so they cannot drift
+      const fileLangs = readdirSync('src/i18n/locales').map((file) => file.replace(/\.json$/, '')).sort();
+      if (!fileLangs.includes('en')) throw new Error('src/i18n/locales has no en.json');
+      const languages = ['en', ...fileLangs.filter((lang) => lang !== 'en')];
+      for (const lang of languages) {
         if (lang === 'en') continue;
         mkdirSync(`dist/${lang}`, { recursive: true });
-        writeFileSync(`dist/${lang}/index.html`, localizePage(html, lang, JSON.parse(readFileSync(`src/i18n/locales/${file}`, 'utf8'))));
+        writeFileSync(`dist/${lang}/index.html`, localizePage(html, lang, JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'))));
       }
       const en = JSON.parse(readFileSync('src/i18n/locales/en.json', 'utf8'));
       for (const page of SHAPE_PAGES) {
@@ -33,7 +37,7 @@ function languagePages(): Plugin {
         writeFileSync(`dist/${page.slug}/index.html`, shapePage(html, page, en));
       }
       // the sitemap: generated here from the same lists that made the pages above, so sitemap and pages cannot drift
-      writeFileSync('dist/sitemap.xml', sitemapXml(version().date));
+      writeFileSync('dist/sitemap.xml', sitemapXml(version().date, languages));
       // the 404 page: the page's own stylesheet with an absolute address, because GitHub Pages
       // serves this file at whatever address the visitor asked for
       const stylesheet = (/<link rel="stylesheet" crossorigin href="([^"]+)"/.exec(html)?.[1] ?? '').replace('./', '/');

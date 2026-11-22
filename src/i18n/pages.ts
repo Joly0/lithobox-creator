@@ -156,29 +156,27 @@ export const SHAPE_PAGES: ShapePage[] = [
   },
 ];
 
-/** The languages a home page exists in, in the order index.html lists its hreflang alternates. */
-export const HOME_LANGUAGES = ['en', 'de', 'fr', 'es', 'it'];
-
 /** The shape a shape page's address stands for, if it is one. */
 export function shapeFromPath(path: string): string | null {
   return SHAPE_PAGES.find((p) => path.endsWith(`/${p.slug}/`))?.shape ?? null;
 }
 
 /**
- * The sitemap for the built pages: the five language home pages (each with the hreflang
- * alternates their HTML carries) and one page per shape, all with the last commit date
- * as their lastmod. Generated from the same lists that build the pages, so they cannot drift.
+ * The sitemap for the built pages: one entry per language home page (each with the hreflang
+ * alternates the home pages carry) and one per shape page, all with the last commit date
+ * as their lastmod. The language list is the same one that builds the pages, so the two cannot drift.
  */
-export function sitemapXml(lastmod: string): string {
-  const alternates = HOME_LANGUAGES.map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}${lang === 'en' ? '' : `${lang}/`}"/>`)
+export function sitemapXml(lastmod: string, languages: string[]): string {
+  const homeUrl = (lang: string) => `${SITE}${lang === 'en' ? '' : `${lang}/`}`;
+  const alternates = languages.map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${homeUrl(lang)}"/>`)
     .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}"/>`)
     .join('');
-  const home = (lang: string) => `  <url><loc>${SITE}${lang === 'en' ? '' : `${lang}/`}</loc><lastmod>${lastmod}</lastmod>${alternates}</url>`;
+  const home = (lang: string) => `  <url><loc>${homeUrl(lang)}</loc><lastmod>${lastmod}</lastmod>${alternates}</url>`;
   const shape = (page: ShapePage) => `  <url><loc>${SITE}${page.slug}/</loc><lastmod>${lastmod}</lastmod></url>`;
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
-    ...HOME_LANGUAGES.map(home),
+    ...languages.map(home),
     ...SHAPE_PAGES.map(shape),
     '</urlset>',
     '',
@@ -229,10 +227,13 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').r
 
 /** The built index.html as the page at `url`, one folder down: data-seo texts from `dict`, assets one folder up. */
 function pageAt(html: string, url: string, lang: string, dict: Record<string, string>): string {
-  const text = (key: string) => {
+  const raw = (key: string) => {
     if (!dict[key]) throw new Error(`${url} has no ${key}`);
-    return escape(dict[key]);
+    return dict[key];
   };
+  // HTML text in attribute or element position; the JSON-LD uses raw() because
+  // entities are never decoded inside a script, so & would end up there literally
+  const text = (key: string) => escape(raw(key));
   const swap = (from: string, to: string) => {
     if (!html.includes(from)) throw new Error(`${url}: ${from} not found`);
     html = html.replace(from, to);
@@ -249,11 +250,13 @@ function pageAt(html: string, url: string, lang: string, dict: Record<string, st
   const graph = JSON.parse(jsonLd[1]) as { '@graph': Array<{ '@type': string; name?: string; description?: string; url?: string; inLanguage?: string | string[] }> };
   const app = graph['@graph'].find((node) => node['@type'] === 'WebApplication');
   if (!app) throw new Error(`${url} JSON-LD has no WebApplication node`);
-  app.name = text('seo.heading');
-  app.description = text('seo.description');
+  app.name = raw('seo.heading');
+  app.description = raw('seo.description');
   app.url = url;
   app.inLanguage = lang;
-  swap(jsonLd[0], `<script type="application/ld+json">${JSON.stringify(graph)}</script>`);
+  // JSON with the < characters escaped as \u003c: JSON parses them back as <, but the
+  // HTML parser can no longer find a </script> inside a string value and close the tag early
+  swap(jsonLd[0], `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>`);
   return (
     html
       // tags marked data-seo="key": a meta tag's content, or an element's text
