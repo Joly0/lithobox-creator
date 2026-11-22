@@ -31,7 +31,8 @@ npm run test:e2e
 
 Playwright launches its own Chromium and starts the preview server itself. The
 launch flags force WebGL through SwiftShader, so the 3D preview also works on
-machines and CI runners without a GPU.
+machines and CI runners without a GPU. The same stack and flags also render the
+checked-in shape images: `npm run render:shapes`, see `scripts/RENDER.md`.
 
 ## The core features and their tests
 

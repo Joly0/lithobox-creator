@@ -1,0 +1,46 @@
+# Rendering the shape images (`npm run render:shapes`)
+
+`public/img/` holds the checked-in images of the nine shapes, three per shape:
+
+| Suffix | Size | Use |
+| --- | --- | --- |
+| `-share.jpg` | 1200 x 630, under 300 KB | link preview (Open Graph) image |
+| `-gallery.jpg` | 1600 x 1200 (4:3) | the gallery: the finished lit object, no UI |
+| `-card.jpg` | 320 x 320 | the square card in the shape picker |
+
+Every image shows the shape with the sample pictures loaded and the lamp light
+on, against the app's own neutral lamp-view background, with no UI and no text.
+They are real screenshots of the real app, not mockups, so they stay honest
+when the app changes.
+
+## Regenerating them
+
+```sh
+npm ci
+npm run build
+npm run render:shapes
+```
+
+The script serves the built app with `vite preview` (the same server the
+core-feature suite uses), opens each shape, loads the sample pictures, switches
+the lamp on, waits for the build (and the finer rebuild that follows it), then
+frames the preview at exactly the target size and captures the canvas. It
+reuses the core-feature suite's browser stack: Playwright's Chromium with the
+same SwiftShader WebGL flags as `test/e2e/playwright.config.ts`, so it also
+works on machines without a GPU. The result of every shot is checked before it
+is written: not blank, not flat, not cut by the frame, and with the glow
+visible; a bad shot fails the run instead of checking in.
+
+Single shapes: `npm run render:shapes -- cylinder sphere`. The camera angle
+per shape (azimuth and elevation in radians, plus an optional zoom-out) is the
+`SHAPES` table at the top of `scripts/render-shapes.ts`; tune it there when a
+view does not please.
+
+## Notes
+
+- The script needs the build in `dist/` first; it refuses to run without it.
+- `RENDER_DEBUG=1 npm run render:shapes` keeps a suspect shot on disk (marked
+  `SUSPECT` in the log) instead of failing, which makes tuning angles cheap.
+- `RENDER_PORT` (default 4187) picks the preview port.
+- Node 26 runs the TypeScript script directly; older Node needs the same
+  version the project targets (`mise use node@26`).

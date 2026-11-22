@@ -1,0 +1,370 @@
+// Renders the checked-in shape images (public/img/): the real built app, the real
+// browser, the real lamp glow. Run by hand after a build: npm run render:shapes
+// (see scripts/RENDER.md). Reuses the core-feature suite's browser stack: the same
+// Playwright Chromium with the same SwiftShader WebGL flags as test/e2e, so it
+// renders on machines without a GPU, and the same vite preview server as the suite.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, type ElementHandle, type Page } from '@playwright/test';
+
+type Handle = ElementHandle<void>;
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = resolve(root, 'public/img');
+const port = Number(process.env.RENDER_PORT ?? 4187);
+// 127.0.0.1, not localhost: Node's fetch tries ::1 first, the preview binds IPv4
+const appUrl = `http://127.0.0.1:${port}/`;
+
+// One row per shape: the file-name slug, and the camera angle in radians: az orbits
+// around the lamp from the default view, el raises the camera above it. Tune these
+// per shape; the object stays framed, so small angles keep their margin.
+interface ShapeShot {
+  id: string;
+  slug: string;
+  az: number;
+  el: number;
+  zoom: number;
+  /** Per-shape floor for the bright-pixel share, when a shape glows softer than the rest. */
+  minGlow?: number;
+}
+
+const SHAPES: ShapeShot[] = [
+  { id: 'box', slug: 'lithophane-box', az: 0.35, el: 0.12, zoom: 0 },
+  { id: 'panel', slug: 'lithophane-frame', az: 0.18, el: 0.1, zoom: 0 },
+  { id: 'cylinder', slug: 'lithophane-cylinder-lamp', az: 0.45, el: 0.16, zoom: 1 },
+  { id: 'arc', slug: 'lithophane-arc', az: 0.4, el: 0.22, zoom: 0 },
+  { id: 'polygon', slug: 'lithophane-polygon-lamp', az: 0.5, el: 0.18, zoom: 0 },
+  { id: 'shade', slug: 'lithophane-lampshade', az: 0.4, el: 0.02, zoom: 1, minGlow: 0.0002 },
+  { id: 'sphere', slug: 'lithophane-ball-lamp', az: 0.55, el: 0.2, zoom: 1 },
+  { id: 'ornament', slug: 'lithophane-ornament', az: 0.5, el: 0.25, zoom: 0 },
+  { id: 'heart', slug: 'lithophane-heart', az: 0.3, el: 0.14, zoom: 0 },
+];
+
+// The three images every shape needs. The share image must stay under about 300 KB.
+const SHOTS = [
+  { kind: 'share', w: 1200, h: 630, maxBytes: 295_000 },
+  { kind: 'gallery', w: 1600, h: 1200, maxBytes: 0 },
+  { kind: 'card', w: 320, h: 320, maxBytes: 0 },
+] as const;
+
+// The lamp-on view has the app's own neutral background (viewer.ts sets the scene
+// background dark when the lamp is on), and that is what the images keep: the glow
+// of the lit lithophanes against a plain, unobtrusive dark grey. The canvas is
+// opaque there, so nothing needs to be painted behind it.
+const BACKGROUND = [18, 20, 24];
+
+/** The rendered image's pixel statistics, computed in the page (no JPEG decoder in Node).
+ * Guards against the classic render mistakes: a blank or flat shot, an unlit grey
+ * mesh, a clipped object, and a background that is not the neutral one. */
+interface ShotCheck {
+  coverage: number;
+  glow: number;
+  bbox: { x0: number; y0: number; x1: number; y1: number };
+  borderHits: number;
+}
+
+async function checkShot(page: Page, jpg: Buffer, w: number, h: number): Promise<ShotCheck> {
+  const b64 = jpg.toString('base64');
+  return page.evaluate(
+    async ([data, w, h, bg]) => {
+      const img = new Image();
+      img.src = `data:image/jpeg;base64,${data}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(img, 0, 0, w, h);
+      const px = ctx.getImageData(0, 0, w, h).data;
+      let covered = 0;
+      let glow = 0;
+      let x0 = w;
+      let x1 = 0;
+      let y0 = h;
+      let y1 = 0;
+      let borderHits = 0;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const off =
+            Math.abs(px[i] - bg[0]) + Math.abs(px[i + 1] - bg[1]) + Math.abs(px[i + 2] - bg[2]);
+          const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+          if (lum > 200) glow++;
+          if (off > 45) covered++;
+          // the frame check looks at the bright pixels of the object only: the app's
+          // floor grid runs out to the horizon and may touch the frame by design.
+          // A few stray pixels are JPEG noise; a real cut shows a whole run of them.
+          if (lum > 150) {
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+            if (x === 0 || x === w - 1 || y === 0 || y === h - 1) borderHits++;
+          }
+        }
+      }
+      const n = w * h;
+      return {
+        coverage: covered / n,
+        glow: glow / n,
+        bbox: { x0: x0 / w, y0: y0 / h, x1: x1 / w, y1: y1 / h },
+        borderHits,
+      };
+    },
+    [b64, w, h, BACKGROUND],
+  );
+}
+
+/** Clear the status line, so the next wait really waits for the next build. */
+async function armBuild(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const s = document.getElementById('status');
+    if (s) {
+      s.textContent = '';
+      s.className = 'status';
+    }
+    const e = document.getElementById('statusError');
+    if (e) e.textContent = '';
+  });
+}
+
+/** Wait until the status line reports a finished build; throw on a build error. */
+async function built(page: Page, timeout = 180_000): Promise<void> {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const state = await page.evaluate(() => {
+      const err = document.getElementById('statusError')?.textContent ?? '';
+      return { err: err.trim(), text: (document.getElementById('status')?.textContent ?? '').trim() };
+    });
+    if (state.err) throw new Error(`build failed: ${state.err}`);
+    if (/in \d+ ms/i.test(state.text)) return;
+    if (Date.now() > deadline) throw new Error(`timed out waiting for a build (last status: "${state.text}")`);
+    await page.waitForTimeout(250);
+  }
+}
+
+/** Wait for the fine rebuild that follows the quick sketch about 500 ms later. */
+async function builtFine(page: Page, timeout = 180_000): Promise<void> {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const state = await page.evaluate(() => {
+      const err = document.getElementById('statusError')?.textContent ?? '';
+      return { err: err.trim(), text: (document.getElementById('status')?.textContent ?? '').trim() };
+    });
+    if (state.err) throw new Error(`build failed: ${state.err}`);
+    if (/Detail .* in \d+ ms/i.test(state.text)) return;
+    if (Date.now() > deadline) throw new Error(`timed out waiting for the fine build (last status: "${state.text}")`);
+    await page.waitForTimeout(250);
+  }
+}
+
+/**
+ * Pin the preview to exactly the shot's size: the screenshot of the canvas then
+ * has exactly the pixel size the site needs. The UI around it keeps working (the
+ * frame button is still clickable); hideUi() removes it right before the shot.
+ */
+async function stageShot(page: Page, w: number, h: number): Promise<void> {
+  await page.setViewportSize({ width: w, height: h });
+  await page.addStyleTag({
+    content: `
+      #viewport {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: auto !important;
+        bottom: auto !important;
+        width: ${w}px !important;
+        height: ${h}px !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        z-index: 2147483647 !important;
+      }
+    `,
+  });
+  // the renderer resizes the canvas with the host
+  await page.waitForFunction(
+    ([w, h]) => {
+      const c = document.querySelector('#viewport canvas');
+      return !!c && c.clientWidth === w && c.clientHeight === h;
+    },
+    [w, h],
+    { timeout: 10_000 },
+  );
+}
+
+/** Hide everything except the pinned preview, so the shot shows only the lit object. */
+async function hideUi(page: Page): Promise<Handle> {
+  // the pinned #viewport covers the whole window and sits above the rest, but the
+  // bar around it is still in the paint tree: hide it for a clean shot. (.stage
+  // must stay: the canvas lives inside it.)
+  const tag = await page.addStyleTag({
+    content: `
+      .side, .top, .outbar, .viewbar, #rate, #splitter, #foldPreview { display: none !important; }
+    `,
+  });
+  await page.waitForTimeout(150);
+  return tag;
+}
+
+/** Orbit and tilt the camera from the framed default, then back off a little. */
+async function aimCamera(page: Page, shape: ShapeShot, w: number, h: number): Promise<void> {
+  // re-centre first: the frame was made for the previous aspect. A DOM click, not a
+  // Playwright one: the pinned preview covers the button, so a real pointer cannot
+  // reach it (the app's own handler still runs).
+  await page.evaluate(() => document.getElementById('frame')!.click());
+  await page.waitForTimeout(150);
+  // OrbitControls turns a drag of one canvas height into a full turn
+  const dx = (shape.az * h) / (2 * Math.PI);
+  const dy = (-shape.el * h) / (2 * Math.PI);
+  const cx = w / 2;
+  const cy = h / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  for (let i = 1; i <= 4; i++) await page.mouse.move(cx + (dx * i) / 4, cy + (dy * i) / 4);
+  await page.mouse.up();
+  // each wheel notch of 120 px backs the camera off about five percent
+  for (let i = 0; i < shape.zoom; i++) {
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(60);
+  }
+  // let the render loop draw the new view
+  await page.waitForTimeout(500);
+}
+
+async function main(): Promise<void> {
+  if (!existsSync(resolve(root, 'dist/index.html')))
+    throw new Error('no build found in dist/: run npm run build first');
+  const wanted = process.argv.slice(2);
+  const shapes = wanted.length ? SHAPES.filter((s) => wanted.includes(s.id)) : SHAPES;
+  if (!shapes.length) throw new Error(`no shape matches ${wanted.join(', ')}`);
+
+  mkdirSync(outDir, { recursive: true });
+
+  // the same preview server the suite config starts: the built app, as deployed.
+  // Spawn vite itself, not `npm run preview`: a killed npm leaves vite running.
+  const server = spawn(
+    resolve(root, 'node_modules/.bin/vite'),
+    ['preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'],
+    { cwd: root, stdio: 'ignore' },
+  );
+  try {
+    const up = Date.now() + 30_000;
+    for (;;) {
+      try {
+        const r = await fetch(appUrl);
+        if (r.ok) break;
+      } catch {
+        /* not up yet */
+      }
+      if (Date.now() > up) throw new Error('vite preview did not come up on port ' + port);
+      await new Promise((r) => setTimeout(r, 250));
+    }
+
+    // the same launch flags as test/e2e/playwright.config.ts: WebGL through SwiftShader
+    const browser = await chromium.launch({
+      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    });
+    try {
+      for (const shape of shapes) {
+        // a fresh context per shape: the sample pictures are saved into the context's
+        // storage, and a stored library hides the sample button (.pic-demo only
+        // exists while the library is empty), so every shape starts clean
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        const page = await context.newPage();
+        // the built page asks for the statistics and the feedback server: stay hermetic
+        await page.route(/api\.lithobox\.app/, (route) => route.abort());
+        await page.route(/feedback\.lithobox\.app/, (route) => route.abort());
+        try {
+          process.stdout.write(`- ${shape.id}: `);
+          await page.goto(appUrl);
+          await built(page);
+          await armBuild(page);
+          await page.locator('#shape').selectOption(shape.id);
+          await built(page);
+          // load the sample pictures, wait for the fine build they trigger
+          await page.locator('#tab-pictures').click();
+          await armBuild(page);
+          await page.locator('.pic-demo').click();
+          await built(page);
+          await builtFine(page);
+          // the lamp light on: the glow is the point of every image
+          await page.locator('#lamp').check();
+          await page.waitForTimeout(800);
+
+          for (const shot of SHOTS) {
+            await stageShot(page, shot.w, shot.h);
+            await aimCamera(page, shape, shot.w, shot.h);
+            const hidden = await hideUi(page);
+            // the pinned canvas fills exactly (0, 0, w, h) and covers everything else,
+            // so a clipped capture is the shot of the canvas. Taken over CDP
+            // (Page.captureScreenshot): the app renders continuously, and Playwright's
+            // own screenshot waits for a stable frame that SwiftShader is too slow to
+            // present at this size within the timeout.
+            const cdp = await context.newCDPSession(page);
+            // the share image has a size budget: drop the JPEG quality until it fits
+            for (let quality = 88; ; quality -= 8) {
+              const q = Math.max(quality, 56);
+              const shotBytes = await cdp
+                .send('Page.captureScreenshot', {
+                  format: 'jpeg',
+                  quality: q,
+                  clip: { x: 0, y: 0, width: shot.w, height: shot.h, scale: 1 },
+                })
+                .then((r: { data: string }) => Buffer.from(r.data, 'base64'));
+              if (!shot.maxBytes || shotBytes.byteLength <= shot.maxBytes) {
+                const name = `${shape.slug}-${shot.kind}.jpg`;
+                // reject a bad shot rather than checking in a blank or unlit image
+                const check = await checkShot(page, shotBytes, shot.w, shot.h);
+                const bad =
+                  check.coverage < 0.02 ||
+                  check.coverage > 0.95 ||
+                  check.borderHits >= 16 ||
+                  // guards against an unlit grey mesh; the shade glows soft and wide
+                  // rather than in bright points, so it carries its own floor
+                  check.glow < (shape.minGlow ?? 0.0008);
+                if (bad) {
+                  const why =
+                    `${name} looks wrong: coverage ${(check.coverage * 100).toFixed(1)}%, ` +
+                    `glow ${(check.glow * 100).toFixed(1)}%, bbox ` +
+                    `[${check.bbox.x0.toFixed(2)},${check.bbox.y0.toFixed(2)}..${check.bbox.x1.toFixed(2)},${check.bbox.y1.toFixed(2)}], ` +
+                    `borderHits ${check.borderHits}`;
+                  // RENDER_DEBUG=1 keeps tuning cheap: log and check the file by eye
+                  if (process.env.RENDER_DEBUG) {
+                    writeFileSync(resolve(outDir, name), shotBytes);
+                    process.stdout.write(`${name} ${shotBytes.byteLength} B SUSPECT (${why})  `);
+                    break;
+                  }
+                  throw new Error(why);
+                }
+                writeFileSync(resolve(outDir, name), shotBytes);
+                process.stdout.write(
+                  `${name} ${shotBytes.byteLength} B (glow ${(check.glow * 100).toFixed(1)}%, obj ` +
+                    `[${check.bbox.x0.toFixed(2)},${check.bbox.y0.toFixed(2)}..${check.bbox.x1.toFixed(2)},${check.bbox.y1.toFixed(2)}])  `,
+                );
+                break;
+              }
+            }
+            await cdp.detach();
+            // the frame button and the drag surface come back for the next shot
+            await hidden.evaluate((el) => el.remove());
+          }
+          process.stdout.write('\n');
+        } finally {
+          await page.close();
+          await context.close();
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    server.kill();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
