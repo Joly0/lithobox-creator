@@ -15,8 +15,42 @@ describe('language pages', () => {
     expect(de).toContain('<meta property="og:url" content="https://lithobox.app/de/" />');
     expect(de).toContain(`>${dict('de')['seo.intro']}</p>`);
     expect(de).not.toContain(dict('en')['seo.intro']);
+    // the nav labels, shape links and noscript text are translated too
+    expect(de).toContain(`>${dict('de')['seo.nav.makers']}</span>`);
+    expect(de).toContain(`>${dict('de')['seo.nav.arc']}</a>`);
+    expect(de).toContain(`>${dict('de')['seo.noscript']}</p>`);
+    expect(de).not.toContain('>Lithophane makers:</span>');
+    expect(de).not.toContain('>Languages:</span>');
     // the alternate links stay the same on every page
     expect(de).toContain('<link rel="alternate" hreflang="en" href="https://lithobox.app/" />');
+  });
+
+  it('leads every home page title with the keyword', () => {
+    for (const lang of languages) {
+      const title = dict(lang)['app.pageTitle'];
+      expect(title, lang).toContain('| Lithobox Creator');
+      expect(title.startsWith('Lithobox Creator'), lang).toBe(false);
+    }
+    expect(html).toContain(`<title data-seo="app.pageTitle">${dict('en')['app.pageTitle']}</title>`);
+  });
+
+  it('has the nav and noscript strings in every language', () => {
+    const keys = [
+      'seo.nav.makers',
+      'seo.nav.languages',
+      'seo.nav.box',
+      'seo.nav.frame',
+      'seo.nav.cylinder',
+      'seo.nav.arc',
+      'seo.nav.polygon',
+      'seo.nav.ball',
+      'seo.nav.shade',
+      'seo.nav.ornament',
+      'seo.nav.heart',
+      'seo.noscript',
+      'seo.noscript.links',
+    ];
+    for (const lang of languages) for (const key of keys) expect(dict(lang)[key], `${lang} ${key}`).toBeTruthy();
   });
 
   it('builds every language and points built assets one folder up', () => {
@@ -48,11 +82,27 @@ describe('language pages', () => {
       const out = shapePage(html, page, en);
       expect(out).toContain(`<link rel="canonical" href="https://lithobox.app/${page.slug}/" />`);
       expect(out).toContain(`>${page.texts['seo.intro']}</p>`);
+      expect(out).toContain(`>${page.texts['seo.shapes']}</p>`);
+      expect(out).toContain(`>${page.texts['seo.features']}</p>`);
+      expect(out).not.toContain(`>${en['seo.features']}</p>`);
       expect(out).not.toContain('hreflang');
-      // the paragraphs a shape page does not replace keep the main page's text
-      expect(out).toContain(`>${en['seo.features']}</p>`);
     }
     expect(shapeFromPath('/')).toBeNull();
     expect(shapeFromPath('/de/')).toBeNull();
+  });
+
+  it('gives every shape page its own shapes and features text', () => {
+    const en = dict('en');
+    const shapes = SHAPE_PAGES.map((page) => page.texts['seo.shapes']);
+    const features = SHAPE_PAGES.map((page) => page.texts['seo.features']);
+    expect(new Set(shapes).size).toBe(SHAPE_PAGES.length);
+    expect(new Set(features).size).toBe(SHAPE_PAGES.length);
+    expect(shapes).not.toContain(en['seo.shapes']);
+    expect(features).not.toContain(en['seo.features']);
+  });
+
+  it('lists every shape page in the sitemap', () => {
+    const sitemap = readFileSync('public/sitemap.xml', 'utf8');
+    for (const page of SHAPE_PAGES) expect(sitemap, page.slug).toContain(`https://lithobox.app/${page.slug}/`);
   });
 });
