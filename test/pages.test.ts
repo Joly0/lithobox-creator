@@ -2,10 +2,17 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { languageFromPath, languages } from '../src/i18n';
 import { getShape } from '../src/shapes';
-import { localizePage, SHAPE_PAGES, shapeFromPath, shapePage } from '../src/i18n/pages';
+import { HOME_LANGUAGES, localizePage, SHAPE_PAGES, shapeFromPath, shapePage, sitemapXml } from '../src/i18n/pages';
 
 const html = readFileSync('index.html', 'utf8');
 const dict = (lang: string) => JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'));
+
+/** The @graph of a page's JSON-LD script. */
+function jsonLd(page: string): Record<string, unknown>[] {
+  const match = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(page);
+  expect(match, 'JSON-LD script').toBeTruthy();
+  return (JSON.parse(match![1]) as { '@graph': Record<string, unknown>[] })['@graph'];
+}
 
 describe('language pages', () => {
   it('translates the head and intro of the German page', () => {
@@ -101,8 +108,61 @@ describe('language pages', () => {
     expect(features).not.toContain(en['seo.features']);
   });
 
-  it('lists every shape page in the sitemap', () => {
-    const sitemap = readFileSync('public/sitemap.xml', 'utf8');
-    for (const page of SHAPE_PAGES) expect(sitemap, page.slug).toContain(`https://lithobox.app/${page.slug}/`);
+  it('generates a sitemap from the page lists: every page once, a lastmod, alternates only on the home pages', () => {
+    const sitemap = sitemapXml('2026-11-22');
+    expect(sitemap).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">');
+    // one entry per page: five home pages plus one per shape page, each with the commit date
+    expect(sitemap.match(/<url>/g)!.length).toBe(HOME_LANGUAGES.length + SHAPE_PAGES.length);
+    const slice = (after: string) => sitemap.slice(sitemap.indexOf(after)).slice(0, sitemap.slice(sitemap.indexOf(after)).indexOf('</url>'));
+    for (const lang of HOME_LANGUAGES) {
+      const loc = lang === 'en' ? '<loc>https://lithobox.app/</loc>' : `<loc>https://lithobox.app/${lang}/</loc>`;
+      const entry = slice(loc);
+      expect(entry, loc).toContain('<lastmod>2026-11-22</lastmod>');
+      // every home page carries the same hreflang alternates the HTML has, x-default included
+      expect(entry, loc).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://lithobox.app/"/>');
+      expect(entry, loc).toContain(`<xhtml:link rel="alternate" hreflang="${lang}" href="https://lithobox.app/${lang === 'en' ? '' : `${lang}/`}"/>`);
+      expect(entry, loc).toContain('<xhtml:link rel="alternate" hreflang="x-default" href="https://lithobox.app/"/>');
+    }
+    for (const page of SHAPE_PAGES) {
+      const entry = slice(`<loc>https://lithobox.app/${page.slug}/</loc>`);
+      expect(entry, page.slug).toContain('<lastmod>2026-11-22</lastmod>');
+      // no language variants exist, so no alternates on a shape page
+      expect(entry, page.slug).not.toContain('xhtml:link');
+    }
+  });
+
+  it('rewrites the JSON-LD per page: the page url, one language and the page texts', () => {
+    // the source page speaks for the English home page: its own url, one language
+    const rootApp = jsonLd(html).find((node) => node["@type"] === 'WebApplication')!;
+    expect(rootApp["url"]).toBe('https://lithobox.app/');
+    expect(rootApp["inLanguage"]).toBe('en');
+    expect(rootApp["name"]).toBe(dict('en')['seo.heading']);
+    expect(rootApp["description"]).toBe(dict('en')['seo.description']);
+    // and every generated copy speaks for its own page
+    const de = jsonLd(localizePage(html, 'de', dict('de'))).find((node) => node["@type"] === 'WebApplication')!;
+    expect(de["url"]).toBe('https://lithobox.app/de/');
+    expect(de["inLanguage"]).toBe('de');
+    expect(de["name"]).toBe(dict('de')['seo.heading']);
+    expect(de["description"]).toBe(dict('de')['seo.description']);
+    const page = SHAPE_PAGES[0];
+    const shape = jsonLd(shapePage(html, page, dict('en'))).find((node) => node["@type"] === 'WebApplication')!;
+    expect(shape["url"]).toBe(`https://lithobox.app/${page.slug}/`);
+    expect(shape["inLanguage"]).toBe('en');
+    expect(shape["name"]).toBe(page.texts['seo.heading']);
+    expect(shape["description"]).toBe(page.texts['seo.description']);
+  });
+
+  it('names the organization next to the application and adds no breadcrumb node', () => {
+    const nodes = jsonLd(localizePage(html, 'de', dict('de')));
+    const org = nodes.find((node) => node["@type"] === 'Organization')!;
+    expect(org["name"]).toBe('Lithobox');
+    expect(org["url"]).toBe('https://lithobox.app/');
+    expect(org["logo"]).toBe('https://lithobox.app/apple-touch-icon.png');
+    expect(org["sameAs"]).toEqual(['https://github.com/Joly0/lithobox-creator']);
+    // no page shows a visible breadcrumb yet, so there is no BreadcrumbList node
+    const pageHtml = localizePage(html, 'de', dict('de'));
+    const shapeHtml = shapePage(html, SHAPE_PAGES[0], dict('en'));
+    expect(pageHtml).not.toContain('BreadcrumbList');
+    expect(shapeHtml).not.toContain('BreadcrumbList');
   });
 });

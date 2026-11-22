@@ -26,18 +26,29 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Lithobox Creator",
-        "url": "https://lithobox.app/",
-        "description": "Free browser tool that turns photos into 3D printable lithophane light boxes, lamps, ball lamps, lampshades and ornaments, exported as STL or 3MF.",
-        "applicationCategory": "DesignApplication",
-        "operatingSystem": "Any (web browser)",
-        "browserRequirements": "Requires JavaScript and WebGL",
-        "inLanguage": ["en", "de", "fr", "es", "it"],
-        "isAccessibleForFree": true,
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
-        "license": "https://www.gnu.org/licenses/agpl-3.0.html",
-        "codeRepository": "https://github.com/Joly0/lithobox-creator"
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Lithobox Creator: lithophane light box and lamp generator",
+            "url": "https://lithobox.app/",
+            "description": "Free lithophane generator in the browser: turn your photos into a 3D printable light box, lamp, ball lamp, lampshade or ornament and download STL or 3MF. Nothing is uploaded.",
+            "applicationCategory": "DesignApplication",
+            "operatingSystem": "Any (web browser)",
+            "browserRequirements": "Requires JavaScript and WebGL",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+            "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+            "codeRepository": "https://github.com/Joly0/lithobox-creator"
+          },
+          {
+            "@type": "Organization",
+            "name": "Lithobox",
+            "url": "https://lithobox.app/",
+            "logo": "https://lithobox.app/apple-touch-icon.png",
+            "sameAs": ["https://github.com/Joly0/lithobox-creator"]
+          }
+        ]
       }
     </script>
     <!-- Anonymous usage counts (self-hosted Umami, no cookies). The hash holds the design, so it is left out. -->

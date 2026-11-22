@@ -156,9 +156,73 @@ export const SHAPE_PAGES: ShapePage[] = [
   },
 ];
 
+/** The languages a home page exists in, in the order index.html lists its hreflang alternates. */
+export const HOME_LANGUAGES = ['en', 'de', 'fr', 'es', 'it'];
+
 /** The shape a shape page's address stands for, if it is one. */
 export function shapeFromPath(path: string): string | null {
   return SHAPE_PAGES.find((p) => path.endsWith(`/${p.slug}/`))?.shape ?? null;
+}
+
+/**
+ * The sitemap for the built pages: the five language home pages (each with the hreflang
+ * alternates their HTML carries) and one page per shape, all with the last commit date
+ * as their lastmod. Generated from the same lists that build the pages, so they cannot drift.
+ */
+export function sitemapXml(lastmod: string): string {
+  const alternates = HOME_LANGUAGES.map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${SITE}${lang === 'en' ? '' : `${lang}/`}"/>`)
+    .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}"/>`)
+    .join('');
+  const home = (lang: string) => `  <url><loc>${SITE}${lang === 'en' ? '' : `${lang}/`}</loc><lastmod>${lastmod}</lastmod>${alternates}</url>`;
+  const shape = (page: ShapePage) => `  <url><loc>${SITE}${page.slug}/</loc><lastmod>${lastmod}</lastmod></url>`;
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    ...HOME_LANGUAGES.map(home),
+    ...SHAPE_PAGES.map(shape),
+    '</urlset>',
+    '',
+  ].join('\n');
+}
+
+/**
+ * The GitHub Pages 404 page: the site's own styles, one sentence and links to the home page
+ * and every shape page, so a visitor never dead-ends. Asset addresses are absolute because
+ * GitHub Pages shows this page at whatever address was requested, where relative ones would
+ * resolve against a folder that does not exist. It stays English and unindexed.
+ */
+export function notFoundPage(stylesheet: string): string {
+  const links = SHAPE_PAGES.map((page) => `      <a href="${SITE}${page.slug}/">${page.texts['seo.heading']}</a>`).join('\n');
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="${SITE}favicon.svg" />
+    <title>Page not found | Lithobox Creator</title>
+    <link rel="stylesheet" crossorigin href="${stylesheet}" />
+    <style>
+      main.not-found { max-width: 640px; margin: 0 auto; padding: 32px 16px; }
+      main.not-found h1 { font-size: 20px; }
+      main.not-found nav { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; }
+      main.not-found a { color: var(--accent-strong); }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand"><span class="logo"></span><span>Lithobox Creator</span></div>
+    </header>
+    <main class="not-found">
+      <h1>Page not found</h1>
+      <p>That address does not exist: Lithobox Creator lives at <a href="${SITE}">lithobox.app</a>, and every shape has its own page.</p>
+      <nav aria-label="Lithophane makers">
+${links}
+      </nav>
+    </main>
+  </body>
+</html>
+`;
 }
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -176,6 +240,20 @@ function pageAt(html: string, url: string, lang: string, dict: Record<string, st
   swap('<html lang="en">', `<html lang="${lang}">`);
   swap(`<link rel="canonical" href="${SITE}" />`, `<link rel="canonical" href="${url}" />`);
   swap(`<meta property="og:url" content="${SITE}" />`, `<meta property="og:url" content="${url}" />`);
+  // the JSON-LD block from index.html is only true of the home page: give it this page's
+  // address, one language and the texts instead of the five-language list. The Organization
+  // node and every other graph node carry over unchanged. A BreadcrumbList is not added:
+  // no page shows a visible breadcrumb yet (the content-section issue adds one with the node).
+  const jsonLd = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
+  if (!jsonLd) throw new Error(`${url} has no JSON-LD script`);
+  const graph = JSON.parse(jsonLd[1]) as { '@graph': Array<{ '@type': string; name?: string; description?: string; url?: string; inLanguage?: string | string[] }> };
+  const app = graph['@graph'].find((node) => node['@type'] === 'WebApplication');
+  if (!app) throw new Error(`${url} JSON-LD has no WebApplication node`);
+  app.name = text('seo.heading');
+  app.description = text('seo.description');
+  app.url = url;
+  app.inLanguage = lang;
+  swap(jsonLd[0], `<script type="application/ld+json">${JSON.stringify(graph)}</script>`);
   return (
     html
       // tags marked data-seo="key": a meta tag's content, or an element's text

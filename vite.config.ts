@@ -2,7 +2,7 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
-import { localizePage, SHAPE_PAGES, shapePage } from './src/i18n/pages.ts';
+import { notFoundPage, sitemapXml, localizePage, SHAPE_PAGES, shapePage } from './src/i18n/pages.ts';
 
 /** The last commit (short hash, date), shown on the page as its version; "dev" outside git. */
 function version(): { commit: string; date: string } {
@@ -32,6 +32,13 @@ function languagePages(): Plugin {
         mkdirSync(`dist/${page.slug}`, { recursive: true });
         writeFileSync(`dist/${page.slug}/index.html`, shapePage(html, page, en));
       }
+      // the sitemap: generated here from the same lists that made the pages above, so sitemap and pages cannot drift
+      writeFileSync('dist/sitemap.xml', sitemapXml(version().date));
+      // the 404 page: the page's own stylesheet with an absolute address, because GitHub Pages
+      // serves this file at whatever address the visitor asked for
+      const stylesheet = (/<link rel="stylesheet" crossorigin href="([^"]+)"/.exec(html)?.[1] ?? '').replace('./', '/');
+      if (!stylesheet) throw new Error('dist/index.html has no stylesheet link');
+      writeFileSync('dist/404.html', notFoundPage(stylesheet));
     },
   };
 }
