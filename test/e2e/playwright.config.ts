@@ -5,7 +5,9 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
-  timeout: 120_000,
+  // the heaviest SwiftShader screenshots take about 100 s alone and cross two minutes
+  // while four workers share a slower CPU, so keep a margin for the whole suite
+  timeout: 180_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
   // the shape tests build whole lamps in SwiftShader, so keep the parallel load modest:

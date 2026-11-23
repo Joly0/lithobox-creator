@@ -88,13 +88,23 @@
     <header class="top">
       <div class="brand"><span class="logo"></span><span data-i18n="app.title"></span><button type="button" id="version" class="version"></button></div>
       <div class="top-actions">
-        <button type="button" id="saveProject" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
-        <button type="button" class="btn small" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span></button>
+        <button type="button" id="saveProject" class="btn small wide-only"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
+        <button type="button" class="btn small wide-only" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span></button>
         <input type="file" id="projectFile" class="visually-hidden" tabindex="-1" accept=".lithobox" aria-labelledby="projectOpen" />
         <button type="button" id="feedbackOpen" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg><span class="btn-text" data-i18n="feedback.button"></span></button>
+        <button type="button" id="langButton" class="btn small lang-button" aria-expanded="false" aria-controls="langMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" /></svg><span id="langCode">EN</span></button>
+        <button type="button" id="menuToggle" class="btn small menu-toggle" aria-expanded="false" aria-controls="headerMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+      </div>
+    </header>
+    <!-- the language and header menus: small popovers under their buttons, closed until used -->
+    <div id="langMenu" class="header-menu lang-menu" role="group" data-i18n-aria-label="header.language" hidden></div>
+    <div id="headerMenu" class="header-menu" role="group" data-i18n-aria-label="header.menu" hidden>
+      <button type="button" class="menu-item menu-save"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span data-i18n="project.save"></span></button>
+      <button type="button" class="menu-item menu-open"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span data-i18n="project.open"></span></button>
+      <a class="menu-item" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener">GitHub</a>
         <!-- what the page is, and links to the other pages: closed so the app keeps its layout, but in the page for search engines -->
         <details class="about" id="about">
-          <summary class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v.01" /></svg><span class="btn-text" data-seo="seo.about">About</span></summary>
+          <summary class="menu-item"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v.01" /></svg><span class="btn-text" data-seo="seo.about">About</span></summary>
           <div class="about-text">
             <h1 data-seo="seo.heading">Lithobox Creator: lithophane light box and lamp generator</h1>
             <p data-seo="seo.intro">Lithobox Creator turns your photos into lithophanes you can 3D print: thin reliefs that show the picture when light shines through. Design a light box, lamp or ornament in the browser and download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. It is free, open source, and your photos never leave your device.</p>
@@ -105,10 +115,7 @@
             <a class="about-github" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener">GitHub</a>
           </div>
         </details>
-        <a class="btn small github" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener" aria-label="GitHub"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6" /></svg><span class="btn-text">GitHub</span></a>
-        <select id="lang" aria-label="Language"></select>
-      </div>
-    </header>
+    </div>
     <dialog id="changes" class="changes" aria-labelledby="changesTitle">
       <div class="changes-head"><h2 id="changesTitle" data-i18n="changes.title"></h2><button type="button" id="changesClose" class="link" data-i18n="changes.close"></button></div>
       <div id="changesList"></div>
@@ -141,15 +148,16 @@
     </dialog>
     <main class="layout">
       <aside class="side">
-        <nav class="steps" role="tablist">
-          <button type="button" class="step" id="tab-design" role="tab" data-step="design"><span class="num">1</span><span data-i18n="step.design"></span></button>
-          <button type="button" class="step" id="tab-pictures" role="tab" data-step="pictures"><span class="num">2</span><span data-i18n="step.pictures"></span></button>
+        <nav class="steps" role="tablist" data-i18n-aria-label="step.label">
+          <button type="button" class="step" id="tab-design" role="tab" data-step="design" aria-controls="step-design" aria-selected="true" tabindex="0"><span class="num">1</span><span data-i18n="step.design"></span></button>
+          <button type="button" class="step" id="tab-pictures" role="tab" data-step="pictures" aria-controls="step-pictures" aria-selected="false" tabindex="-1"><span class="num">2</span><span data-i18n="step.pictures"></span></button>
+          <button type="button" class="step" id="tab-print" role="tab" data-step="print" aria-controls="step-print" aria-selected="false" tabindex="-1"><span class="num">3</span><span data-i18n="step.print"></span></button>
         </nav>
         <div class="side-head">
           <label class="switch"><input type="checkbox" id="advanced" /> <span data-i18n="ui.advanced"></span></label>
           <button id="reset" class="link" data-i18n="ui.reset"></button>
         </div>
-        <section id="step-design" class="step-body">
+        <section id="step-design" class="step-body" role="tabpanel" aria-labelledby="tab-design" tabindex="0">
           <!-- step 1's visual pickers (src/ui/shapepicker.ts): one card per shape,
                one chip per size preset, both radio groups driven with arrow keys -->
           <div class="picker" id="shapeRow">
@@ -173,10 +181,20 @@
           </details>
           <button type="button" class="btn primary step-next" data-goto="pictures" data-i18n="step.next"></button>
         </section>
-        <section id="step-pictures" class="step-body">
+        <section id="step-pictures" class="step-body" role="tabpanel" aria-labelledby="tab-pictures" tabindex="0">
           <div id="pictures"></div>
           <div id="lithoParams"></div>
           <button type="button" class="btn step-next" data-goto="design" data-i18n="step.back"></button>
+        </section>
+        <section id="step-print" class="step-body" role="tabpanel" aria-labelledby="tab-print" tabindex="0" hidden>
+          <h2 class="sec" data-i18n="print.title"></h2>
+          <dl class="print-facts">
+            <dt data-i18n="print.size"></dt><dd id="printSize"></dd>
+            <dt data-i18n="print.parts"></dt><dd id="printParts"></dd>
+            <dt data-i18n="print.bed"></dt><dd id="printBed"></dd>
+          </dl>
+          <p class="hint" data-i18n="print.help"></p>
+          <button type="button" class="btn step-next" id="printSave" data-i18n="print.save"></button>
         </section>
       </aside>
       <section class="stage">
@@ -222,31 +240,46 @@
            slides out, by hand or by itself after a download; on a phone a strip above the download
            bar after a download. Never a modal, so nothing waits on it -->
       <section id="rate" class="rate" aria-labelledby="rateTitle">
-        <button type="button" id="rateTab" class="rate-tab" aria-expanded="false" aria-controls="rateBody">★ <span data-i18n="feedback.rate.tab"></span></button>
+        <button type="button" id="rateTab" class="rate-tab" aria-expanded="false" aria-controls="rateBody"><svg class="ico rate-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" /></svg><span data-i18n="feedback.rate.tab"></span></button>
         <div id="rateBody" class="rate-body" aria-live="polite">
-        <div class="rate-head"><strong id="rateTitle"></strong><button type="button" id="rateClose" class="rate-close">✕</button></div>
-        <div id="rateStars" class="rate-stars"></div>
+        <div class="rate-head"><strong id="rateTitle" aria-live="polite"></strong><button type="button" id="rateClose" class="rate-close">✕</button></div>
+        <div id="rateStars" class="rate-stars" role="radiogroup" data-i18n-aria-label="feedback.rate.group"></div>
         <form id="rateForm" hidden>
           <label class="feedback-field"><span><span id="rateAsk"></span> <small data-i18n="feedback.rate.optional"></small></span><textarea id="rateMessage" name="message" rows="3" minlength="5" maxlength="5000"></textarea></label>
           <p id="rateError" class="feedback-error" role="alert" data-i18n="feedback.failed" hidden></p>
           <div class="rate-foot"><button type="button" id="rateMore" class="link" data-i18n="feedback.rate.more"></button><button type="submit" id="rateSend" class="btn primary" data-i18n="feedback.send"></button></div>
         </form>
-        <p id="rateThanks" class="rate-thanks" data-i18n="feedback.thanks" hidden></p>
+        <p id="rateThanks" class="rate-thanks" role="status" aria-live="polite" data-i18n="feedback.thanks" hidden></p>
         </div>
       </section>
-      <!-- below the preview on the desktop, the last row of the column on a phone -->
+      <!-- below the preview on the desktop, the last row of the column on a phone:
+           one line of size facts and the split download button. The arrow (and Details)
+           opens the other formats and the full info list; on touch that is a bottom sheet. -->
       <div class="outbar">
-        <ul id="info" class="info"></ul>
-        <div class="exports">
-          <div id="parts" class="parts"></div>
+        <div id="facts" class="facts">
+          <span id="factSize"></span>
+          <span id="factParts"></span>
+          <span id="factBed"></span>
+          <button type="button" id="factsDetails" class="link" aria-expanded="false" aria-controls="exportMenu" data-i18n="export.details"></button>
+        </div>
+        <div class="split">
+          <button id="export3mf" class="btn primary split-main"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="long" data-i18n="export.threemf"></span><span class="short" data-i18n="export.threemfShort"></span><span class="busy-label" data-i18n="export.busy"></span></button>
+          <button type="button" id="exportSplit" class="btn primary split-arrow" aria-expanded="false" aria-controls="exportMenu" data-i18n-aria-label="export.other"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+        </div>
+        <div id="exportMenu" class="export-menu" hidden>
+          <button type="button" id="exportMenuClose" class="link export-close" data-i18n="changes.close"></button>
           <button id="exportPlain" class="btn" data-i18n="export.plain3mf"></button>
           <button id="exportStl" class="btn" data-i18n="export.stlZip"></button>
-          <button id="export3mf" class="btn primary"><span class="long" data-i18n="export.threemf"></span><span class="short" data-i18n="export.threemfShort"></span></button>
-          <!-- phone only: opens the other downloads, the info and the parts -->
-          <button type="button" id="moreExports" class="btn more" aria-expanded="false"><span data-i18n="export.more"></span><span id="moreBadge" class="badge" hidden></span></button>
+          <ul id="info" class="info"></ul>
+          <div id="parts" class="parts"></div>
         </div>
       </div>
     </main>
+    <!-- after a download: the file name and what to do next -->
+    <div id="downloadToast" class="toast" role="status" aria-live="polite" hidden>
+      <p id="toastText"></p>
+      <button type="button" id="toastClose" class="link" data-i18n="changes.close"></button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

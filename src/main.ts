@@ -2,7 +2,7 @@ import './style.css';
 import { linkFormat, settleFormats } from './core/format';
 import { allParams, defaultValues, matchingPreset, sanitize, settleLimits } from './core/shape';
 import { track } from './track';
-import type { BuildResult, ParamValues } from './core/types';
+import type { BuildResult, Message, ParamValues } from './core/types';
 import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from './export/profile';
 import { PROJECT_EXT, ProjectError, readProject, writeProject } from './export/project';
 import { GeometryClient } from './geometry/client';
@@ -181,17 +181,35 @@ const panels = [
 // ------------------------------------------------------------ steps
 /** The last build had lithophanes (after a reload the photos arrive a moment after the first build). */
 let hasReliefs = false;
-type Step = 'design' | 'pictures';
+type Step = 'design' | 'pictures' | 'print';
+const STEPS: Step[] = ['design', 'pictures', 'print'];
 function setStep(step: Step): void {
   document.body.dataset.step = step;
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.steps .step')) b.setAttribute('aria-selected', String(b.dataset.step === step));
-  $('step-design').hidden = step !== 'design';
-  $('step-pictures').hidden = step !== 'pictures';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.steps .step')) {
+    const selected = b.dataset.step === step;
+    b.setAttribute('aria-selected', String(selected));
+    b.tabIndex = selected ? 0 : -1;
+  }
+  for (const s of STEPS) $(`step-${s}`).hidden = s !== step;
   applyLamp();
   document.querySelector('.side')?.scrollTo({ top: 0 });
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>('.steps .step, [data-goto]'))
   b.addEventListener('click', () => setStep((b.dataset.step ?? b.dataset.goto) as Step));
+// A tablist: Left and Right move along the tabs, Home and End jump to the ends.
+const stepTabs = [...document.querySelectorAll<HTMLButtonElement>('.steps .step')];
+document.querySelector<HTMLElement>('.steps')!.addEventListener('keydown', (e) => {
+  const current = stepTabs.findIndex((b) => b.getAttribute('aria-selected') === 'true');
+  let next = current;
+  if (e.key === 'ArrowRight') next = (current + 1) % stepTabs.length;
+  else if (e.key === 'ArrowLeft') next = (current - 1 + stepTabs.length) % stepTabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = stepTabs.length - 1;
+  else return;
+  e.preventDefault();
+  setStep(stepTabs[next].dataset.step as Step);
+  stepTabs[next].focus();
+});
 setStep('design');
 
 // ------------------------------------------------------------ shape picker
@@ -516,21 +534,37 @@ function partName(id: string): string {
   return t(shapeKey(shape.id, `part.${id}`));
 }
 
+/** The size facts under the preview, and the same facts on the Print step. */
+function renderFacts(r: BuildResult, warnings: Message[]): void {
+  const outer = r.info.find((m) => m.key === 'info.outer')?.vars;
+  const size = outer ? `${outer.x} × ${outer.y} × ${outer.z} mm` : '';
+  const parts = r.parts.filter((p) => !p.preview && !p.printOnly).length;
+  const bedWarning = warnings.find((w) => w.key === 'warn.bed');
+  const bedText = bedWarning ? t(bedWarning.key, bedWarning.vars) : t('export.fitsBed', { bed: printBed()[0] });
+  $('factSize').textContent = size;
+  $('factParts').textContent = t('export.parts', { n: parts });
+  const factBed = $('factBed');
+  factBed.textContent = bedText;
+  factBed.classList.toggle('ok', !bedWarning);
+  factBed.classList.toggle('warn', !!bedWarning);
+  $('facts').classList.toggle('warn', !!bedWarning);
+  $('printSize').textContent = size;
+  $('printParts').textContent = t('export.parts', { n: parts });
+  $('printBed').textContent = bedText;
+}
+
 function renderInfo(r: BuildResult): void {
   const list = $('info');
   list.replaceChildren();
   // support fins only stay a separate part in the slicer 3MF (see supports.ts)
   const warnings = r.parts.some((p) => p.id.endsWith('-fins')) ? [...r.warnings, { key: 'warn.finsMerged' }] : r.warnings;
+  renderFacts(r, warnings);
   for (const w of warnings) {
     const li = document.createElement('li');
     li.className = 'warn';
     li.textContent = t(w.key, w.vars);
     list.append(li);
   }
-  // on a phone the warnings sit behind "More": count them on its badge
-  const badge = $('moreBadge');
-  badge.textContent = String(warnings.length);
-  badge.hidden = !warnings.length;
   for (const i of r.info) {
     const li = document.createElement('li');
     li.textContent = t(i.key, i.vars);
@@ -613,13 +647,46 @@ for (const [format, id] of [['3mf', 'export3mf'], ['plain3mf', 'exportPlain'], [
   $(id).addEventListener('click', () => track('export', { format, shape: shape.id, preset: matchingPreset(shape, values)?.id ?? 'custom' }));
 }
 
-// ------------------------------------------------------------ phone layout
-// "More" opens the other downloads, the info and the parts above the bottom bar.
-$('moreExports').addEventListener('click', () => {
-  const open = $('moreExports').getAttribute('aria-expanded') !== 'true';
-  $('moreExports').setAttribute('aria-expanded', String(open));
-  document.querySelector('.outbar')!.classList.toggle('open', open);
+// ------------------------------------------------------------ download details
+// The split arrow and Details open the other formats, the info list and the parts. On a
+// touch screen the panel is a bottom sheet; on a wide screen a small menu above the bar.
+const exportMenu = $<HTMLDivElement>('exportMenu');
+const splitArrow = $<HTMLButtonElement>('exportSplit');
+const factsDetails = $<HTMLButtonElement>('factsDetails');
+function setExportMenu(open: boolean): void {
+  exportMenu.hidden = !open;
+  splitArrow.setAttribute('aria-expanded', String(open));
+  factsDetails.setAttribute('aria-expanded', String(open));
+}
+for (const b of [splitArrow, factsDetails]) b.addEventListener('click', () => setExportMenu(Boolean(exportMenu.hidden)));
+for (const b of [$<HTMLButtonElement>('exportPlain'), $<HTMLButtonElement>('exportStl'), $<HTMLButtonElement>('exportMenuClose')]) b.addEventListener('click', () => setExportMenu(false));
+document.addEventListener('click', (e) => {
+  const target = e.target as Node;
+  if (!exportMenu.hidden && !exportMenu.contains(target) && !splitArrow.contains(target) && !factsDetails.contains(target)) setExportMenu(false);
 });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || exportMenu.hidden) return;
+  setExportMenu(false);
+  splitArrow.focus();
+});
+
+// after a download: name the file and say what to do with it
+let toastTimer = 0;
+document.addEventListener('lithobox:downloaded', (e) => {
+  const name = (e as CustomEvent<{ name?: string }>).detail?.name;
+  if (!name) return;
+  $('toastText').textContent = t('export.toast', { name });
+  $('downloadToast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { $('downloadToast').hidden = true; }, 12_000);
+});
+$('toastClose').addEventListener('click', () => {
+  clearTimeout(toastTimer);
+  $('downloadToast').hidden = true;
+});
+$('printSave').addEventListener('click', () => $('saveProject').click());
+
+// ------------------------------------------------------------ phone layout
 
 // The handle between the preview and the settings shares the screen between them. The
 // preview's height is kept as a share of the room both have, so it still fits after the
@@ -737,7 +804,7 @@ applyShare();
 // One .lithobox file with the settings and the placed photos: a backup, or a design to send.
 $('saveProject').addEventListener('click', async () => {
   const { photos, slots } = pictures.snapshot();
-  save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${baseName()}${PROJECT_EXT}`);
+  save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${baseName()}${PROJECT_EXT}`, false);
 });
 $('projectOpen').addEventListener('click', () => $<HTMLInputElement>('projectFile').click());
 $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
@@ -767,10 +834,27 @@ $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
 });
 
 // ------------------------------------------------------------ language
-const langSel = $<HTMLSelectElement>('lang');
+// The language button shows the current code and opens a menu of the languages. Choosing
+// one does exactly what the old select did: translate, remember it, and rewrite the path.
+const langButton = $<HTMLButtonElement>('langButton');
+const langMenu = $<HTMLDivElement>('langMenu');
+const langNames = new Map<string, string>();
+function chooseLanguage(l: string): void {
+  closeMenus();
+  setLanguage(l);
+  try {
+    localStorage.setItem('lang', l);
+  } catch {
+    /* private mode */
+  }
+  // move to that language's page (/de/, or the main page for English), so a reload or a link keeps it
+  const path = location.pathname;
+  if (path.endsWith('/') && !shapeFromPath(path)) {
+    const root = languageFromPath(path) ? path.slice(0, -3) : path;
+    history.replaceState(null, '', root + (l === 'en' ? '' : `${l}/`) + location.hash);
+  }
+}
 for (const l of languages) {
-  const o = document.createElement('option');
-  o.value = l;
   // each language in its own name: Deutsch, Français, ...
   let name = l.toUpperCase();
   try {
@@ -779,31 +863,64 @@ for (const l of languages) {
   } catch {
     /* old browser: keep the code */
   }
-  o.textContent = name;
-  langSel.append(o);
+  langNames.set(l, name);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'menu-item';
+  b.lang = l;
+  b.textContent = name;
+  b.addEventListener('click', () => chooseLanguage(l));
+  langMenu.append(b);
 }
-langSel.hidden = languages.length < 2;
-langSel.addEventListener('change', () => {
-  setLanguage(langSel.value);
-  try {
-    localStorage.setItem('lang', langSel.value);
-  } catch {
-    /* private mode */
+langButton.hidden = languages.length < 2;
+
+// ------------------------------------------------------------ header menus
+const menuToggle = $<HTMLButtonElement>('menuToggle');
+const headerMenu = $<HTMLDivElement>('headerMenu');
+function closeMenus(): void {
+  for (const [button, menu] of [[langButton, langMenu], [menuToggle, headerMenu]] as const) {
+    button.setAttribute('aria-expanded', 'false');
+    menu.hidden = true;
   }
-  // move to that language's page (/de/, or the main page for English), so a reload or a link keeps it
-  const path = location.pathname;
-  if (path.endsWith('/') && !shapeFromPath(path)) {
-    const root = languageFromPath(path) ? path.slice(0, -3) : path;
-    history.replaceState(null, '', root + (langSel.value === 'en' ? '' : `${langSel.value}/`) + location.hash);
-  }
+}
+function toggleMenu(button: HTMLButtonElement, menu: HTMLElement): void {
+  const open = menu.hidden;
+  closeMenus();
+  menu.hidden = !open;
+  button.setAttribute('aria-expanded', String(open));
+  if (open) [...menu.querySelectorAll<HTMLElement>('button, a, summary')].find((el) => el.offsetParent !== null)?.focus();
+}
+langButton.addEventListener('click', () => toggleMenu(langButton, langMenu));
+menuToggle.addEventListener('click', () => toggleMenu(menuToggle, headerMenu));
+document.addEventListener('click', (e) => {
+  const target = e.target as Node;
+  if (!headerMenu.contains(target) && !menuToggle.contains(target) && !langMenu.contains(target) && !langButton.contains(target)) closeMenus();
 });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || (headerMenu.hidden && langMenu.hidden)) return;
+  // About closes first, with focus back on its summary; see its own handler below
+  if (!headerMenu.hidden && document.getElementById('about')!.hasAttribute('open')) return;
+  const returnTo = headerMenu.hidden ? langButton : menuToggle;
+  closeMenus();
+  returnTo.focus();
+});
+for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-save')) el.addEventListener('click', () => { closeMenus(); $('saveProject').click(); });
+for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-open')) el.addEventListener('click', () => { closeMenus(); $('projectOpen').click(); });
+headerMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenus));
 
 function translateStatic(): void {
   // a shape page keeps its own title, which search shows
   if (!shapeFromPath(location.pathname)) document.title = t('app.pageTitle');
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n!)));
   document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel!)));
-  langSel.value = document.documentElement.lang;
+  const lang = document.documentElement.lang;
+  const langName = langNames.get(lang) ?? lang.toUpperCase();
+  $('langCode').textContent = lang.toUpperCase();
+  langButton.setAttribute('aria-label', `${t('header.language')}: ${langName}`);
+  for (const item of langMenu.querySelectorAll<HTMLElement>('.menu-item')) {
+    if (item.getAttribute('lang') === lang) item.setAttribute('aria-current', 'true');
+    else item.removeAttribute('aria-current');
+  }
   $('saveProject').title = t('project.saveHint');
   $('projectOpen').title = t('project.openHint');
   // on a phone these show only their icon, so each keeps an accessible name

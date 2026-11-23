@@ -52,6 +52,53 @@ button, input, select { font: inherit; color: inherit; }
 .about-github { display: none; margin-top: 6px; }
 .version-date { color: var(--muted); font-weight: 400; }
 .version:hover { border-color: var(--accent-strong); }
+/* the language and header menus: popovers under their buttons, with full-width rows */
+.header-menu { position: absolute; top: 52px; right: 16px; z-index: 30; display: grid; gap: 2px; min-width: 220px; max-width: min(320px, calc(100vw - 24px)); padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.18); }
+.header-menu[hidden] { display: none; }
+.lang-menu { min-width: 190px; }
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: inherit; font-size: 14px; font-weight: 550; text-align: left; text-decoration: none; cursor: pointer; }
+.menu-item:hover, .menu-item:focus-visible { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.menu-item .ico { display: block; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* these controls are always drawn, never text only */
+.lang-button .ico, .menu-toggle .ico, .split-main .ico, .split-arrow .ico { display: block; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-item[aria-current='true'] { color: var(--accent-strong); font-weight: 700; }
+.about summary.menu-item::-webkit-details-marker { display: none; }
+#langButton { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; letter-spacing: 0.02em; }
+#langButton[hidden] { display: none; }
+.lang-button #langCode { font-variant-numeric: tabular-nums; }
+/* Save and Open sit in the menu wherever the sidebar layout is not in use yet */
+.menu-save, .menu-open { display: none; }
+
+/* one line of size facts beside the split download button */
+.outbar { position: relative; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--muted); font-size: 13.5px; }
+.facts > span { white-space: nowrap; }
+#factSize { color: var(--fg); font-weight: 650; }
+#factBed.ok { color: #2f7a48; }
+#factBed.warn { color: var(--warn); font-weight: 600; }
+.split { margin-left: auto; display: inline-flex; }
+.split-main { border-radius: 8px 0 0 8px; padding: 7px 16px; font-size: 14px; }
+.split-arrow { border-radius: 0 8px 8px 0; border-left: 1px solid rgb(0 0 0 / 0.18); padding: 0 10px; }
+.split-main.busy .long, .split-main.busy .short { display: none; }
+.split-main .busy-label { display: none; }
+.split-main.busy .busy-label { display: inline; }
+.split-main.busy { cursor: progress; }
+.split button:disabled { opacity: 0.8; cursor: default; }
+.export-menu { position: absolute; right: 14px; bottom: calc(100% + 8px); z-index: 20; width: min(340px, calc(100vw - 24px)); max-height: min(60dvh, 420px); overflow: auto; display: grid; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.18); }
+.export-menu[hidden] { display: none; }
+.export-menu .info { margin: 0; }
+.export-menu .parts { margin-top: 4px; }
+/* after a download: the file name and what to do next */
+.toast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 25; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 12px 14px; background: #23262c; color: #f3f1ec; border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); font-size: 14px; }
+.toast[hidden] { display: none; }
+.toast p { margin: 0; }
+.toast .link { color: #ffc56b; font-weight: 700; white-space: nowrap; }
+.export-close { display: none; }
+/* the Print step's facts card */
+.print-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 10px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px; }
+.print-facts dt { color: var(--muted); }
+.print-facts dd { margin: 0; font-weight: 600; }
+#step-print[hidden] { display: none; }
 .changes { max-width: min(560px, calc(100vw - 32px)); max-height: min(80dvh, 640px); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; background: var(--panel); color: var(--fg); }
 .changes::backdrop { background: rgb(0 0 0 / 0.35); }
 .changes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
@@ -89,6 +136,7 @@ button, input, select { font: inherit; color: inherit; }
 /* the quick rating (src/ui/rating.ts): a tab on the preview's right edge, in its grid cell, that slides out */
 .rate { grid-column: 2; grid-row: 1; align-self: center; justify-self: end; z-index: 2; display: flex; align-items: center; max-width: calc(100% - 16px); }
 .rate-tab { writing-mode: vertical-rl; padding: 12px 6px; border: 0; border-radius: 8px 0 0 8px; background: var(--accent); color: var(--accent-fg); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: -2px 2px 8px rgb(0 0 0 / 0.12); }
+.rate-tab .rate-star { display: block; width: 14px; height: 14px; margin: 0 auto 4px; fill: currentColor; stroke: none; }
 .rate-body { width: 320px; min-width: 0; box-sizing: border-box; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.15); animation: rate-in 0.25s ease-out; }
 .rate:not(.open) .rate-body { display: none; }
 @keyframes rate-in { from { opacity: 0; transform: translateX(24px); } }
@@ -96,7 +144,11 @@ button, input, select { font: inherit; color: inherit; }
 .rate-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .rate-close { border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; padding: 4px 6px; margin: -4px -6px 0 0; cursor: pointer; }
 .rate-stars { display: flex; gap: 2px; margin-top: 6px; }
-.star { border: 0; background: none; padding: 2px 3px; font-size: 28px; line-height: 1; color: color-mix(in srgb, var(--muted) 40%, var(--panel)); cursor: pointer; }
+.star { position: relative; display: inline-flex; border: 0; background: none; padding: 2px 3px; font-size: 28px; line-height: 1; color: color-mix(in srgb, var(--muted) 40%, var(--panel)); cursor: pointer; border-radius: 6px; }
+.star input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.star-glyph { width: 28px; height: 28px; fill: currentColor; stroke: none; }
+.star:has(input:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.star:has(input:checked) { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 /* hover lights the star and the ones before it */
 .rate-stars:has(.star:hover) .star, .star.on { color: var(--accent-strong); }
 .rate-stars .star:hover ~ .star { color: color-mix(in srgb, var(--muted) 40%, var(--panel)); }
@@ -108,7 +160,6 @@ button, input, select { font: inherit; color: inherit; }
 .rate-foot .link { font-size: 12.5px; text-align: left; }
 .rate-thanks { margin: 8px 0 0; color: var(--muted); }
 .logo { width: 22px; height: 22px; border-radius: 5px; background: var(--accent); box-shadow: inset 0 0 0 5px var(--accent), inset 0 0 0 11px #fff3d6; }
-#lang { width: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
 
 .layout { flex: 1; display: grid; grid-template-columns: 340px 1fr; grid-template-rows: 1fr auto; min-height: 0; }
 .layout > .side { grid-row: 1 / 3; }
@@ -179,7 +230,7 @@ button, input, select { font: inherit; color: inherit; }
 .chip { min-height: 34px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--panel); font-weight: 600; font-size: 13.5px; cursor: pointer; }
 .chip[aria-checked='true'] { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
 .chip[aria-disabled='true'] { cursor: default; }
-.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 0 10px; position: sticky; top: -8px; background: var(--bg); z-index: 2; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px 0 10px; position: sticky; top: -8px; background: var(--bg); z-index: 2; }
 .step { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; font-weight: 600; color: var(--muted); }
 .step .num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--line); color: var(--fg); font-size: 12px; }
 .step[aria-selected='true'] { color: var(--fg); border-color: var(--accent-strong); box-shadow: inset 0 -3px 0 var(--accent-strong); }
@@ -290,10 +341,9 @@ body.has-pictures .preview-empty { display: none; }
 body.busy #status::before { content: ''; display: inline-block; vertical-align: middle; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent-strong); animation: pulse 0.8s infinite alternate; }
 @keyframes pulse { to { opacity: 0.2; } }
 
-.outbar { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; align-items: flex-end; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--line); }
+.outbar { grid-column: 2; grid-row: 2; display: flex; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--line); }
 .info { margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
 .info li.warn { color: var(--warn); font-weight: 550; }
-.exports { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
 .parts { display: flex; flex-wrap: wrap; gap: 6px; }
 .part { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
 .sw { width: 10px; height: 10px; border-radius: 50%; }
@@ -345,9 +395,15 @@ a.btn { color: var(--fg); text-decoration: none; }
   #params, #lithoParams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
 }
 
+/* Save project and Open stay labelled buttons from the sidebar layout up; below
+   that they move into the header menu. */
+@media (width < 1024px), (width < 1180px) and (orientation: portrait) {
+  .top-actions .btn.wide-only { display: none; }
+  .menu-save, .menu-open { display: flex; }
+}
+
 /* Narrow screens (phones and narrow tablets) share one compact header: a
-   pill-sized version, icon-only buttons and no GitHub button, which the About
-   panel carries instead. */
+   pill-sized version and icon-only buttons. */
 @media (width < 768px) {
   .top { flex: none; height: 48px; padding: 0 12px; }
   .brand { font-size: 15px; white-space: nowrap; overflow: hidden; min-width: 0; }
@@ -356,11 +412,10 @@ a.btn { color: var(--fg); text-decoration: none; }
   .top-actions { gap: 6px; flex-shrink: 0; }
   .top-actions .btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
   .top-actions .btn-text { display: none; }
-  /* the About panel carries the GitHub link on a narrow screen, so the header keeps its four icons */
-  .top-actions .github { display: none; }
+  /* the language button keeps its code beside the globe, so it sizes to its content */
+  .top-actions .lang-button { display: inline-flex; width: auto; padding: 0 10px; gap: 6px; }
   .about-github { display: inline-block; }
   .ico { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  #lang { height: 32px; }
 }
 
 @media (width < 600px), (any-pointer: coarse) and (height <= 500px) {
@@ -378,13 +433,12 @@ a.btn { color: var(--fg); text-decoration: none; }
   .top-actions { gap: 6px; flex-shrink: 0; }
   .top-actions .btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
   .top-actions .btn-text { display: none; }
-  /* the About panel carries the GitHub link on a phone, so the header keeps its four icons */
-  .top-actions .github { display: none; }
+  /* the language button keeps its code beside the globe, so it sizes to its content */
+  .top-actions .lang-button { display: inline-flex; width: auto; padding: 0 10px; gap: 6px; }
   .about-github { display: inline-block; }
   /* a bigger "?" to tap */
   .help { width: 22px; height: 22px; font-size: 12px; }
   .ico { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  #lang { height: 32px; }
   .layout { display: flex; flex-direction: column; }
   .layout > .side { flex: 1; min-height: 0; overflow-y: auto; }
   /* the stage may give way (clipped) when "More" opens over a tall preview */
@@ -424,23 +478,20 @@ a.btn { color: var(--fg); text-decoration: none; }
   .shape img { width: 60px; height: 60px; }
   /* bottom bar: the main download and "More"; open, it also shows the rest */
   .outbar { order: 4; flex: none; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 8px 12px; box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08); }
-  .outbar:not(.open) .info, .outbar:not(.open) .parts, .outbar:not(.open) #exportPlain, .outbar:not(.open) #exportStl { display: none; }
-  .outbar.open { max-height: 70dvh; overflow-y: auto; }
-  .exports { justify-content: stretch; flex-wrap: wrap; }
-  .parts { width: 100%; }
-  #exportPlain, #exportStl { flex: 1 1 40%; }
-  #export3mf { flex: 1 1 55%; white-space: nowrap; }
-  #export3mf .long { display: none; }
-  #export3mf .short { display: inline; }
-  .btn.more { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-  .btn.more[aria-expanded='true'] { border-color: var(--accent-strong); }
-  .badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--warn); color: #fff; font-size: 11px; }
-  .badge[hidden] { display: none; }
+  /* the one-line facts are a desktop thing; the arrow still opens the info in the sheet */
+  .facts { display: none; }
+  .split { margin-left: 0; width: 100%; }
+  .split-main { flex: 1; }
+  /* the other formats and the full info list: a bottom sheet on touch */
+  .export-menu { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 70dvh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding: 14px 14px 18px; z-index: 40; }
+  .export-close { display: block; min-height: 44px; text-align: center; }
+  #export3mf { flex: 1; white-space: nowrap; }
   /* the rating: a strip right above the download bar, so it covers nothing */
   .rate { order: 4; flex: none; align-self: stretch; display: block; max-width: none; }
   .rate:not(.open), .rate-tab { display: none; }
   .rate-body { width: auto; border-width: 1px 0 0; border-radius: 0; box-shadow: none; animation-name: rate-up; }
-  .star { font-size: 34px; padding: 3px 5px; }
+  .star { padding: 3px 5px; }
+  .star .star-glyph { width: 34px; height: 34px; }
   .rate-close { font-size: 18px; padding: 8px 10px; margin: -8px -10px 0 0; }
 }
 @keyframes rate-up { from { opacity: 0; transform: translateY(16px); } }
@@ -457,7 +508,7 @@ a.btn { color: var(--fg); text-decoration: none; }
    The absolutely positioned controls keep their own positioning: only their
    ::after hit areas are added here. */
 @media (any-pointer: coarse) {
-  .btn, .version, #lang, .link { min-width: 44px; min-height: 44px; }
+  .btn, .version, #langButton, #menuToggle, .link { min-width: 44px; min-height: 44px; }
   .top-actions .btn { min-width: 44px; min-height: 44px; }
   .step, .part, .star, .pic-empty, .fold, .chip { min-height: 44px; }
   #rateTab { min-width: 44px; min-height: 44px; }

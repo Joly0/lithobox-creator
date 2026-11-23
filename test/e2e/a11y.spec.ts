@@ -84,6 +84,7 @@ test('progress and failures are live regions, and About closes with Escape', asy
   expect(dot).toEqual(['inline-block', '8px', '8px']);
   await page.evaluate(() => document.body.classList.remove('busy'));
 
+  await page.locator('#menuToggle').click();
   await page.locator('#about summary').click();
   await expect(page.locator('#about')).toHaveAttribute('open', '');
   await page.keyboard.press('Escape');

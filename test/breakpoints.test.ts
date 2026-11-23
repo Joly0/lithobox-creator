@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  BEFORE_SIDEBAR_QUERY,
   COMPACT_QUERY,
   NARROW_HEADER_QUERY,
   NO_HOVER_QUERY,
@@ -18,7 +19,7 @@ import {
 const css = readFileSync('src/style.css', 'utf8');
 const mainTs = readFileSync('src/main.ts', 'utf8');
 
-const QUERIES = [COMPACT_QUERY, TABLET_QUERY, TABLET_SETTINGS_QUERY, NARROW_HEADER_QUERY, TOUCH_TARGETS_QUERY, NO_HOVER_QUERY];
+const QUERIES = [COMPACT_QUERY, TABLET_QUERY, TABLET_SETTINGS_QUERY, NARROW_HEADER_QUERY, BEFORE_SIDEBAR_QUERY, TOUCH_TARGETS_QUERY, NO_HOVER_QUERY];
 
 // SIDEBAR_QUERY stays out of the CSS: the desktop grid is the base layout, so it
 // needs no media rule. This is its only test.

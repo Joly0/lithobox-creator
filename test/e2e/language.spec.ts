@@ -10,10 +10,11 @@ test('changing the language switches the UI text, html lang and the URL', async 
   await open(page, '/');
   await built(page);
 
-  await page.locator('#lang').selectOption('de');
+  await page.locator('#langButton').click();
+  await page.locator('#langMenu').getByRole('button', { name: 'Deutsch' }).click();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-  await expect(page.locator('#tab-design')).toContainText('Form & Größe');
+  await expect(page.locator('#tab-design')).toContainText('Form');
   await expect(page).toHaveURL((url) => url.pathname.endsWith('/de/'));
   const saved = await page.evaluate(() => localStorage.getItem('lang'));
   expect(saved).toBe('de');
@@ -24,6 +25,6 @@ test('the /de/ page loads in German', async ({ page }) => {
   await built(page);
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-  await expect(page.locator('#tab-design')).toContainText('Form & Größe');
+  await expect(page.locator('#tab-design')).toContainText('Form');
   await expect(page).toHaveTitle(/Lithophanie/);
 });

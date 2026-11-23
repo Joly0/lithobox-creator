@@ -63,13 +63,14 @@ export function fitFilaments(objects: PrintObject[], profile: StoredProfile): vo
   for (const o of objects) for (const v of o.volumes) if ((v.extruder ?? 1) > count) v.extruder = 1;
 }
 
-/** Hand a file to the browser's download. */
-export function save(blob: Blob, name: string): void {
+/** Hand a file to the browser's download. Pass notify=false for a project file. */
+export function save(blob: Blob, name: string, notify = true): void {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  if (notify) document.dispatchEvent(new CustomEvent('lithobox:downloaded', { detail: { name } }));
   offerRating();
 }
 
@@ -87,29 +88,59 @@ export interface ExportContext {
 
 /** Wire the three export buttons; returns the download for one part's STL (the info list's links). */
 export function wireExports(ctx: ExportContext, buttons: { bambu: HTMLElement; plain: HTMLElement; stl: HTMLElement }): (partId: string) => Promise<void> {
-  buttons.bambu.addEventListener('click', async () => {
-    const r = await ctx.result();
-    if (!r) return;
-    const objects = printObjects(r, ctx.partName);
-    const profile = ctx.profile();
-    if (profile) fitFilaments(objects, profile);
-    save(await toBambu3mf(objects, { title: ctx.title(), bed: profile?.bed ?? ctx.bed(), profile: profile ?? undefined }), `${ctx.baseName()}.3mf`);
-  });
-  buttons.plain.addEventListener('click', async () => {
-    const r = await ctx.result();
-    if (!r) return;
-    save(await to3mf(printFiles(r, ctx.partName), ctx.title()), `${ctx.baseName()}-plain.3mf`);
-  });
-  buttons.stl.addEventListener('click', async () => {
-    const r = await ctx.result();
-    if (!r) return;
-    const files = printFiles(r, ctx.partName).map((p) => ({ name: `${ctx.baseName()}-${p.id}.stl`, data: toStl(p.positions, p.indices) }));
-    save(await zip(files), `${ctx.baseName()}-stl.zip`);
-  });
-  return async (partId) => {
-    const r = await ctx.result();
-    if (!r) return;
-    const p = printFiles(r, ctx.partName).find((x) => x.id === partId);
-    if (p) save(new Blob([toStl(p.positions, p.indices) as BlobPart]), `${ctx.baseName()}-${p.id}.stl`);
-  };
+  const all = [buttons.bambu, buttons.plain, buttons.stl] as HTMLButtonElement[];
+  const split = document.getElementById('exportSplit') as HTMLButtonElement | null;
+  let busy = false;
+
+  /** One export at a time: the full-quality build can take a while, so the button shows it. */
+  async function run(task: () => Promise<void>): Promise<void> {
+    if (busy) return;
+    busy = true;
+    for (const b of all) b.disabled = true;
+    if (split) split.disabled = true;
+    buttons.bambu.classList.add('busy');
+    buttons.bambu.setAttribute('aria-busy', 'true');
+    try {
+      await task();
+    } finally {
+      busy = false;
+      for (const b of all) b.disabled = false;
+      if (split) split.disabled = false;
+      buttons.bambu.classList.remove('busy');
+      buttons.bambu.removeAttribute('aria-busy');
+    }
+  }
+
+  buttons.bambu.addEventListener('click', () =>
+    run(async () => {
+      const r = await ctx.result();
+      if (!r) return;
+      const objects = printObjects(r, ctx.partName);
+      const profile = ctx.profile();
+      if (profile) fitFilaments(objects, profile);
+      save(await toBambu3mf(objects, { title: ctx.title(), bed: profile?.bed ?? ctx.bed(), profile: profile ?? undefined }), `${ctx.baseName()}.3mf`);
+    }),
+  );
+  buttons.plain.addEventListener('click', () =>
+    run(async () => {
+      const r = await ctx.result();
+      if (!r) return;
+      save(await to3mf(printFiles(r, ctx.partName), ctx.title()), `${ctx.baseName()}-plain.3mf`);
+    }),
+  );
+  buttons.stl.addEventListener('click', () =>
+    run(async () => {
+      const r = await ctx.result();
+      if (!r) return;
+      const files = printFiles(r, ctx.partName).map((p) => ({ name: `${ctx.baseName()}-${p.id}.stl`, data: toStl(p.positions, p.indices) }));
+      save(await zip(files), `${ctx.baseName()}-stl.zip`);
+    }),
+  );
+  return (partId) =>
+    run(async () => {
+      const r = await ctx.result();
+      if (!r) return;
+      const p = printFiles(r, ctx.partName).find((x) => x.id === partId);
+      if (p) save(new Blob([toStl(p.positions, p.indices) as BlobPart]), `${ctx.baseName()}-${p.id}.stl`);
+    });
 }

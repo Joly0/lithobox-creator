@@ -84,8 +84,9 @@ test('the undo toast sits above the download bar and covers no button of it', as
   }, [dl!.x + dl!.width / 2, dl!.y + dl!.height / 2]);
   expect(hit).toBe('export3mf');
 
-  // "More" grows the download bar while the toast is up: the toast follows it
-  await page.locator('#moreExports').click();
+  // the split arrow opens the other formats; the toast still follows the bar
+  await page.locator('#exportSplit').click();
+  await expect(page.locator('#exportMenu')).toBeVisible();
   await page.waitForTimeout(700);
   const toast2 = await toast.boundingBox();
   const bar2 = await page.locator('.outbar').boundingBox();

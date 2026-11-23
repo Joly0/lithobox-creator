@@ -16,6 +16,9 @@ export const TABLET_QUERY = '(600px <= width < 1024px), (1024px <= width < 1180p
 
 export const SIDEBAR_QUERY = '(width >= 1180px), (width >= 1024px) and (orientation: landscape)';
 
+/** The complement of SIDEBAR_QUERY: below it Save project and Open move into the header menu. */
+export const BEFORE_SIDEBAR_QUERY = '(width < 1024px), (width < 1180px) and (orientation: portrait)';
+
 /** Two settings columns fit side by side from 768 px, still stacked. */
 export const TABLET_SETTINGS_QUERY = '(768px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait)';
 

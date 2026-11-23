@@ -28,6 +28,7 @@ test('the plain 3MF button downloads a file that reflects the size setting', asy
   await built(page);
   await setNumber(page, 'panelWidth', 100);
 
+  await page.locator('#exportSplit').click();
   const small = await download(page, '#exportPlain', 'lithobox-box-plain.3mf');
   expect(small.length).toBeGreaterThan(1_000);
   const smallXml = await zipText(small, '3D/3dmodel.model');
@@ -36,6 +37,7 @@ test('the plain 3MF button downloads a file that reflects the size setting', asy
   const smallExtent = modelExtent(smallXml!);
 
   await setNumber(page, 'panelWidth', 200);
+  await page.locator('#exportSplit').click();
   const big = await download(page, '#exportPlain', 'lithobox-box-plain.3mf');
   const bigExtent = modelExtent((await zipText(big, '3D/3dmodel.model'))!);
 
@@ -49,12 +51,14 @@ test('the STL button downloads a zip of non-empty STLs that reflect the size set
   await built(page);
   await setNumber(page, 'panelWidth', 100);
 
+  await page.locator('#exportSplit').click();
   const small = await download(page, '#exportStl', 'lithobox-box-stl.zip');
   expect(small.length).toBeGreaterThan(1_000);
   expect(zipEntries(small).filter((n) => n.endsWith('.stl')).length).toBeGreaterThan(0);
   const smallExtent = await stlExtent(small);
 
   await setNumber(page, 'panelWidth', 200);
+  await page.locator('#exportSplit').click();
   const big = await download(page, '#exportStl', 'lithobox-box-stl.zip');
   const bigExtent = await stlExtent(big);
 

@@ -68,12 +68,12 @@ export async function download(
       await expect(rate).not.toHaveClass(/open/);
     }
   }
-  // the phone layout collapses the secondary download buttons behind #moreExports
-  const more = page.locator('#moreExports');
-  if (await more.isVisible()) {
-    if ((await more.getAttribute('aria-expanded')) !== 'true') {
-      await more.click();
-      await expect(page.locator('.outbar')).toHaveClass(/open/);
+  // Plain 3MF and STL sit behind the split button's arrow
+  if (selector === '#exportPlain' || selector === '#exportStl') {
+    const menu = page.locator('#exportMenu');
+    if (await menu.isHidden()) {
+      await page.locator('#exportSplit').click();
+      await expect(menu).toBeVisible();
     }
   }
   if (process.env.E2E_CDP_ENDPOINT) {
