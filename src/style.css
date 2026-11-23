@@ -325,8 +325,11 @@ a.btn { color: var(--fg); text-decoration: none; }
   .splitter::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 2px; background: var(--muted); opacity: 0.6; }
   .splitter:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
   .steps { top: 0; padding-top: 10px; }
-  /* the full-width column has room: the shape cards go from three to five across */
+  /* the full-width column has room: the shape cards go from three to five across.
+     The picture keeps its own size, so the cards stay as low as in the design and
+     the size chips stay above the download bar. */
   .shapes { grid-template-columns: repeat(5, 1fr); }
+  .shape img { width: 72px; height: 72px; }
   /* folded preview leaves a thin strip in its place, opened again by a tap */
   body.preview-folded .stage #viewport, body.preview-folded .tools, body.preview-folded .view-menu, body.preview-folded .preview-empty { display: none; }
   body.preview-folded .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; border: 0; background: var(--stage); padding: 0 14px; color: var(--muted); font-size: 12.5px; cursor: pointer; }

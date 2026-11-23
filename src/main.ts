@@ -196,8 +196,10 @@ setStep('design');
 
 // ------------------------------------------------------------ shape picker
 // The visual cards of step 1: one per shape, a radio group driven with the arrow keys.
-// Like the old dropdown's change event, a pick always goes through setShape.
+// A pick of the card that is checked already does nothing, like the old dropdown: its
+// change event never fired for the option that was selected.
 const shapePicker = new ShapePicker($('shapes'), shape.id, (id) => {
+  if (id === shape.id) return;
   setShape(id);
   track('shape', { shape: shape.id });
 });
@@ -267,6 +269,8 @@ function loadPicked(): void {
 loadPicked();
 
 function pickPreset(id: string): void {
+  // the chip that is checked already is not a pick: no rebuild, no re-centring, no count
+  if (matchingPreset(shape, values)?.id === id) return;
   const pr = shape.presets?.find((x) => x.id === id);
   if (!pr) return;
   values = sanitize(shape, { ...values, ...pr.values });

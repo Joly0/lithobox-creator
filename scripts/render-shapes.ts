@@ -280,9 +280,15 @@ async function main(): Promise<void> {
           process.stdout.write(`- ${shape.id}: `);
           await page.goto(appUrl);
           await built(page);
-          await armBuild(page);
-          await page.locator('#shape').selectOption(shape.id);
-          await built(page);
+          // the shape cards replaced the dropdown: pick the shape's card, unless it
+          // is checked already (the first shape, box, is), because a pick of the
+          // checked card builds nothing
+          const pick = page.locator(`#shapes .shape[data-shape="${shape.id}"]`);
+          if ((await pick.getAttribute('aria-checked')) !== 'true') {
+            await armBuild(page);
+            await pick.click();
+            await built(page);
+          }
           // load the sample pictures, wait for the fine build they trigger. The sample
           // art carries the slot's name as a label by design (image.ts samplePhoto),
           // but the images must show no text: drop just the fillText calls, and the

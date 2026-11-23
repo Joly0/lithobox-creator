@@ -44,9 +44,14 @@ for (const id of SHAPE_IDS) {
   test(`builds and shows the ${id} in the 3D preview with sample pictures`, async ({ page }) => {
     await open(page, '/');
     await built(page);
-    await armBuild(page);
-    await page.locator(card(id)).click();
-    await built(page);
+    // the checked card (box, on a fresh visit) is not a pick, so only an unchecked
+    // card click starts the build this test waits for
+    const pick = page.locator(card(id));
+    if ((await pick.getAttribute('aria-checked')) !== 'true') {
+      await armBuild(page);
+      await pick.click();
+      await built(page);
+    }
     await loadSamples(page);
 
     // the canvas really drew the lithophanes: the region is neither blank nor a flat colour
