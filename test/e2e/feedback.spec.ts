@@ -160,10 +160,10 @@ for (const size of [[820, 1180], [1024, 1366]] as const) {
       await expect(page.locator('#rateTab')).toBeVisible();
 
       const tab = await page.locator('#rateTab').boundingBox();
-      const viewbar = await page.locator('.viewbar').boundingBox();
+      const tools = await page.locator('.tools').boundingBox();
       const bar = await page.locator('.outbar').boundingBox();
       expect(tab).toBeTruthy();
-      expect(viewbar).toBeTruthy();
+      expect(tools).toBeTruthy();
       expect(bar).toBeTruthy();
       const width = page.viewportSize()!.width;
       // fully visible, on the preview's right edge, inside the window
@@ -172,10 +172,23 @@ for (const size of [[820, 1180], [1024, 1366]] as const) {
       expect(tab!.x).toBeGreaterThanOrEqual(width - 60);
       // tappable: 44 px on touch (min-width in the coarse layer)
       expect(tab!.width).toBeGreaterThanOrEqual(44);
-      // not overlapping the preview toolbar (which sits at the top of the preview)
-      expect(tab!.y).toBeGreaterThanOrEqual(viewbar!.y + viewbar!.height);
+      // the preview toolbar now sits at the bottom: neither rectangle may reach into the other
+      const apartX = tab!.x + tab!.width <= tools!.x || tab!.x >= tools!.x + tools!.width;
+      const apartY = tab!.y + tab!.height <= tools!.y || tab!.y >= tools!.y + tools!.height;
+      expect(apartX || apartY).toBe(true);
       // not overlapping the download bar below the preview
       expect(tab!.y + tab!.height).toBeLessThanOrEqual(bar!.y + 1);
+
+      // the empty card and the View menu keep clear of the tab as well
+      const clear = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+        a.x + a.width <= b.x || a.x >= b.x + b.width || a.y + a.height <= b.y || a.y >= b.y + b.height;
+      const empty = await page.locator('#previewEmpty').boundingBox();
+      expect(empty).toBeTruthy();
+      expect(clear(empty!, tab!)).toBe(true);
+      await page.locator('#viewToggle').click();
+      const menu = await page.locator('#viewMenu').boundingBox();
+      expect(menu).toBeTruthy();
+      expect(clear(menu!, tab!)).toBe(true);
     });
   });
 }

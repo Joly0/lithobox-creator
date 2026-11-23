@@ -1,7 +1,8 @@
 // Core features of the 3D preview: the lamp light toggle, the explode slider, and the
-// no-WebGL fallback. All three are read through their stable ids and the canvas pixels.
+// no-WebGL fallback, plus the View menu, the empty state and the controls a shape can not use.
+// The core three are read through their stable ids and the canvas pixels.
 import { expect, test } from './fixtures';
-import { blockExternals, built, canvasShot, loadSamples, open, shotDiff } from './helpers';
+import { armBuild, blockExternals, built, canvasShot, loadSamples, open, shotDiff } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await blockExternals(page);
@@ -45,6 +46,61 @@ test('the explode slider moves the parts apart', async ({ page }) => {
   const diff = await shotDiff(page, together, apart);
   expect(diff.changed).toBeGreaterThan(0.02);
   await expect(explode).toHaveValue('1');
+});
+
+test('the View menu holds the view toggles and closes on Escape', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await loadSamples(page);
+
+  const view = page.locator('#viewToggle');
+  await expect(view).toBeVisible();
+  await expect(view).toHaveAttribute('aria-expanded', 'false');
+  await view.click();
+  await expect(view).toHaveAttribute('aria-expanded', 'true');
+  for (const id of ['#section', '#edges', '#showLamp', '#ghosts', '#printView'])
+    await expect(page.locator(id)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(view).toHaveAttribute('aria-expanded', 'false');
+  await expect(view).toBeFocused();
+});
+
+test('the empty preview offers sample pictures, then gives way to the model', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+
+  const empty = page.locator('#previewEmpty');
+  await expect(empty).toBeVisible();
+  await expect(empty).toContainText('Add photos to see them glow');
+  // Glow waits for a photo
+  await expect(page.locator('#lamp')).toBeHidden();
+
+  // "Add photos" leads to the step where photos are added
+  await page.locator('#emptyAddPhotos').click();
+  await expect(page.locator('#tab-pictures')).toHaveAttribute('aria-selected', 'true');
+
+  await armBuild(page);
+  await page.locator('#emptySamples').click();
+  await built(page);
+  await expect(page.locator('body')).toHaveClass(/has-pictures/);
+  await expect(empty).toBeHidden();
+  await expect(page.locator('#lamp')).toBeVisible();
+});
+
+test('a single-part shape hides the controls that would do nothing', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await armBuild(page);
+  await page.locator('#shape').selectOption('panel');
+  await built(page);
+  await armBuild(page);
+  await page.locator('#p-lighting').selectOption('plain');
+  await built(page);
+
+  await expect(page.locator('#explode')).toBeHidden();
+  await page.locator('#viewToggle').click();
+  await expect(page.locator('#ghosts')).toBeHidden();
+  await expect(page.locator('#showLamp')).toBeHidden();
 });
 
 test('the no-WebGL fallback still shows its message', async ({ page }) => {

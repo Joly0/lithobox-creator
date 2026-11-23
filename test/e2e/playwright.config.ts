@@ -8,8 +8,9 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  // the shape tests build whole lamps in SwiftShader, so keep the parallel load modest
-  workers: process.env.CI ? 4 : 8,
+  // the shape tests build whole lamps in SwiftShader, so keep the parallel load modest:
+  // eight workers pushed the heaviest lamp test past its two-minute timeout on a shared CPU
+  workers: 4,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://localhost:4173',

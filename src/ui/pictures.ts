@@ -328,7 +328,8 @@ export class PicturesPanel {
     this.changed();
   }
 
-  private async useSamples(): Promise<void> {
+  /** Fill every side with a sample picture: the empty preview and its "try sample pictures" link. */
+  async useSamples(): Promise<void> {
     let i = 0;
     for (const s of this.slots) {
       const photo = await samplePhoto(this.label(s.id), i++);

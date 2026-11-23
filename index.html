@@ -172,19 +172,35 @@
         </section>
       </aside>
       <section class="stage">
-        <div id="viewport"></div>
+        <div id="viewport">
+        <!-- the preview's compact toolbar: Glow, Explode on a wide preview, the View menu
+             and Re-centre. On a phone the explode slider moves into the View menu (src/main.ts),
+             so the toolbar stays small. Its own ids are kept, because their state is saved. -->
+        <div class="tools" role="toolbar" data-i18n-aria-label="ui.toolbar">
+          <label class="tool tool-glow"><input type="checkbox" id="lamp" /><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg><span class="tool-label" data-i18n="ui.lamp"></span></label>
+          <label class="tool tool-explode"><span class="tool-label" data-i18n="ui.explode"></span><input type="range" id="explode" min="0" max="1" step="0.01" value="0" /></label>
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" id="viewToggle" class="tool" aria-expanded="false" aria-controls="viewMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg><span class="tool-label" data-i18n="ui.view"></span></button>
+          <button type="button" id="frame" class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><circle cx="12" cy="12" r="2" /></svg><span class="visually-hidden" data-i18n="ui.frame"></span></button>
+        </div>
+        <!-- the View menu: the toggles that change how the model is drawn, plus the explode
+             slider on a phone. Kept next to the toolbar; src/main.ts places it above the button. -->
+        <div id="viewMenu" class="view-menu" role="group" data-i18n-aria-label="ui.viewMenu" hidden>
+          <label><input type="checkbox" id="section" /> <span data-i18n="ui.section"></span></label>
+          <label><input type="checkbox" id="edges" checked /> <span data-i18n="ui.edges"></span></label>
+          <label><input type="checkbox" id="showLamp" checked /> <span data-i18n="ui.showLamp"></span></label>
+          <label><input type="checkbox" id="ghosts" checked /> <span data-i18n="ui.ghosts"></span></label>
+          <label><input type="checkbox" id="printView" /> <span data-i18n="ui.printView"></span> <small class="view-hint" data-i18n="ui.printViewHint"></small></label>
+        </div>
+        <!-- before the first photo: the preview says what to do, with the two ways to do it -->
+        <div id="previewEmpty" class="preview-empty">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-8 8" /></svg>
+          <div class="pe-text"><strong data-i18n="preview.empty.title"></strong><button type="button" id="emptySamples" class="link" data-i18n="preview.empty.samples"></button></div>
+          <button type="button" id="emptyAddPhotos" class="btn primary" data-goto="pictures" data-i18n="preview.empty.add"></button>
+        </div>
+        </div>
         <!-- phone only: folds the preview to a thin strip -->
         <button type="button" id="foldPreview" class="fold" aria-expanded="true"><span class="fold-label" data-i18n="ui.preview"></span><span class="chev" aria-hidden="true"></span></button>
-        <div class="viewbar">
-          <label><span data-i18n="ui.explode"></span> <input type="range" id="explode" min="0" max="1" step="0.01" value="0" /></label>
-          <label><input type="checkbox" id="section" /> <span data-i18n="ui.section"></span></label>
-          <label><input type="checkbox" id="ghosts" checked /> <span data-i18n="ui.ghosts"></span></label>
-          <label><input type="checkbox" id="showLamp" checked /> <span data-i18n="ui.showLamp"></span></label>
-          <label><input type="checkbox" id="edges" checked /> <span data-i18n="ui.edges"></span></label>
-          <label><input type="checkbox" id="lamp" /> <span data-i18n="ui.lamp"></span></label>
-  <label><input type="checkbox" id="printView" /> <span data-i18n="ui.printView"></span></label>
-          <button id="frame" class="link" data-i18n="ui.frame"></button>
-        </div>
         <!-- build progress and failures sit under the model at every width, so they never cover it -->
         <p id="status" class="status" role="status"></p>
         <p id="statusError" class="status error" role="alert"></p>

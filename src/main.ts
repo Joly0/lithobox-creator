@@ -25,7 +25,7 @@ import { renderRating, wireRating } from './ui/rating';
 import { save, wireExports } from './ui/export';
 import { changedValues, hashFor, readHash } from './ui/hash';
 import { NoViewer, Viewer, type LampMap, type ModelViewer } from './ui/viewer';
-import { hiddenParts } from './ui/hidden';
+import { hiddenParts, isLamp, isLithophane } from './ui/hidden';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The page's own controls, before the settings panels add theirs (see the end of this file). */
@@ -112,6 +112,7 @@ const client = new GeometryClient(
     applyGhosts();
     hasReliefs = r.parts.some((p) => p.relief);
     document.body.classList.toggle('has-pictures', hasReliefs);
+    applyViewControls(r);
     applyLamp();
     if (reframe) viewer.frame();
     reframe = false;
@@ -298,6 +299,82 @@ function applyGhosts(): void {
 $<HTMLInputElement>('ghosts').addEventListener('change', applyGhosts);
 $<HTMLInputElement>('showLamp').addEventListener('change', applyGhosts);
 $<HTMLInputElement>('edges').addEventListener('change', (e) => viewer.setEdges((e.target as HTMLInputElement).checked));
+
+const tools = document.querySelector<HTMLElement>('.tools')!;
+const viewMenu = $<HTMLElement>('viewMenu');
+const viewToggle = $<HTMLButtonElement>('viewToggle');
+const explodeTool = document.querySelector<HTMLElement>('.tool-explode')!;
+const showLampTool = $('showLamp').closest('label')!;
+const ghostsTool = $('ghosts').closest('label')!;
+
+/** Hide the view controls that change nothing for the parts of the current shape. */
+function applyViewControls(r: BuildResult | null): void {
+  const parts = (r?.parts ?? []).filter((p) => !p.printOnly);
+  // a one-part shape has nothing to pull apart
+  explodeTool.hidden = !parts.some((p) => p.explode.some((v) => Math.abs(v) > 0.001));
+  // no preview lamp, nothing to hide
+  showLampTool.hidden = !parts.some(isLamp);
+  // hiding every lithophane only makes sense while something else is left standing
+  ghostsTool.hidden = !(parts.some(isLithophane) && parts.some((p) => !isLithophane(p)));
+}
+applyViewControls(null);
+
+// On a phone the explode slider lives inside the View menu; on a wider preview it is
+// inline in the toolbar. Moving the same input keeps its id and its saved state.
+const compactToolbar = matchMedia(COMPACT_QUERY);
+function placeExplode(): void {
+  const host = compactToolbar.matches ? viewMenu : tools;
+  if (explodeTool.parentElement === host) return;
+  if (compactToolbar.matches) viewMenu.prepend(explodeTool);
+  else tools.insertBefore(explodeTool, viewToggle);
+}
+
+/** The menu is fixed: above the toolbar, left of the Rate tab and inside the preview's height. */
+function positionViewMenu(): void {
+  const r = viewToggle.getBoundingClientRect();
+  const preview = $('viewport').getBoundingClientRect();
+  const tab = document.getElementById('rateTab');
+  let right = Math.max(8, window.innerWidth - r.right);
+  if (tab) {
+    const box = tab.getBoundingClientRect();
+    // the tab stays on the preview's right edge: never slide the menu under it
+    if (box.width > 0 && getComputedStyle(tab).display !== 'none') right = Math.max(right, window.innerWidth - box.left + 8);
+  }
+  const width = Math.max(180, Math.min(280, window.innerWidth - right - 8));
+  viewMenu.style.width = `${width}px`;
+  viewMenu.style.right = `${right}px`;
+  viewMenu.style.bottom = `${window.innerHeight - r.top + 8}px`;
+  viewMenu.style.maxHeight = `${Math.max(120, r.top - preview.top - 12)}px`;
+}
+
+function setViewMenu(open: boolean): void {
+  viewMenu.hidden = !open;
+  viewToggle.setAttribute('aria-expanded', String(open));
+  if (open) positionViewMenu();
+}
+
+viewToggle.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setViewMenu(viewToggle.getAttribute('aria-expanded') !== 'true');
+});
+document.addEventListener('click', (e) => {
+  if (!viewMenu.hidden && !viewMenu.contains(e.target as Node) && !viewToggle.contains(e.target as Node)) setViewMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || viewMenu.hidden) return;
+  e.preventDefault();
+  setViewMenu(false);
+  viewToggle.focus();
+});
+window.addEventListener('resize', () => {
+  if (!viewMenu.hidden) positionViewMenu();
+});
+compactToolbar.addEventListener('change', () => {
+  placeExplode();
+  setViewMenu(false);
+});
+placeExplode();
+
 // ------------------------------------------------------------ print view
 /** Show the parts as they go to the slicer: print orientation, fins, the chosen detail. */
 let printView = false;
@@ -715,6 +792,7 @@ function translateStatic(): void {
   // a shape page keeps its own title, which search shows
   if (!shapeFromPath(location.pathname)) document.title = t('app.pageTitle');
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n!)));
+  document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel!)));
   langSel.value = document.documentElement.lang;
   $('saveProject').title = t('project.saveHint');
   $('projectOpen').title = t('project.openHint');
@@ -722,6 +800,10 @@ function translateStatic(): void {
   $('saveProject').setAttribute('aria-label', t('project.save'));
   $('projectOpen').setAttribute('aria-label', t('project.open'));
   $('profileLoad').setAttribute('aria-label', t('profile.load'));
+  $('lamp').setAttribute('aria-label', t('ui.lamp'));
+  $('frame').setAttribute('aria-label', t('ui.frame'));
+  $('frame').title = t('ui.frame');
+  $('viewToggle').setAttribute('aria-label', t('ui.view'));
   document.querySelector('#about summary')?.setAttribute('aria-label', t('seo.about'));
   $('foldPreview').title = t(document.body.classList.contains('preview-folded') ? 'ui.previewShow' : 'ui.previewHide');
   splitter.setAttribute('aria-label', t('ui.splitter'));
@@ -740,6 +822,8 @@ function translateStatic(): void {
 wireChanges();
 wireFeedback(() => shape.id);
 wireRating();
+// the empty preview offers the same sample pictures as the photo step
+$('emptySamples').addEventListener('click', () => void pictures.useSamples());
 onLanguageChange(translateStatic);
 translateStatic();
 rebuild();
@@ -747,7 +831,7 @@ rebuild();
 // The view's toggles are also kept in this browser: Firefox brings them back only on a plain
 // reload, not a hard one or a fresh visit. Set before the replay, which then applies them.
 const VIEW_KEY = 'viewToggles';
-const viewToggles = staticInputs.filter((el) => el.type === 'checkbox' && el.closest('.viewbar'));
+const viewToggles = staticInputs.filter((el) => el.type === 'checkbox' && el.closest('.tools, .view-menu'));
 try {
   const kept = JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}') as Record<string, boolean>;
   for (const el of viewToggles) if (typeof kept[el.id] === 'boolean') el.checked = kept[el.id];

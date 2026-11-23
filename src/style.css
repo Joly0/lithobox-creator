@@ -175,7 +175,8 @@ button, input, select { font: inherit; color: inherit; }
 .step-body[hidden] { display: none; }
 .step-next { width: 100%; margin: 4px 0 16px; padding: 10px; }
 .btn.primary.step-next { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-body[data-step='design']:not(.has-pictures) .viewbar label:has(#lamp) { display: none; }
+/* Glow only makes sense once a photo is there to light up */
+body:not(.has-pictures) .tool-glow { display: none; }
 body[data-step='pictures'] #reset, body[data-step='pictures'] #presetRow, body[data-step='pictures'] #shapeRow { display: none; }
 .side-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 0 10px; }
 
@@ -230,10 +231,37 @@ select { width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-ra
 .no-webgl ol { margin: 8px 0 2px; padding-left: 20px; }
 .no-webgl li { margin: 4px 0; }
 .no-webgl .btn { justify-self: center; }
-body.no-3d .viewbar label, body.no-3d .viewbar button { display: none; }
-.viewbar { grid-row: 1; grid-column: 1; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 14px; pointer-events: none; }
-.viewbar > * { pointer-events: auto; background: color-mix(in srgb, var(--panel) 85%, transparent); border-radius: 8px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 6px; }
-.viewbar input[type='range'] { width: 110px; }
+body.no-3d .tools, body.no-3d .view-menu, body.no-3d .preview-empty { display: none; }
+/* the compact toolbar sits at the bottom of the preview, never over its top */
+.tools { position: absolute; z-index: 2; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; width: max-content; max-width: calc(100% - 80px); padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); }
+.tools [hidden], .view-menu [hidden], .view-menu[hidden] { display: none; }
+.tool[hidden] + .sep { display: none; }
+.tool { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 44px; padding: 0 11px; border: 0; border-radius: 10px; background: none; color: var(--fg); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.tool:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.tool:has(input:checked) { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); color: var(--accent-strong); }
+.tool svg, .preview-empty > svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* the page hides .ico on the desktop header; the toolbar and the empty card still draw theirs */
+.tool > .ico, .preview-empty > .ico { display: block; }
+.tool input[type='checkbox'] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tool input[type='range'] { width: 110px; }
+.sep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); }
+/* the View menu floats above the toolbar; src/main.ts keeps it clear of the Rate tab */
+.view-menu { position: fixed; z-index: 30; box-sizing: border-box; width: 280px; max-height: 60dvh; overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / 0.18); font-size: 14px; }
+.view-menu label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; cursor: pointer; }
+.view-menu label:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.view-menu input[type='checkbox'] { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+.view-menu label:has(.view-hint) { flex-wrap: wrap; }
+.view-hint { flex-basis: 100%; box-sizing: border-box; margin: -2px 0 4px 28px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.view-menu .tool-explode { padding: 0 10px; }
+.view-menu .tool-explode input[type='range'] { flex: 1; min-width: 80px; }
+/* the empty preview: a short card of its own, clear of the Rate tab on the right */
+.preview-empty { position: absolute; z-index: 2; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 140px); padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 6px 24px rgb(0 0 0 / 0.12); }
+.preview-empty > svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--accent-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pe-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pe-text strong { font-size: 14.5px; }
+.pe-text .link { align-self: flex-start; font-size: 13px; text-align: left; }
+.preview-empty .btn { white-space: nowrap; }
+body.has-pictures .preview-empty { display: none; }
 /* build progress and failures: a row under the model, never over it */
 .status { grid-column: 1; margin: 0; padding: 0 14px 8px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 /* progress keeps one line whether or not it has text, so the canvas never jumps */
@@ -281,7 +309,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   .splitter:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
   .steps { top: 0; padding-top: 10px; }
   /* folded preview leaves a thin strip in its place, opened again by a tap */
-  body.preview-folded .stage #viewport, body.preview-folded .viewbar { display: none; }
+  body.preview-folded .stage #viewport, body.preview-folded .tools, body.preview-folded .view-menu, body.preview-folded .preview-empty { display: none; }
   body.preview-folded .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; border: 0; background: var(--stage); padding: 0 14px; color: var(--muted); font-size: 12.5px; cursor: pointer; }
   body.preview-folded .chev::after { content: '▾'; }
   /* with the settings closed the empty middle row keeps the bar at the bottom */
@@ -340,8 +368,14 @@ a.btn { color: var(--fg); text-decoration: none; }
   /* the stage may give way (clipped) when "More" opens over a tall preview */
   .stage { order: 1; flex: 0 1 auto; min-height: 0; overflow: hidden; display: block; position: relative; border-bottom: 1px solid var(--line); }
   .stage #viewport { height: 40dvh; min-height: 0; }
-  .viewbar { position: absolute; top: 0; left: 0; right: 0; padding: 8px; gap: 6px; }
-  .viewbar input[type='range'] { width: 80px; }
+  /* the toolbar moves to the preview's bottom right, translucent, so the model stays clear */
+  .tools { left: auto; right: 10px; bottom: 10px; transform: none; max-width: calc(100% - 20px); background: color-mix(in srgb, var(--panel) 82%, transparent); }
+  .tools .tool-label, .tools .sep { display: none; }
+  .tools .tool { padding: 0 10px; }
+  /* the empty state keeps to the bottom left, out of the toolbar's way */
+  .preview-empty { top: auto; bottom: 10px; left: 10px; right: auto; transform: none; max-width: calc(100% - 124px); padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
+  .preview-empty > .ico { display: none; }
+  .preview-empty .btn { padding: 5px 10px; }
   /* build progress and failures stay visible, as one compact line under the preview */
   .status { padding: 0 12px 6px; }
   /* the handle between the preview and the settings (drag it; see main.ts) */
@@ -349,7 +383,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   .splitter::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 2px; background: var(--muted); opacity: 0.6; }
   .splitter:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
   /* folded: a thin strip in the preview's place; a tap opens it again */
-  body.preview-folded .stage #viewport, body.preview-folded .viewbar { display: none; }
+  body.preview-folded .stage #viewport, body.preview-folded .tools, body.preview-folded .view-menu, body.preview-folded .preview-empty { display: none; }
   body.preview-folded .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; border: 0; background: var(--stage); padding: 0 14px; color: var(--muted); font-size: 12.5px; cursor: pointer; }
   body.preview-folded .chev::after { content: '▾'; }
   body.settings-closed .side { display: none; }
