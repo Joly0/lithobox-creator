@@ -16,6 +16,7 @@ import { colourPicture, inColour, photoSlots, pictureArea, PREVIEW_RES, QUALITY_
 import { sampleLuminance, sampleSize } from './litho/image';
 import { triangleEstimate, type Luminance } from './litho/mesh';
 import { browserFamily } from './ui/browser';
+import { COMPACT_QUERY, TABLET_QUERY } from './ui/breakpoints';
 import { replayRestored } from './ui/restore';
 import { printLayout } from './ui/printlayout';
 import { renderChanges, wireChanges } from './ui/changes';
@@ -545,7 +546,12 @@ $('moreExports').addEventListener('click', () => {
 // preview's height is kept as a share of the room both have, so it still fits after the
 // phone turns. Dragged near the top the preview folds to a thin strip (a tap opens it again),
 // near the bottom the settings close. Remembered in this browser.
-const phone = matchMedia('(max-width: 760px)');
+// The two queries come from src/ui/breakpoints.ts (compact and stacked tablet), so the
+// CSS and this logic can not drift apart; test/breakpoints.test.ts checks the match.
+const compact = matchMedia(COMPACT_QUERY);
+const tablet = matchMedia(TABLET_QUERY);
+// the splitter works wherever the app stacks in one column
+const stacked = { matches: () => compact.matches || tablet.matches };
 const splitter = $('splitter');
 let share: number | null = null; // null: the stylesheet's default height
 
@@ -558,9 +564,9 @@ function room(): number {
 }
 
 function applyShare(): void {
-  const closed = phone.matches && share !== null && share >= 1;
+  const closed = stacked.matches() && share !== null && share >= 1;
   document.body.classList.toggle('settings-closed', closed);
-  $('viewport').style.height = phone.matches && share !== null ? `${Math.round(Math.min(1, share) * room())}px` : '';
+  $('viewport').style.height = stacked.matches() && share !== null ? `${Math.round(Math.min(1, share) * room())}px` : '';
 }
 
 function foldPreview(folded: boolean): void {
@@ -629,7 +635,8 @@ splitter.addEventListener('keydown', (e) => {
 });
 
 addEventListener('resize', applyShare);
-phone.addEventListener('change', applyShare);
+compact.addEventListener('change', applyShare);
+tablet.addEventListener('change', applyShare);
 try {
   foldPreview(localStorage.getItem('previewFolded') === '1');
   const s = parseFloat(localStorage.getItem('previewShare') ?? '');

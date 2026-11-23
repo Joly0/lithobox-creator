@@ -146,3 +146,30 @@ test.describe('phone', () => {
     await expect(page.locator('#viewport canvas')).toBeVisible();
   });
 });
+
+// The stacked tablet keeps the Rate tab on the preview's right edge like the
+// desktop: fully visible, and never over the preview toolbar or the download bar.
+for (const size of [[820, 1180], [1024, 1366]] as const) {
+  test.describe(`stacked tablet ${size[0]}x${size[1]}`, () => {
+    test.use({ viewport: { width: size[0], height: size[1] } });
+    test('the Rate tab is fully visible and clear of the toolbar and the download bar', async ({ page }) => {
+      await open(page, '/');
+      await built(page);
+      await expect(page.locator('#rateTab')).toBeVisible();
+
+      const tab = await page.locator('#rateTab').boundingBox();
+      const viewbar = await page.locator('.viewbar').boundingBox();
+      const bar = await page.locator('.outbar').boundingBox();
+      expect(tab).toBeTruthy();
+      expect(viewbar).toBeTruthy();
+      expect(bar).toBeTruthy();
+      // fully visible, on the preview's right edge
+      expect(tab!.y).toBeGreaterThanOrEqual(0);
+      expect(tab!.x).toBeGreaterThan(viewbar!.x);
+      // not overlapping the preview toolbar (which sits at the top of the preview)
+      expect(tab!.y).toBeGreaterThanOrEqual(viewbar!.y + viewbar!.height);
+      // not overlapping the download bar below the preview
+      expect(tab!.y + tab!.height).toBeLessThanOrEqual(bar!.y + 1);
+    });
+  });
+}
