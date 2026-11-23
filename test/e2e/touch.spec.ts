@@ -123,6 +123,8 @@ test.describe('phone preview fold', () => {
     await expect(page.locator('body')).toHaveClass(/preview-folded/);
     await expect(fold).toBeHidden();
     await expect(page.locator('#viewport')).toHaveCSS('display', 'none');
+    // focus moves to the strip that opens it again, so keyboard users stay in place
+    await expect(page.locator('#foldPreview')).toBeFocused();
 
     await page.locator('#foldPreview').click();
     await expect(page.locator('body')).not.toHaveClass(/preview-folded/);

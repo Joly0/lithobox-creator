@@ -176,7 +176,7 @@ button, input, select { font: inherit; color: inherit; }
 .step-next { width: 100%; margin: 4px 0 16px; padding: 10px; }
 .btn.primary.step-next { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 /* Glow only makes sense once a photo is there to light up */
-body:not(.has-pictures) .tool-glow { display: none; }
+body:not(.has-pictures) .tool-glow, body:not(.has-pictures) .sep-glow { display: none; }
 body[data-step='pictures'] #reset, body[data-step='pictures'] #presetRow, body[data-step='pictures'] #shapeRow { display: none; }
 .side-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 0 10px; }
 

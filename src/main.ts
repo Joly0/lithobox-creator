@@ -676,6 +676,7 @@ $('previewFold').addEventListener('click', () => {
   foldPreview(true);
   applyShare();
   saveSplit();
+  $('foldPreview').focus();
 });
 
 $('foldPreview').addEventListener('click', () => {

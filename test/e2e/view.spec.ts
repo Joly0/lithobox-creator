@@ -72,8 +72,9 @@ test('the empty preview offers sample pictures, then gives way to the model', as
   const empty = page.locator('#previewEmpty');
   await expect(empty).toBeVisible();
   await expect(empty).toContainText('Add photos to see them glow');
-  // Glow waits for a photo
+  // Glow and the separator that follows it wait for a photo
   await expect(page.locator('#lamp')).toBeHidden();
+  await expect(page.locator('.sep-glow')).toBeHidden();
 
   // "Add photos" leads to the step where photos are added
   await page.locator('#emptyAddPhotos').click();
@@ -85,6 +86,7 @@ test('the empty preview offers sample pictures, then gives way to the model', as
   await expect(page.locator('body')).toHaveClass(/has-pictures/);
   await expect(empty).toBeHidden();
   await expect(page.locator('#lamp')).toBeVisible();
+  await expect(page.locator('.sep-glow')).toBeVisible();
 });
 
 test('a single-part shape hides the controls that would do nothing', async ({ page }) => {
