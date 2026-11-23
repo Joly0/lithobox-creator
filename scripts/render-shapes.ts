@@ -9,7 +9,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type ElementHandle, type Page } from '@playwright/test';
 
-type Handle = ElementHandle<void>;
+type Handle = ElementHandle<Node>;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = resolve(root, 'public/img');
@@ -33,10 +33,10 @@ interface ShapeShot {
 const SHAPES: ShapeShot[] = [
   { id: 'box', slug: 'lithophane-box', az: 0.35, el: 0.12, zoom: 0 },
   { id: 'panel', slug: 'lithophane-frame', az: 0.18, el: 0.1, zoom: 0 },
-  { id: 'cylinder', slug: 'lithophane-cylinder-lamp', az: 0.45, el: 0.16, zoom: 1 },
+  { id: 'cylinder', slug: 'lithophane-cylinder-lamp', az: 0.45 - Math.PI, el: 0.16, zoom: 1 },
   { id: 'arc', slug: 'lithophane-arc', az: 0.4, el: 0.22, zoom: 0 },
   { id: 'polygon', slug: 'lithophane-polygon-lamp', az: 0.5, el: 0.18, zoom: 0 },
-  { id: 'shade', slug: 'lithophane-lampshade', az: 0.4, el: 0.02, zoom: 1, minGlow: 0.0002 },
+  { id: 'shade', slug: 'lithophane-lampshade', az: 0.4 - Math.PI, el: 0.02, zoom: 1, minGlow: 0.0002 },
   { id: 'sphere', slug: 'lithophane-ball-lamp', az: 0.55, el: 0.2, zoom: 1 },
   { id: 'ornament', slug: 'lithophane-ornament', az: 0.5, el: 0.25, zoom: 0 },
   { id: 'heart', slug: 'lithophane-heart', az: 0.3, el: 0.14, zoom: 0 },
@@ -68,7 +68,7 @@ interface ShotCheck {
 async function checkShot(page: Page, jpg: Buffer, w: number, h: number): Promise<ShotCheck> {
   const b64 = jpg.toString('base64');
   return page.evaluate(
-    async ([data, w, h, bg]) => {
+    async ({ data, w, h, bg }) => {
       const img = new Image();
       img.src = `data:image/jpeg;base64,${data}`;
       await img.decode();
@@ -113,7 +113,7 @@ async function checkShot(page: Page, jpg: Buffer, w: number, h: number): Promise
         borderHits,
       };
     },
-    [b64, w, h, BACKGROUND],
+    { data: b64, w, h, bg: BACKGROUND },
   );
 }
 
@@ -283,14 +283,25 @@ async function main(): Promise<void> {
           await armBuild(page);
           await page.locator('#shape').selectOption(shape.id);
           await built(page);
-          // load the sample pictures, wait for the fine build they trigger
+          // load the sample pictures, wait for the fine build they trigger. The sample
+          // art carries the slot's name as a label by design (image.ts samplePhoto),
+          // but the images must show no text: drop just the fillText calls, and the
+          // same sky, sun and hills load without the word. Nothing else is affected,
+          // and every shape gets a fresh context.
+          await page.evaluate(() => {
+            CanvasRenderingContext2D.prototype.fillText = () => {};
+            OffscreenCanvasRenderingContext2D.prototype.fillText = () => {};
+          });
           await page.locator('#tab-pictures').click();
           await armBuild(page);
           await page.locator('.pic-demo').click();
           await built(page);
           await builtFine(page);
-          // the lamp light on: the glow is the point of every image
+          // the lamp light on: the glow is the point of every image. The lamp socket
+          // preview stays off: the images show the finished lit object, not the blue
+          // build helper around it.
           await page.locator('#lamp').check();
+          await page.locator('#showLamp').uncheck();
           await page.waitForTimeout(800);
 
           for (const shot of SHOTS) {
@@ -348,7 +359,7 @@ async function main(): Promise<void> {
             }
             await cdp.detach();
             // the frame button and the drag surface come back for the next shot
-            await hidden.evaluate((el) => el.remove());
+            await hidden.evaluate((el) => (el as HTMLElement).remove());
           }
           process.stdout.write('\n');
         } finally {

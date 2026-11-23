@@ -9,14 +9,18 @@
 | `-card.jpg` | 320 x 320 | the square card in the shape picker |
 
 Every image shows the shape with the sample pictures loaded and the lamp light
-on, against the app's own neutral lamp-view background, with no UI and no text.
-They are real screenshots of the real app, not mockups, so they stay honest
-when the app changes.
+on, against the app's own neutral lamp-view background, with no UI and no
+text. The sample art carries its slot's name as a label by design; the script
+drops just the `fillText` calls while the samples load, so the same sky, sun
+and hills appear without the word. The lamp socket preview helper stays off,
+so the images show the finished lit object. They are real screenshots of the
+real app, not mockups, so they stay honest when the app changes.
 
 ## Regenerating them
 
 ```sh
 npm ci
+npx playwright install chromium
 npm run build
 npm run render:shapes
 ```
