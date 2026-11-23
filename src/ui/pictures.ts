@@ -353,8 +353,7 @@ export class PicturesPanel {
     const el = document.createElement('div');
     el.className = 'pic-toast';
     el.setAttribute('role', 'status');
-    const outbar = document.querySelector('.outbar');
-    el.style.bottom = `${(outbar?.getBoundingClientRect().height ?? 0) + 12}px`;
+    this.placeToast(el);
     const text = document.createElement('span');
     text.textContent = message;
     el.append(text, button(t('pictures.undo'), () => {
@@ -373,9 +372,17 @@ export class PicturesPanel {
     this.toastEl = null;
   }
 
+  /** The toast's bottom edge sits above the download bar, which is flush to the viewport bottom in every layout. */
+  private placeToast(el: HTMLElement): void {
+    const outbar = document.querySelector('.outbar');
+    el.style.bottom = `${(outbar?.getBoundingClientRect().height ?? 0) + 12}px`;
+  }
+
   private countdown(el: HTMLElement, remaining: number): void {
     this.toastTimer = window.setTimeout(() => {
       if (!el.isConnected) return;
+      // "More" can grow the download bar while the toast is up: follow it
+      this.placeToast(el);
       const left = document.body.classList.contains('busy') ? remaining : remaining - 500;
       if (left > 0) this.countdown(el, left);
       else el.remove();

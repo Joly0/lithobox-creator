@@ -83,4 +83,22 @@ test('the undo toast sits above the download bar and covers no button of it', as
     return el?.closest('button')?.id ?? '';
   }, [dl!.x + dl!.width / 2, dl!.y + dl!.height / 2]);
   expect(hit).toBe('export3mf');
+
+  // "More" grows the download bar while the toast is up: the toast follows it
+  await page.locator('#moreExports').click();
+  await page.waitForTimeout(700);
+  const toast2 = await toast.boundingBox();
+  const bar2 = await page.locator('.outbar').boundingBox();
+  expect(toast2).toBeTruthy();
+  expect(bar2).toBeTruthy();
+  expect(toast2!.y + toast2!.height).toBeLessThanOrEqual(bar2!.y + 1);
+  for (const id of ['exportPlain', 'exportStl']) {
+    const b = await page.locator(`#${id}`).boundingBox();
+    expect(b).toBeTruthy();
+    const reached = await page.evaluate(([x, y]) => {
+      const el = document.elementFromPoint(x, y) as HTMLElement | null;
+      return el?.closest('button')?.id ?? '';
+    }, [b!.x + b!.width / 2, b!.y + b!.height / 2]);
+    expect(reached).toBe(id);
+  }
 });
