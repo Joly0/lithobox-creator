@@ -16,9 +16,6 @@ export const TABLET_QUERY = '(600px <= width < 1024px), (1024px <= width < 1180p
 
 export const SIDEBAR_QUERY = '(width >= 1180px), (width >= 1024px) and (orientation: landscape)';
 
-/** A landscape phone turns its preview down to a thin slice. */
-export const LANDSCAPE_PHONE_QUERY = '(any-pointer: coarse) and (height <= 500px) and (orientation: landscape)';
-
 /** Two settings columns fit side by side from 768 px, still stacked. */
 export const TABLET_SETTINGS_QUERY = '(768px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait)';
 

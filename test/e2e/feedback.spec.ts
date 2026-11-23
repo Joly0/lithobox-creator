@@ -148,10 +148,12 @@ test.describe('phone', () => {
 });
 
 // The stacked tablet keeps the Rate tab on the preview's right edge like the
-// desktop: fully visible, and never over the preview toolbar or the download bar.
+// desktop: fully visible, inside the window, and never over the preview toolbar
+// or the download bar. Touch emulation is on (Chromium then matches the coarse
+// pointer and hover:none layers), so the touch sizing applies too.
 for (const size of [[820, 1180], [1024, 1366]] as const) {
   test.describe(`stacked tablet ${size[0]}x${size[1]}`, () => {
-    test.use({ viewport: { width: size[0], height: size[1] } });
+    test.use({ viewport: { width: size[0], height: size[1] }, hasTouch: true });
     test('the Rate tab is fully visible and clear of the toolbar and the download bar', async ({ page }) => {
       await open(page, '/');
       await built(page);
@@ -163,9 +165,13 @@ for (const size of [[820, 1180], [1024, 1366]] as const) {
       expect(tab).toBeTruthy();
       expect(viewbar).toBeTruthy();
       expect(bar).toBeTruthy();
-      // fully visible, on the preview's right edge
+      const width = page.viewportSize()!.width;
+      // fully visible, on the preview's right edge, inside the window
       expect(tab!.y).toBeGreaterThanOrEqual(0);
-      expect(tab!.x).toBeGreaterThan(viewbar!.x);
+      expect(tab!.x + tab!.width).toBeLessThanOrEqual(width);
+      expect(tab!.x).toBeGreaterThanOrEqual(width - 60);
+      // tappable: 44 px on touch (min-width in the coarse layer)
+      expect(tab!.width).toBeGreaterThanOrEqual(44);
       // not overlapping the preview toolbar (which sits at the top of the preview)
       expect(tab!.y).toBeGreaterThanOrEqual(viewbar!.y + viewbar!.height);
       // not overlapping the download bar below the preview

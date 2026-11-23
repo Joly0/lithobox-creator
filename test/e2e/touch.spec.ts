@@ -1,0 +1,37 @@
+// The touch layer (Chromium matches (any-pointer: coarse) and (hover: none) with
+// hasTouch) must not move the controls it makes visible or resize.
+import { expect, test } from './fixtures';
+import { blockExternals, built, loadSamples, open } from './helpers';
+
+test.use({ viewport: { width: 412, height: 915 }, hasTouch: true });
+
+test.beforeEach(async ({ page }) => {
+  await blockExternals(page);
+});
+
+test('on touch the picture delete button sits on its thumbnail and header controls clear 44 px', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await loadSamples(page);
+
+  // the delete button is hover-only in the stylesheet, so on touch it is always
+  // visible: it must stay on the thumbnail's top right corner
+  const cell = page.locator('.pic-cell').first();
+  const canvas = cell.locator('canvas');
+  const del = cell.locator('.pic-del');
+  await expect(del).toBeVisible();
+  const delBox = await del.boundingBox();
+  const canvasBox = await canvas.boundingBox();
+  expect(delBox).toBeTruthy();
+  expect(canvasBox).toBeTruthy();
+  expect(delBox!.y).toBeGreaterThanOrEqual(canvasBox!.y);
+  expect(delBox!.y).toBeLessThanOrEqual(canvasBox!.y + canvasBox!.height);
+  expect(delBox!.x).toBeGreaterThanOrEqual(canvasBox!.x);
+  expect(delBox!.x + delBox!.width).toBeLessThanOrEqual(canvasBox!.x + canvasBox!.width + 1);
+
+  // the version pill is a header control: 44 px on touch
+  const version = await page.locator('#version').boundingBox();
+  expect(version).toBeTruthy();
+  expect(version!.width).toBeGreaterThanOrEqual(44);
+  expect(version!.height).toBeGreaterThanOrEqual(44);
+});

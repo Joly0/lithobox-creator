@@ -368,12 +368,6 @@ a.btn { color: var(--fg); text-decoration: none; }
 }
 @keyframes rate-up { from { opacity: 0; transform: translateY(16px); } }
 
-/* A landscape phone keeps only a thin preview slice: 40 dvh there would leave
-   no room for anything. An inline style from the splitter still wins over this. */
-@media (any-pointer: coarse) and (height <= 500px) and (orientation: landscape) {
-  .stage #viewport { height: min(40dvh, 200px); }
-}
-
 /* Touch without hover: the picture delete button is hover-only today, so it
    becomes always visible; no other control depends on pointing at something. */
 @media (hover: none) {
@@ -382,13 +376,15 @@ a.btn { color: var(--fg); text-decoration: none; }
 
 /* Touch targets: every real control clears 44x44 (a thumb can hit it), the
    checkboxes clear 20 px, and the smallest text gets a floor. Small icon or
-   text buttons keep their drawn size and get an invisible hit area instead. */
+   text buttons keep their drawn size and get an invisible hit area instead.
+   The absolutely positioned controls keep their own positioning: only their
+   ::after hit areas are added here. */
 @media (any-pointer: coarse) {
-  .btn, .version, #lang, .link { min-height: 44px; }
+  .btn, .version, #lang, .link { min-width: 44px; min-height: 44px; }
   .top-actions .btn { min-width: 44px; min-height: 44px; }
   .step, .part, .star, .pic-empty, .fold { min-height: 44px; }
+  #rateTab { min-width: 44px; min-height: 44px; }
   .feedback-kind label { min-height: 44px; }
-  .btn.link-size { min-height: 44px; }
   .splitter { min-height: 44px; }
   input[type='checkbox'] { width: 20px; height: 20px; }
   /* type floor on touch: hints read at 14 px, the smallest tags at 12 px */
@@ -396,7 +392,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   .pic-used { font-size: 12px; }
   /* invisible hit areas around the small drawn controls */
   .help { width: 22px; height: 22px; font-size: 12px; }
-  .help, .pic-del, .preset-one, .shot button, .rate-close, .link { position: relative; }
+  .help, .rate-close, .link { position: relative; }
   .help::after { content: ''; position: absolute; inset: -11px; }
   .pic-del::after, .preset-one::after, .shot button::after, .rate-close::after { content: ''; position: absolute; inset: -15px; }
   .link::after { content: ''; position: absolute; inset: -12px -10px; }
