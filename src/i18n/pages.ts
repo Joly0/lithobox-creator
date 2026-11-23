@@ -286,8 +286,9 @@ function pageAt(html: string, url: string, lang: string, dict: Record<string, st
   swap(`<meta name="twitter:image" content="${homeShare}" />`, `<meta name="twitter:image" content="${share}" />`);
   // the JSON-LD block from index.html is only true of the home page: give it this page's
   // address, one language and the texts instead of the five-language list. The Organization
-  // node and every other graph node carry over unchanged. A BreadcrumbList is not added:
-  // no page shows a visible breadcrumb yet (the content-section issue adds one with the node).
+  // and WebPage nodes carry over with their url, language and primary image set below.
+  // A BreadcrumbList is not added: no page shows a visible breadcrumb yet (the
+  // content-section issue adds one with the node).
   const jsonLd = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
   if (!jsonLd) throw new Error(`${url} has no JSON-LD script`);
   const graph = JSON.parse(jsonLd[1]) as { '@graph': Array<{ '@type': string; name?: string; description?: string; url?: string; inLanguage?: string | string[]; image?: unknown; screenshot?: unknown; primaryImageOfPage?: unknown }> };
@@ -297,11 +298,15 @@ function pageAt(html: string, url: string, lang: string, dict: Record<string, st
   app.description = raw('seo.description');
   app.url = url;
   app.inLanguage = lang;
-  // the images behind the og:image tags: the share card, the lit gallery shot,
-  // and the share card again as the page's primary image
+  // the images behind the og:image tags: the share card and the lit gallery shot
   app.image = { '@type': 'ImageObject', '@id': share, url: share, width: 1200, height: 630 };
   app.screenshot = { '@type': 'ImageObject', url: gallery, width: 1600, height: 1200 };
-  app.primaryImageOfPage = { '@id': share };
+  // primaryImageOfPage belongs to the page itself: the share card of this page
+  const pageNode = graph['@graph'].find((node) => node['@type'] === 'WebPage');
+  if (!pageNode) throw new Error(`${url} JSON-LD has no WebPage node`);
+  pageNode.url = url;
+  pageNode.inLanguage = lang;
+  pageNode.primaryImageOfPage = { '@id': share };
   // JSON with the < characters escaped as \u003c: JSON parses them back as <, but the
   // HTML parser can no longer find a </script> inside a string value and close the tag early
   swap(jsonLd[0], `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>`);

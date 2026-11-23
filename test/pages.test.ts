@@ -205,15 +205,17 @@ describe('share images and the image sitemap', () => {
   const en = dict('en');
   /** Every built page: the language home pages, then the English shape pages, with the image each one owns. */
   const pages = [
-    { url: `${SITE}`, html, image: HOME_IMAGE, alt: en['seo.image.alt'] },
+    { url: `${SITE}`, lang: 'en', html, image: HOME_IMAGE, alt: en['seo.image.alt'] },
     ...languages.filter((lang) => lang !== 'en').map((lang) => ({
       url: `${SITE}${lang}/`,
+      lang,
       html: localizePage(html, lang, dict(lang)),
       image: HOME_IMAGE,
       alt: dict(lang)['seo.image.alt'],
     })),
     ...SHAPE_PAGES.map((page) => ({
       url: `${SITE}${page.slug}/`,
+      lang: 'en',
       html: shapePage(html, page, en),
       image: page.image,
       alt: page.texts['seo.image.alt'],
@@ -247,24 +249,29 @@ describe('share images and the image sitemap', () => {
       expect(meta(page.html, 'property', 'og:image:height'), page.url).toBe('630');
       expect(meta(page.html, 'property', 'og:image:alt'), page.url).toBe(page.alt);
       expect(meta(page.html, 'name', 'twitter:image:alt'), page.url).toBe(page.alt);
-      // every alt is unique and descriptive, and says nothing about the site logo
+      // every alt is descriptive (a bare image name would tell link scrapers nothing)
       expect(page.alt.length, page.url).toBeGreaterThan(20);
     }
-    // no page invents a second image for a shape: one alt per image, and the root page and the
-    // box page share the brand image and its English alt, while every language translates its own
-    const altsByImage = new Map(pages.map((p) => [p.image, p.alt]));
+    // all image:alt pairs are distinct, except the one real duplication: the root page and
+    // the box shape page share the brand image, so their English alts must describe it alike
     expect(new Set(pages.map((p) => `${p.image}:${p.alt}`)).size).toBe(pages.length - 1);
-    expect(altsByImage.size).toBe(new Set(pages.map((p) => p.image)).size);
+    expect(SHAPE_PAGES.find((p) => p.image === HOME_IMAGE)!.texts['seo.image.alt']).toBe(en['seo.image.alt']);
   });
 
   it('adds the image nodes to the JSON-LD of every page', () => {
     for (const page of pages) {
-      const app = jsonLd(page.html).find((node) => node["@type"] === 'WebApplication')!;
+      const graph = jsonLd(page.html);
+      const app = graph.find((node) => node["@type"] === 'WebApplication')!;
       const share = `${SITE}img/${page.image}-share.jpg`;
       const gallery = `${SITE}img/${page.image}-gallery.jpg`;
       expect(app["image"], page.url).toEqual({ '@type': 'ImageObject', '@id': share, url: share, width: 1200, height: 630 });
       expect(app["screenshot"], page.url).toEqual({ '@type': 'ImageObject', url: gallery, width: 1600, height: 1200 });
-      expect(app["primaryImageOfPage"], page.url).toEqual({ '@id': share });
+      // primaryImageOfPage belongs to the page, not the application, and points at this page's share card
+      expect(app["primaryImageOfPage"], page.url).toBeUndefined();
+      const pageNode = graph.find((node) => node["@type"] === 'WebPage')!;
+      expect(pageNode["url"], page.url).toBe(page.url);
+      expect(pageNode["inLanguage"], page.url).toBe(page.lang);
+      expect(pageNode["primaryImageOfPage"], page.url).toEqual({ '@id': share });
     }
   });
 
