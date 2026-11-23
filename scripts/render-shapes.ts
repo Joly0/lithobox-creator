@@ -33,10 +33,10 @@ interface ShapeShot {
 const SHAPES: ShapeShot[] = [
   { id: 'box', slug: 'lithophane-box', az: 0.35, el: 0.12, zoom: 0 },
   { id: 'panel', slug: 'lithophane-frame', az: 0.18, el: 0.1, zoom: 0 },
-  { id: 'cylinder', slug: 'lithophane-cylinder-lamp', az: 0.45 - Math.PI, el: 0.16, zoom: 1 },
+  { id: 'cylinder', slug: 'lithophane-cylinder-lamp', az: 3.0, el: 0.16, zoom: 1 },
   { id: 'arc', slug: 'lithophane-arc', az: 0.4, el: 0.22, zoom: 0 },
   { id: 'polygon', slug: 'lithophane-polygon-lamp', az: 0.5, el: 0.18, zoom: 0 },
-  { id: 'shade', slug: 'lithophane-lampshade', az: 0.4 - Math.PI, el: 0.02, zoom: 1, minGlow: 0.0002 },
+  { id: 'shade', slug: 'lithophane-lampshade', az: 3.0, el: 0.02, zoom: 1, minGlow: 0.0002 },
   { id: 'sphere', slug: 'lithophane-ball-lamp', az: 0.55, el: 0.2, zoom: 1 },
   { id: 'ornament', slug: 'lithophane-ornament', az: 0.5, el: 0.25, zoom: 0 },
   { id: 'heart', slug: 'lithophane-heart', az: 0.3, el: 0.14, zoom: 0 },
