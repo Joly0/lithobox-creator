@@ -796,5 +796,6 @@
   "export.fitsBed": "Fits a {bed} mm bed",
   "export.part": "{n} part",
   "export.otherWarning": "Other formats, {n} warning",
-  "export.otherWarnings": "Other formats, {n} warnings"
+  "export.otherWarnings": "Other formats, {n} warnings",
+  "warn.bedPart": "A printed part is {x} × {y} mm, larger than your {bed} mm print bed."
 }

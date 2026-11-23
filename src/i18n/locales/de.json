@@ -796,5 +796,6 @@
   "export.fitsBed": "Passt auf ein {bed} mm Druckbett",
   "export.part": "{n} Teil",
   "export.otherWarning": "Andere Formate, {n} Warnung",
-  "export.otherWarnings": "Andere Formate, {n} Warnungen"
+  "export.otherWarnings": "Andere Formate, {n} Warnungen",
+  "warn.bedPart": "Ein Druckteil ist {x} × {y} mm groß, größer als dein {bed} mm Druckbett."
 }

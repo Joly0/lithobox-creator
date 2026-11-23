@@ -796,5 +796,6 @@
   "export.fitsBed": "Entra in un piano di {bed} mm",
   "export.part": "{n} pezzo",
   "export.otherWarning": "Altri formati, {n} avviso",
-  "export.otherWarnings": "Altri formati, {n} avvisi"
+  "export.otherWarnings": "Altri formati, {n} avvisi",
+  "warn.bedPart": "Un pezzo stampato è {x} × {y} mm, più grande del tuo piano di {bed} mm."
 }

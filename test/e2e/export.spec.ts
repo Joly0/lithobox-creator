@@ -84,3 +84,28 @@ test('the split download is busy once, then names the file in a toast', async ({
   await expect(page.locator('#downloadToast')).toContainText('lithobox-box.3mf');
   await expect(page.locator('#downloadStatus')).toContainText('lithobox-box.3mf');
 });
+
+test('a print that does not fit the bed warns instead of claiming it fits', async ({ page }) => {
+  // a 300 x 300 flat picture in its frame is 316 mm wide, larger than the default 256 mm bed
+  await open(page, '/#s=panel&p=eyJsaWdodGluZyI6ImZyYW1lIiwicGFuZWxXaWR0aCI6MzAwLCJwYW5lbEhlaWdodCI6MzAwfQ==');
+  await built(page);
+
+  await expect(page.locator('#factBed')).toContainText('larger than your 256 mm print bed');
+  await expect(page.locator('#factBed')).not.toContainText('Fits');
+  // the size is the assembled frame, so its height includes the 300 mm picture
+  const size = (await page.locator('#factSize').textContent()) ?? '';
+  expect(Number(/([\d.]+) mm$/.exec(size.trim())?.[1])).toBeGreaterThan(300);
+  await expect(page.locator('#exportWarn')).toHaveText('1');
+  await expect(page.locator('#exportSplit')).toHaveAccessibleName(/1 warning/);
+
+  await page.locator('#tab-print').click();
+  await expect(page.locator('#printBed')).toContainText('larger than your 256 mm print bed');
+});
+
+test('the default box still says it fits a 256 mm bed', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+
+  await expect(page.locator('#factBed')).toHaveText('Fits a 256 mm bed');
+  await expect(page.locator('#exportWarn')).toBeHidden();
+});

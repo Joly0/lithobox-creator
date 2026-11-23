@@ -796,5 +796,6 @@
   "export.fitsBed": "Cabe en una cama de {bed} mm",
   "export.part": "{n} pieza",
   "export.otherWarning": "Otros formatos, {n} aviso",
-  "export.otherWarnings": "Otros formatos, {n} avisos"
+  "export.otherWarnings": "Otros formatos, {n} avisos",
+  "warn.bedPart": "Una pieza impresa mide {x} × {y} mm, más grande que tu cama de {bed} mm."
 }

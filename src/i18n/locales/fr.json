@@ -796,5 +796,6 @@
   "export.fitsBed": "Tient sur un plateau de {bed} mm",
   "export.part": "{n} pièce",
   "export.otherWarning": "Autres formats, {n} avertissement",
-  "export.otherWarnings": "Autres formats, {n} avertissements"
+  "export.otherWarnings": "Autres formats, {n} avertissements",
+  "warn.bedPart": "Une pièce imprimée mesure {x} × {y} mm, plus grande que votre plateau de {bed} mm."
 }

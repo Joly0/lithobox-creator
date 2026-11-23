@@ -1,6 +1,6 @@
 import './style.css';
 import { linkFormat, settleFormats } from './core/format';
-import { allParams, defaultValues, matchingPreset, sanitize, settleLimits } from './core/shape';
+import { allParams, defaultValues, matchingPreset, round, sanitize, settleLimits } from './core/shape';
 import { track } from './track';
 import type { BuildResult, Message, ParamValues } from './core/types';
 import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from './export/profile';
@@ -20,6 +20,7 @@ import { browserFamily } from './ui/browser';
 import { COMPACT_QUERY, TABLET_QUERY } from './ui/breakpoints';
 import { replayRestored } from './ui/restore';
 import { printLayout } from './ui/printlayout';
+import { bounds, printMatrix } from './export/transform';
 import { renderChanges, wireChanges } from './ui/changes';
 import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
@@ -534,16 +535,62 @@ function partName(id: string): string {
   return t(shapeKey(shape.id, `part.${id}`));
 }
 
+/**
+ * The widest slicer object footprint in print orientation. Objects are grouped as the
+ * export groups them; the bounding box turns with the part's print rotation, so no
+ * vertices are rotated just to decide whether the print fits.
+ */
+function printFootprint(r: BuildResult): { x: number; y: number } | null {
+  const groups = new Map<string, typeof r.parts>();
+  for (const p of r.parts.filter((x) => !x.preview && x.mesh.indices.length > 0)) {
+    const key = p.object ?? p.id;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  let worst: { x: number; y: number } | null = null;
+  for (const group of groups.values()) {
+    const m = printMatrix(group[0].printRotation, [0, 0, 0]);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of group) {
+      const b = bounds(p.mesh.positions);
+      for (const x of [b.min[0], b.max[0]])
+        for (const y of [b.min[1], b.max[1]])
+          for (const z of [b.min[2], b.max[2]]) {
+            const px = m[0] * x + m[4] * y + m[8] * z;
+            const py = m[1] * x + m[5] * y + m[9] * z;
+            minX = Math.min(minX, px);
+            maxX = Math.max(maxX, px);
+            minY = Math.min(minY, py);
+            maxY = Math.max(maxY, py);
+          }
+    }
+    if (!Number.isFinite(minX)) continue;
+    const x = maxX - minX, y = maxY - minY;
+    if (!worst || Math.max(x, y) > Math.max(worst.x, worst.y)) worst = { x, y };
+  }
+  return worst;
+}
+
+/** The bed warning when a printed object does not fit, with a 90 degree turn allowed. */
+function bedIssue(r: BuildResult, warnings: Message[]): Message | null {
+  const f = printFootprint(r);
+  if (!f) return null;
+  const [bx, by] = printBed();
+  if ((f.x <= bx && f.y <= by) || (f.x <= by && f.y <= bx)) return null;
+  // a shape's own warning says the same problem; keep its wording and name the same bed
+  const own = warnings.find((w) => w.key === 'warn.bed');
+  if (own) return { key: own.key, vars: { ...own.vars, bed: bx } };
+  return { key: 'warn.bedPart', vars: { x: round(f.x), y: round(f.y), bed: bx } };
+}
+
 /** The size facts under the preview, and the same facts on the Print step. */
-function renderFacts(r: BuildResult, warnings: Message[]): void {
+function renderFacts(r: BuildResult, warning: Message | null): void {
   // most shapes report the outer size; a plain flat picture only has its panel size
   const outer = r.info.find((m) => m.key === 'info.outer')?.vars;
   const panel = r.info.find((m) => m.key === 'info.panel')?.vars;
   const size = outer ? `${outer.x} × ${outer.y} × ${outer.z} mm` : panel ? `${panel.w} × ${panel.h} × ${panel.t} mm` : '';
   const parts = r.parts.filter((p) => !p.preview && !p.printOnly).length;
   const partsText = parts === 1 ? t('export.part', { n: parts }) : t('export.parts', { n: parts });
-  const bedWarning = warnings.find((w) => w.key === 'warn.bed');
-  const bedText = bedWarning ? t(bedWarning.key, bedWarning.vars) : t('export.fitsBed', { bed: printBed()[0] });
+  const bedText = warning ? t(warning.key, warning.vars) : t('export.fitsBed', { bed: printBed()[0] });
   const hasSize = size !== '';
   const hasParts = parts > 0;
 
@@ -555,9 +602,9 @@ function renderFacts(r: BuildResult, warnings: Message[]): void {
   const factBed = $('factBed');
   factBed.textContent = hasParts ? bedText : '';
   factBed.hidden = !hasParts;
-  factBed.classList.toggle('ok', hasParts && !bedWarning);
-  factBed.classList.toggle('warn', hasParts && !!bedWarning);
-  $('facts').classList.toggle('warn', hasParts && !!bedWarning);
+  factBed.classList.toggle('ok', hasParts && !warning);
+  factBed.classList.toggle('warn', hasParts && !!warning);
+  $('facts').classList.toggle('warn', hasParts && !!warning);
 
   $('printSize').textContent = size;
   $('printSize').hidden = !hasSize;
@@ -575,13 +622,16 @@ function renderInfo(r: BuildResult): void {
   list.replaceChildren();
   // support fins only stay a separate part in the slicer 3MF (see supports.ts)
   const warnings = r.parts.some((p) => p.id.endsWith('-fins')) ? [...r.warnings, { key: 'warn.finsMerged' }] : r.warnings;
-  renderFacts(r, warnings);
-  warningCount = warnings.length;
+  // the generic check is against the same bed the download uses; the shape's own warning stays
+  const issue = bedIssue(r, warnings);
+  const allWarnings = issue && !warnings.some((w) => w.key === 'warn.bed') ? [...warnings, issue] : warnings;
+  renderFacts(r, issue);
+  warningCount = allWarnings.length;
   renderExportLabel();
   const warnBadge = $('exportWarn');
   warnBadge.textContent = String(warningCount);
   warnBadge.hidden = warningCount === 0;
-  for (const w of warnings) {
+  for (const w of allWarnings) {
     const li = document.createElement('li');
     li.className = 'warn';
     li.textContent = t(w.key, w.vars);
