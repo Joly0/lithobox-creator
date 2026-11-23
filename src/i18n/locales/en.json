@@ -346,7 +346,7 @@
   "shape.box.param.lithoCurve.light": "By light let through",
   "shape.box.param.lithoCurve.linear": "Linear",
   "shape.box.param.lithoQuality": "Detail",
-  "shape.box.param.lithoQuality.help": "Grid spacing of the relief: how many height points the picture gets per millimetre. Turn on \"Print view\" to see the relief at this detail. On a 0.4 mm nozzle Normal is enough for most pictures; Fine only helps with very small text or fine lines, and only if the photo has enough pixels.",
+  "shape.box.param.lithoQuality.help": "Grid spacing of the relief: how many height points the picture gets per millimetre. Turn on \"Print preview\" to see the relief at this detail. On a 0.4 mm nozzle Normal is enough for most pictures; Fine only helps with very small text or fine lines, and only if the photo has enough pixels.",
   "shape.box.param.lithoQuality.draft": "Draft (0.5 mm)",
   "shape.box.param.lithoQuality.normal": "Normal (0.3 mm)",
   "shape.box.param.lithoQuality.fine": "Fine (0.2 mm, large files)",

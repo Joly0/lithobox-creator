@@ -346,7 +346,7 @@
   "shape.box.param.lithoCurve.light": "Nach Lichtdurchlass",
   "shape.box.param.lithoCurve.linear": "Linear",
   "shape.box.param.lithoQuality": "Detail",
-  "shape.box.param.lithoQuality.help": "Abstand des Rasters im Relief: wie viele Höhenpunkte das Bild pro Millimeter bekommt. Schalte die „Druckansicht“ ein, um das Relief in dieser Auflösung zu sehen. Mit einer 0,4-mm-Düse reicht Normal für die meisten Bilder; Fein hilft nur bei sehr kleiner Schrift oder feinen Linien, und nur wenn das Foto genug Pixel hat.",
+  "shape.box.param.lithoQuality.help": "Abstand des Rasters im Relief: wie viele Höhenpunkte das Bild pro Millimeter bekommt. Schalte die „Druckvorschau“ ein, um das Relief in dieser Auflösung zu sehen. Mit einer 0,4-mm-Düse reicht Normal für die meisten Bilder; Fein hilft nur bei sehr kleiner Schrift oder feinen Linien, und nur wenn das Foto genug Pixel hat.",
   "shape.box.param.lithoQuality.draft": "Grob (0,5 mm)",
   "shape.box.param.lithoQuality.normal": "Normal (0,3 mm)",
   "shape.box.param.lithoQuality.fine": "Fein (0,2 mm, große Dateien)",

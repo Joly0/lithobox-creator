@@ -346,7 +346,7 @@
   "shape.box.param.lithoCurve.light": "Secondo la luce che passa",
   "shape.box.param.lithoCurve.linear": "Lineare",
   "shape.box.param.lithoQuality": "Dettaglio",
-  "shape.box.param.lithoQuality.help": "Passo della griglia del rilievo: quanti punti di altezza riceve l'immagine per millimetro. Attiva la «Vista di stampa» per vedere il rilievo con questo dettaglio. Con un ugello da 0,4 mm Normale basta per quasi tutte le immagini; Fine aiuta solo con testo molto piccolo o linee sottili, e solo se la foto ha abbastanza pixel.",
+  "shape.box.param.lithoQuality.help": "Passo della griglia del rilievo: quanti punti di altezza riceve l'immagine per millimetro. Attiva l'«Anteprima di stampa» per vedere il rilievo con questo dettaglio. Con un ugello da 0,4 mm Normale basta per quasi tutte le immagini; Fine aiuta solo con testo molto piccolo o linee sottili, e solo se la foto ha abbastanza pixel.",
   "shape.box.param.lithoQuality.draft": "Bozza (0,5 mm)",
   "shape.box.param.lithoQuality.normal": "Normale (0,3 mm)",
   "shape.box.param.lithoQuality.fine": "Fine (0,2 mm, file grandi)",

@@ -189,6 +189,11 @@ for (const size of [[820, 1180], [1024, 1366]] as const) {
       const menu = await page.locator('#viewMenu').boundingBox();
       expect(menu).toBeTruthy();
       expect(clear(menu!, tab!)).toBe(true);
+      // the open preview's fold button sits at the top right, clear of the tab
+      const fold = await page.locator('#previewFold').boundingBox();
+      expect(fold).toBeTruthy();
+      expect(fold!.width).toBeGreaterThanOrEqual(44);
+      expect(clear(fold!, tab!)).toBe(true);
     });
   });
 }

@@ -201,7 +201,7 @@ async function hideUi(page: Page): Promise<Handle> {
   // must stay: the canvas lives inside it.)
   const tag = await page.addStyleTag({
     content: `
-      .side, .top, .outbar, .viewbar, #rate, #splitter, #foldPreview { display: none !important; }
+      .side, .top, .outbar, .tools, .view-menu, .preview-empty, #rate, #splitter, #foldPreview, #previewFold { display: none !important; }
     `,
   });
   await page.waitForTimeout(150);

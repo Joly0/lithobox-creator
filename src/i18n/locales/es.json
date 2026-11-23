@@ -346,7 +346,7 @@
   "shape.box.param.lithoCurve.light": "Según la luz que pasa",
   "shape.box.param.lithoCurve.linear": "Lineal",
   "shape.box.param.lithoQuality": "Detalle",
-  "shape.box.param.lithoQuality.help": "Separación de la rejilla del relieve: cuántos puntos de altura recibe la imagen por milímetro. Activa la «Vista de impresión» para ver el relieve con este detalle. Con una boquilla de 0,4 mm, Normal basta para casi todas las imágenes; Fino solo ayuda con texto muy pequeño o líneas finas, y solo si la foto tiene suficientes píxeles.",
+  "shape.box.param.lithoQuality.help": "Separación de la rejilla del relieve: cuántos puntos de altura recibe la imagen por milímetro. Activa la «Vista previa de impresión» para ver el relieve con este detalle. Con una boquilla de 0,4 mm, Normal basta para casi todas las imágenes; Fino solo ayuda con texto muy pequeño o líneas finas, y solo si la foto tiene suficientes píxeles.",
   "shape.box.param.lithoQuality.draft": "Borrador (0,5 mm)",
   "shape.box.param.lithoQuality.normal": "Normal (0,3 mm)",
   "shape.box.param.lithoQuality.fine": "Fina (0,2 mm, archivos grandes)",

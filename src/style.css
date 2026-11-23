@@ -231,7 +231,7 @@ select { width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-ra
 .no-webgl ol { margin: 8px 0 2px; padding-left: 20px; }
 .no-webgl li { margin: 4px 0; }
 .no-webgl .btn { justify-self: center; }
-body.no-3d .tools, body.no-3d .view-menu, body.no-3d .preview-empty { display: none; }
+body.no-3d .tools, body.no-3d .view-menu, body.no-3d .preview-empty, body.no-3d .fold-open { display: none; }
 /* the compact toolbar sits at the bottom of the preview, never over its top */
 .tools { position: absolute; z-index: 2; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; width: max-content; max-width: calc(100% - 80px); padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); }
 .tools [hidden], .view-menu [hidden], .view-menu[hidden] { display: none; }
@@ -239,6 +239,7 @@ body.no-3d .tools, body.no-3d .view-menu, body.no-3d .preview-empty { display: n
 .tool { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 44px; padding: 0 11px; border: 0; border-radius: 10px; background: none; color: var(--fg); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .tool:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }
 .tool:has(input:checked) { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); color: var(--accent-strong); }
+.tool:has(input:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 .tool svg, .preview-empty > svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* the page hides .ico on the desktop header; the toolbar and the empty card still draw theirs */
 .tool > .ico, .preview-empty > .ico { display: block; }
@@ -250,8 +251,8 @@ body.no-3d .tools, body.no-3d .view-menu, body.no-3d .preview-empty { display: n
 .view-menu label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; cursor: pointer; }
 .view-menu label:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
 .view-menu input[type='checkbox'] { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
-.view-menu label:has(.view-hint) { flex-wrap: wrap; }
-.view-hint { flex-basis: 100%; box-sizing: border-box; margin: -2px 0 4px 28px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.view-menu label > span[data-i18n] { flex: none; }
+.view-hint { max-width: 110px; margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; text-align: right; }
 .view-menu .tool-explode { padding: 0 10px; }
 .view-menu .tool-explode input[type='range'] { flex: 1; min-width: 80px; }
 /* the empty preview: a short card of its own, clear of the Rate tab on the right */
@@ -262,6 +263,9 @@ body.no-3d .tools, body.no-3d .view-menu, body.no-3d .preview-empty { display: n
 .pe-text .link { align-self: flex-start; font-size: 13px; text-align: left; }
 .preview-empty .btn { white-space: nowrap; }
 body.has-pictures .preview-empty { display: none; }
+/* phones and stacked tablets fold from a visible button at the preview's top right */
+.fold-open { position: absolute; top: 8px; right: 8px; z-index: 2; width: 44px; height: 44px; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--fg); cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); }
+.fold-open svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* build progress and failures: a row under the model, never over it */
 .status { grid-column: 1; margin: 0; padding: 0 14px 8px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 /* progress keeps one line whether or not it has text, so the canvas never jumps */
@@ -287,7 +291,7 @@ a.btn { color: var(--fg); text-decoration: none; }
 .link { border: 0; background: none; color: var(--accent-strong); cursor: pointer; padding: 0; }
 
 /* phone-only controls: hidden on the desktop layout */
-.ico, .fold, .splitter, .btn.more, #export3mf .short { display: none; }
+.ico, .fold, .fold-open, .splitter, .btn.more, #export3mf .short { display: none; }
 .version .ico { display: block; width: 14px; height: 14px; fill: var(--accent-strong); stroke: none; }
 
 /* Stacked tablet: 600 to 1023 px, and a portrait 1024 to 1179 (iPad Pro upright
@@ -304,6 +308,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   .stage #viewport { height: min(45dvh, 380px); min-height: 0; }
   .outbar { grid-column: 1; grid-row: 4; }
   /* the same handle as on a phone, so the preview and the settings stay adjustable */
+  .fold-open { display: inline-grid; }
   .splitter { display: block; grid-column: 1; grid-row: 2; height: 28px; position: relative; background: var(--panel); border-bottom: 1px solid var(--line); touch-action: none; cursor: row-resize; }
   .splitter::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 2px; background: var(--muted); opacity: 0.6; }
   .splitter:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
@@ -373,12 +378,16 @@ a.btn { color: var(--fg); text-decoration: none; }
   .tools .tool-label, .tools .sep { display: none; }
   .tools .tool { padding: 0 10px; }
   /* the empty state keeps to the bottom left, out of the toolbar's way */
-  .preview-empty { top: auto; bottom: 10px; left: 10px; right: auto; transform: none; max-width: calc(100% - 124px); padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
+  .preview-empty { top: auto; bottom: 10px; left: 10px; right: auto; transform: none; max-width: calc(100% - 124px); padding: 8px 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }
   .preview-empty > .ico { display: none; }
-  .preview-empty .btn { padding: 5px 10px; }
+  .pe-text { display: contents; }
+  .pe-text strong { grid-column: 1 / -1; }
+  .pe-text .link { grid-column: 1; align-self: center; }
+  .preview-empty .btn { grid-column: 2; grid-row: 2; padding: 5px 10px; }
   /* build progress and failures stay visible, as one compact line under the preview */
   .status { padding: 0 12px 6px; }
   /* the handle between the preview and the settings (drag it; see main.ts) */
+  .fold-open { display: inline-grid; }
   .splitter { display: block; order: 2; flex: none; height: 22px; position: relative; background: var(--panel); border-bottom: 1px solid var(--line); touch-action: none; cursor: row-resize; }
   .splitter::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 2px; background: var(--muted); opacity: 0.6; }
   .splitter:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }

@@ -102,3 +102,30 @@ test('the undo toast sits above the download bar and covers no button of it', as
     expect(reached).toBe(id);
   }
 });
+
+// The open phone preview has its own visible fold button: a tap folds it, and the
+// strip it leaves in its place opens it again.
+test.describe('phone preview fold', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('the open preview folds with its button and the strip opens it again', async ({ page }) => {
+    await open(page, '/');
+    await built(page);
+
+    const fold = page.locator('#previewFold');
+    await expect(fold).toBeVisible();
+    const box = await fold.boundingBox();
+    expect(box).toBeTruthy();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+
+    await fold.click();
+    await expect(page.locator('body')).toHaveClass(/preview-folded/);
+    await expect(fold).toBeHidden();
+    await expect(page.locator('#viewport')).toHaveCSS('display', 'none');
+
+    await page.locator('#foldPreview').click();
+    await expect(page.locator('body')).not.toHaveClass(/preview-folded/);
+    await expect(fold).toBeVisible();
+  });
+});

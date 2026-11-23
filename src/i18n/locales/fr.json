@@ -346,7 +346,7 @@
   "shape.box.param.lithoCurve.light": "Selon la lumière transmise",
   "shape.box.param.lithoCurve.linear": "Linéaire",
   "shape.box.param.lithoQuality": "Détail",
-  "shape.box.param.lithoQuality.help": "Pas de la grille du relief : combien de points de hauteur l'image reçoit par millimètre. Activez la « Vue d'impression » pour voir le relief à ce niveau de détail. Avec une buse de 0,4 mm, Normal suffit pour la plupart des images ; Fin n'aide que pour du très petit texte ou des lignes fines, et seulement si la photo a assez de pixels.",
+  "shape.box.param.lithoQuality.help": "Pas de la grille du relief : combien de points de hauteur l'image reçoit par millimètre. Activez la « Aperçu avant impression » pour voir le relief à ce niveau de détail. Avec une buse de 0,4 mm, Normal suffit pour la plupart des images ; Fin n'aide que pour du très petit texte ou des lignes fines, et seulement si la photo a assez de pixels.",
   "shape.box.param.lithoQuality.draft": "Brouillon (0,5 mm)",
   "shape.box.param.lithoQuality.normal": "Normal (0,3 mm)",
   "shape.box.param.lithoQuality.fine": "Fin (0,2 mm, gros fichiers)",

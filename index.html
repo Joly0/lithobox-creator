@@ -178,7 +178,8 @@
              so the toolbar stays small. Its own ids are kept, because their state is saved. -->
         <div class="tools" role="toolbar" data-i18n-aria-label="ui.toolbar">
           <label class="tool tool-glow"><input type="checkbox" id="lamp" /><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg><span class="tool-label" data-i18n="ui.lamp"></span></label>
-          <label class="tool tool-explode"><span class="tool-label" data-i18n="ui.explode"></span><input type="range" id="explode" min="0" max="1" step="0.01" value="0" /></label>
+          <span class="sep sep-glow" aria-hidden="true"></span>
+          <label class="tool tool-explode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6m0 6v6M3 12h6m6 0h6" /></svg><span class="tool-label" data-i18n="ui.explode"></span><input type="range" id="explode" min="0" max="1" step="0.01" value="0" /></label>
           <span class="sep" aria-hidden="true"></span>
           <button type="button" id="viewToggle" class="tool" aria-expanded="false" aria-controls="viewMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg><span class="tool-label" data-i18n="ui.view"></span></button>
           <button type="button" id="frame" class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><circle cx="12" cy="12" r="2" /></svg><span class="visually-hidden" data-i18n="ui.frame"></span></button>
@@ -198,6 +199,8 @@
           <div class="pe-text"><strong data-i18n="preview.empty.title"></strong><button type="button" id="emptySamples" class="link" data-i18n="preview.empty.samples"></button></div>
           <button type="button" id="emptyAddPhotos" class="btn primary" data-goto="pictures" data-i18n="preview.empty.add"></button>
         </div>
+        <!-- phones and stacked tablets: fold the open preview from its top right, clear of the Rate tab -->
+        <button type="button" id="previewFold" class="fold-open" data-i18n-aria-label="ui.previewHide"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg></button>
         </div>
         <!-- phone only: folds the preview to a thin strip -->
         <button type="button" id="foldPreview" class="fold" aria-expanded="true"><span class="fold-label" data-i18n="ui.preview"></span><span class="chev" aria-hidden="true"></span></button>

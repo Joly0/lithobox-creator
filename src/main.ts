@@ -344,7 +344,7 @@ function positionViewMenu(): void {
   viewMenu.style.width = `${width}px`;
   viewMenu.style.right = `${right}px`;
   viewMenu.style.bottom = `${window.innerHeight - r.top + 8}px`;
-  viewMenu.style.maxHeight = `${Math.max(120, r.top - preview.top - 12)}px`;
+  viewMenu.style.maxHeight = `${Math.max(120, r.top - preview.top - 4)}px`;
 }
 
 function setViewMenu(open: boolean): void {
@@ -353,8 +353,7 @@ function setViewMenu(open: boolean): void {
   if (open) positionViewMenu();
 }
 
-viewToggle.addEventListener('click', (e) => {
-  e.stopPropagation();
+viewToggle.addEventListener('click', () => {
   setViewMenu(viewToggle.getAttribute('aria-expanded') !== 'true');
 });
 document.addEventListener('click', (e) => {
@@ -413,11 +412,11 @@ $<HTMLInputElement>('printView').addEventListener('change', (e) => {
   }
 });
 /**
- * The lamp view only makes sense with pictures: in step 1 without any it waits, and the switch
- * keeps its state, so it comes back on by itself once the photos are there.
+ * The lamp view only makes sense with a picture: the switch keeps its state, so it comes back
+ * on by itself once a photo is there, and stays off while its Glow button is hidden.
  */
 function applyLamp(): void {
-  viewer.setLamp($<HTMLInputElement>('lamp').checked && (hasReliefs || document.body.dataset.step === 'pictures'));
+  viewer.setLamp($<HTMLInputElement>('lamp').checked && hasReliefs);
 }
 $<HTMLInputElement>('lamp').addEventListener('change', () => {
   applyLamp();
@@ -672,6 +671,13 @@ function settle(h: number): void {
   saveSplit();
 }
 
+$('previewFold').addEventListener('click', () => {
+  share = null;
+  foldPreview(true);
+  applyShare();
+  saveSplit();
+});
+
 $('foldPreview').addEventListener('click', () => {
   share = null;
   foldPreview(false);
@@ -804,6 +810,7 @@ function translateStatic(): void {
   $('frame').setAttribute('aria-label', t('ui.frame'));
   $('frame').title = t('ui.frame');
   $('viewToggle').setAttribute('aria-label', t('ui.view'));
+  $('previewFold').title = t('ui.previewHide');
   document.querySelector('#about summary')?.setAttribute('aria-label', t('seo.about'));
   $('foldPreview').title = t(document.body.classList.contains('preview-folded') ? 'ui.previewShow' : 'ui.previewHide');
   splitter.setAttribute('aria-label', t('ui.splitter'));
