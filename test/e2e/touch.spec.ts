@@ -59,3 +59,28 @@ test('on touch the empty library says Choose photos and the photo step reaches i
   expect(box!.width).toBeGreaterThanOrEqual(63);
   await expect(choice.locator('.pic-used')).toBeVisible();
 });
+
+test('the undo toast sits above the download bar and covers no button of it', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await loadSamples(page);
+
+  // clearing a side opens the undo toast
+  await page.locator('.pic-actions button[title="Clear this side"]').first().click();
+  const toast = page.locator('.pic-toast');
+  await expect(toast).toBeVisible();
+  const toastBox = await toast.boundingBox();
+  const barBox = await page.locator('.outbar').boundingBox();
+  expect(toastBox).toBeTruthy();
+  expect(barBox).toBeTruthy();
+  expect(toastBox!.y + toastBox!.height).toBeLessThanOrEqual(barBox!.y + 1);
+
+  // a tap where the Download button sits reaches the button, not the toast
+  const dl = await page.locator('#export3mf').boundingBox();
+  expect(dl).toBeTruthy();
+  const hit = await page.evaluate(([x, y]) => {
+    const el = document.elementFromPoint(x, y) as HTMLElement | null;
+    return el?.closest('button')?.id ?? '';
+  }, [dl!.x + dl!.width / 2, dl!.y + dl!.height / 2]);
+  expect(hit).toBe('export3mf');
+});

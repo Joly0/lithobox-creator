@@ -135,9 +135,10 @@ button, input, select { font: inherit; color: inherit; }
 .pic-choice canvas { width: 48px; height: 48px; border-radius: 6px; display: block; border: 1px solid var(--line); }
 /* the sides a photo can move to without drag and drop */
 .pic-move { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-/* the undo toast: bottom centre, above everything, gone in about six seconds */
-.pic-toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 10px 14px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-size: 13px; }
-.pic-toast .btn { flex: none; }
+/* the undo toast: above the download bar (the bottom offset is set per layout
+   from the bar's height), the mockup's dark surface, gone in about six seconds */
+.pic-toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 10px 14px; background: rgb(22 24 28 / 0.92); color: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); font-size: 13px; }
+.pic-toast .btn { flex: none; border: 0; background: none; color: #f2a93b; font-weight: 650; padding: 4px 8px; }
 /* "Adding 3 of 10": the file decode progress under the library's head */
 .pic-adding { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
 .pic-group-title { font-size: 12px; font-weight: 600; color: var(--fg); margin-top: 6px; }

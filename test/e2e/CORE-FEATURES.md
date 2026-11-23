@@ -49,9 +49,9 @@ checked-in shape images: `npm run render:shapes`, see `scripts/RENDER.md`.
 | The Feedback button opens the dialog; the form sends message, screenshots and optional email | `feedback.spec.ts`: "the Feedback button opens the dialog and the form sends message, screenshots and email" |
 | The Rate tab on the preview's right edge opens the rating panel at tablet and desktop widths; stars and message work | `feedback.spec.ts`: "the Rate tab on the preview edge opens the rating panel, stars and message work" |
 | On a phone the rating appears as a strip above the download bar after a download | `feedback.spec.ts`: "on a phone the rating appears as a strip above the download bar after a download" |
-| Deleting a photo or clearing a side shows an undo toast that restores the photo, its crop and its placements; "Remove all" keeps its confirm | `pictures.spec.ts`: "deleting a photo shows an undo toast that restores the photo and its placements", "clearing a side shows an undo toast that restores its photo" |
-| A placed photo moves to another side without drag and drop, through "Move to..." | `pictures.spec.ts`: "a placed photo moves to another side through Move to..." |
-| On touch the photo step leads with "Choose photos" and reaches its touch sizes (72 px library cells, 64 px chooser items) | `touch.spec.ts`: "on touch the empty library says Choose photos and the photo step reaches its touch sizes" |
+| Deleting a photo or clearing a side shows an undo toast that restores the photo, its crop and its placements; "Remove all" keeps its confirm and drops a pending undo | `pictures.spec.ts`: "deleting a photo shows an undo toast that restores the photo and its placements", "clearing a side shows an undo toast that restores its photo", "Remove all drops the pending undo toast" |
+| A placed photo moves to another side without drag and drop, through "Move to...", and the menu closes when its side is emptied | `pictures.spec.ts`: "a placed photo moves to another side through Move to...", "the Move to... menu closes when its side is emptied" |
+| On touch the photo step leads with "Choose photos" and reaches its touch sizes (72 px library cells, 64 px chooser items); the undo toast sits above the download bar | `touch.spec.ts`: "on touch the empty library says Choose photos and the photo step reaches its touch sizes", "the undo toast sits above the download bar and covers no button of it" |
 
 The feedback tests mock the feedback server (`page.route`), so the suite never
 posts to the real one, and every test blocks requests to `api.lithobox.app` and

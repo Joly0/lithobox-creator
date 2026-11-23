@@ -117,3 +117,32 @@ test('a placed photo moves to another side through Move to...', async ({ page })
   expect(await photo(0)).toBe(second);
   expect(await photo(1)).toBe(first);
 });
+
+test('Remove all drops the pending undo toast', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await open(page, '/');
+  await built(page);
+  await loadSamples(page);
+
+  // a pending Undo must not outlive the wipe it would corrupt
+  await page.locator('.pic-actions button[title="Clear this side"]').first().click();
+  await expect(page.locator('.pic-toast')).toBeVisible();
+  await page.locator('.pic-clear-all').click();
+  await expect(page.locator('.pic-toast')).toHaveCount(0);
+  // and the wipe really happened
+  await expect(page.locator('.pic-cell')).toHaveCount(0);
+  await expect(page.locator('.pic-empty')).toBeVisible();
+});
+
+test('the Move to... menu closes when its side is emptied', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await loadSamples(page);
+
+  const rows = page.locator('.pic-row');
+  await rows.nth(0).getByRole('button', { name: 'Move to...' }).click();
+  await expect(rows.nth(0).locator('.pic-move')).toBeVisible();
+  await rows.nth(0).locator('button[title="Clear this side"]').click();
+  await expect(rows.nth(0)).toHaveClass(/empty/);
+  await expect(rows.nth(0).locator('.pic-move')).toHaveCount(0);
+});

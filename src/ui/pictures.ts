@@ -99,6 +99,7 @@ export class PicturesPanel {
 
   /** Replace the library and every placement with a project's. Returns how many photos could not be decoded. */
   async replace(stored: StoredPhoto[], slots: Record<string, { photo: string; edit: Partial<PictureEdit> }>): Promise<number> {
+    this.dismissToast(); // an Undo from the project open before would corrupt the new one
     const photos = new Map<string, Photo>();
     let failed = 0;
     for (const sp of stored) {
@@ -255,6 +256,7 @@ export class PicturesPanel {
     clearAll.textContent = t('pictures.removeAll');
     clearAll.addEventListener('click', () => {
       if (!confirm(t('pictures.removeAllConfirm'))) return;
+      this.dismissToast(); // the last undo would restore a photo this wipe throws away
       for (const p of this.library) void deletePhoto(p.id);
       this.library.length = 0;
       this.placements.clear();
@@ -293,13 +295,13 @@ export class PicturesPanel {
     }
     const tip = document.createElement('p');
     tip.className = 'hint';
-    tip.textContent = t('pictures.libraryHint');
+    tip.textContent = t(touch ? 'pictures.libraryHintTouch' : 'pictures.libraryHint');
     lib.append(head, progress(), grid, tip, clearAll, file);
     return lib;
   }
 
   private async addFiles(files: File[]): Promise<void> {
-    if (this.adding) return; // the buttons are disabled meanwhile; a second batch waits for the first
+    if (this.adding) return; // a second batch is dropped, not queued: the add buttons are disabled while this one decodes
     this.adding = { done: 0, total: files.length };
     const added: Photo[] = [];
     for (const f of files) {
@@ -343,23 +345,32 @@ export class PicturesPanel {
    * removing something shows for a few seconds what went and one button to put it back.
    * It counts down about six seconds, but only while the app is not busy rebuilding:
    * a slow or blocking build must not eat the window in which Undo still works.
+   * Its bottom edge sits above the download bar, which is flush to the viewport
+   * bottom in every layout, so it never covers the Download button.
    */
   private toast(message: string, undo: () => void): void {
-    clearTimeout(this.toastTimer);
-    this.toastEl?.remove();
+    this.dismissToast();
     const el = document.createElement('div');
     el.className = 'pic-toast';
     el.setAttribute('role', 'status');
+    const outbar = document.querySelector('.outbar');
+    el.style.bottom = `${(outbar?.getBoundingClientRect().height ?? 0) + 12}px`;
     const text = document.createElement('span');
     text.textContent = message;
     el.append(text, button(t('pictures.undo'), () => {
-      clearTimeout(this.toastTimer);
-      el.remove();
+      this.dismissToast();
       undo();
-    }, 'primary'));
+    }));
     document.body.append(el);
     this.toastEl = el;
     this.countdown(el, 6000);
+  }
+
+  /** No toast outlives the state it would put back: Remove all and opening a project drop it. */
+  private dismissToast(): void {
+    clearTimeout(this.toastTimer);
+    this.toastEl?.remove();
+    this.toastEl = null;
   }
 
   private countdown(el: HTMLElement, remaining: number): void {
@@ -382,6 +393,7 @@ export class PicturesPanel {
     for (const [id, p] of [...this.placements]) if (p.photo === photo) this.placements.delete(id);
     for (const [id, p] of [...this.parked]) if (p.photo === photo) this.parked.delete(id);
     if (this.editing && !this.placements.has(this.editing)) this.editing = null;
+    if (this.moving && !this.placements.has(this.moving)) this.moving = null;
     this.render();
     this.changed();
     this.toast(
@@ -468,6 +480,7 @@ export class PicturesPanel {
         const cleared = this.placements.get(slot.id)!;
         this.placements.delete(slot.id);
         if (this.editing === slot.id) this.editing = null;
+        if (this.moving === slot.id) this.moving = null;
         this.render();
         this.changed();
         this.toast(t('pictures.removedFromSide', { side: this.label(slot.id) }), () => {
@@ -481,7 +494,7 @@ export class PicturesPanel {
     row.append(head);
 
     // the sides this photo can move to; choosing one swaps the two placements
-    if (this.moving === slot.id) {
+    if (pl && this.moving === slot.id) {
       const menu = document.createElement('div');
       menu.className = 'pic-move';
       for (const other of this.slots) {
