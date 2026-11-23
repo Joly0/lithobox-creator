@@ -164,9 +164,21 @@ button, input, select { font: inherit; color: inherit; }
 .hint { color: var(--muted); font-size: 12.5px; margin: 4px 0 8px; }
 .profile-actions { display: flex; gap: 12px; align-items: center; }
 .btn.small { padding: 4px 10px; font-size: 13px; display: inline-block; }
-.preset { display: grid; gap: 4px; padding: 2px 0 14px; color: var(--muted); font-size: 13px; }
-.preset select { background: var(--panel); }
-.preset[hidden] { display: none; }
+/* step 1's pickers (src/ui/shapepicker.ts): one card per shape, one chip per size.
+   Both are radio groups: the checked card or chip is the group's tab stop, and
+   the amber ring plus border marks it. */
+.picker { padding: 2px 0 14px; }
+.picker[hidden] { display: none; }
+.sec { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 4px 0 8px; }
+.shapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shape { display: grid; justify-items: center; gap: 4px; padding: 8px 6px 7px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; font-size: 12.5px; font-weight: 600; text-align: center; line-height: 1.2; }
+.shape img { width: 100%; height: auto; border-radius: 6px; background: var(--stage); }
+.shape small { font-weight: 500; font-size: 11.5px; color: var(--muted); }
+.shape[aria-checked='true'] { border-color: var(--accent-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 34px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--panel); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.chip[aria-checked='true'] { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+.chip[aria-disabled='true'] { cursor: default; }
 .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 0 10px; position: sticky; top: -8px; background: var(--bg); z-index: 2; }
 .step { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; font-weight: 600; color: var(--muted); }
 .step .num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--line); color: var(--fg); font-size: 12px; }
@@ -313,6 +325,8 @@ a.btn { color: var(--fg); text-decoration: none; }
   .splitter::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 2px; background: var(--muted); opacity: 0.6; }
   .splitter:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
   .steps { top: 0; padding-top: 10px; }
+  /* the full-width column has room: the shape cards go from three to five across */
+  .shapes { grid-template-columns: repeat(5, 1fr); }
   /* folded preview leaves a thin strip in its place, opened again by a tap */
   body.preview-folded .stage #viewport, body.preview-folded .tools, body.preview-folded .view-menu, body.preview-folded .preview-empty { display: none; }
   body.preview-folded .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; border: 0; background: var(--stage); padding: 0 14px; color: var(--muted); font-size: 12.5px; cursor: pointer; }
@@ -400,6 +414,11 @@ a.btn { color: var(--fg); text-decoration: none; }
   /* the step tabs stay pinned from the start: the gap above them is part of the pinned row,
      so they don't first slide up by the side's top padding */
   .steps { top: 0; padding-top: 10px; }
+  /* the shape cards become one horizontal scroll row, small enough to stay
+     under about 130 px: the picture shrinks, the texts stay whole */
+  .shapes { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -14px; padding: 2px 14px 6px; }
+  .shape { flex: 0 0 100px; scroll-snap-align: start; }
+  .shape img { width: 60px; height: 60px; }
   /* bottom bar: the main download and "More"; open, it also shows the rest */
   .outbar { order: 4; flex: none; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 8px 12px; box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08); }
   .outbar:not(.open) .info, .outbar:not(.open) .parts, .outbar:not(.open) #exportPlain, .outbar:not(.open) #exportStl { display: none; }
@@ -437,7 +456,7 @@ a.btn { color: var(--fg); text-decoration: none; }
 @media (any-pointer: coarse) {
   .btn, .version, #lang, .link { min-width: 44px; min-height: 44px; }
   .top-actions .btn { min-width: 44px; min-height: 44px; }
-  .step, .part, .star, .pic-empty, .fold { min-height: 44px; }
+  .step, .part, .star, .pic-empty, .fold, .chip { min-height: 44px; }
   #rateTab { min-width: 44px; min-height: 44px; }
   .feedback-kind label { min-height: 44px; }
   .splitter { min-height: 44px; }

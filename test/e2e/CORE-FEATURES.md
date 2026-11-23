@@ -38,7 +38,9 @@ checked-in shape images: `npm run render:shapes`, see `scripts/RENDER.md`.
 
 | Core feature | Test |
 | --- | --- |
-| Every shape builds and shows in the 3D preview with the sample pictures, and the picker offers exactly the registered shapes | `shapes.spec.ts`: "the shape picker offers every registered shape", "builds and shows the <shape> in the 3D preview with sample pictures" (box, panel, cylinder, arc, polygon, shade, sphere, ornament, heart) |
+| Every shape builds and shows in the 3D preview with the sample pictures, and the shape cards offer exactly the registered shapes | `shapes.spec.ts`: "the shape picker offers every registered shape", "builds and shows the <shape> in the 3D preview with sample pictures" (box, panel, cylinder, arc, polygon, shade, sphere, ornament, heart) |
+| Picking a shape by card switches the model and the URL hash; the cards are a radio group whose arrow keys move the selection | `shapes.spec.ts`: "picking a shape by card switches the model and the URL hash" |
+| The size chips keep the preset behaviour: "Custom" is checked as soon as one setting differs, and a preset chip applies its size again | `shapes.spec.ts`: "the Custom chip shows up as soon as one setting differs, and a preset chip restores its size" |
 | The lamp light toggle changes the rendering between lit and unlit | `view.spec.ts`: "the lamp light toggle changes the rendering between lit and unlit" |
 | The explode slider moves the parts apart | `view.spec.ts`: "the explode slider moves the parts apart" |
 | Changing the language switches the UI text, `html lang` and the URL; the `/de/` page loads in German | `language.spec.ts`: "changing the language switches the UI text, html lang and the URL", "the /de/ page loads in German" |

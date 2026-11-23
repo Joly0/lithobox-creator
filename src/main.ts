@@ -11,6 +11,7 @@ import { shapeFromPath } from './i18n/pages';
 import { getShape, shapes } from './shapes';
 import { ParamPanel } from './ui/panel';
 import { PicturesPanel } from './ui/pictures';
+import { PresetChips, ShapePicker } from './ui/shapepicker';
 import { loadLastShape, loadSettings, saveSettings } from './ui/storage';
 import { colourPicture, inColour, photoSlots, pictureArea, PREVIEW_RES, QUALITY_RES, stitchRound, thinnest } from './litho/build';
 import { sampleLuminance, sampleSize } from './litho/image';
@@ -194,12 +195,17 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('.steps .step, [dat
 setStep('design');
 
 // ------------------------------------------------------------ shape picker
-const shapeSel = $<HTMLSelectElement>('shape');
+// The visual cards of step 1: one per shape, a radio group driven with the arrow keys.
+// Like the old dropdown's change event, a pick always goes through setShape.
+const shapePicker = new ShapePicker($('shapes'), shape.id, (id) => {
+  setShape(id);
+  track('shape', { shape: shape.id });
+});
 $('shapeRow').hidden = shapes.length < 2;
 
 function renderShapes(): void {
-  shapeSel.replaceChildren(...shapes.map((s) => new Option(t(`shape.${s.id}.name`), s.id)));
-  shapeSel.value = shape.id;
+  shapePicker.setSelected(shape.id);
+  shapePicker.render();
 }
 
 /** Switch to another shape, with the given settings or the ones last used for it. */
@@ -207,39 +213,32 @@ function setShape(id: string, params?: Partial<ParamValues>): void {
   shape = getShape(id);
   values = sanitize(shape, params ?? storedValues(shape.id));
   panels.forEach((p) => p.setShape(shape, values));
-  shapeSel.value = shape.id;
+  shapePicker.setSelected(shape.id);
   $('presetRow').hidden = !shape.presets?.length;
   loadPicked();
   renderPresets();
   reframe = true;
   rebuild();
 }
-shapeSel.addEventListener('change', () => {
-  setShape(shapeSel.value);
-  track('shape', { shape: shape.id });
-});
 
 // ------------------------------------------------------------ presets
-const presetSel = $<HTMLSelectElement>('preset');
+// The size chips: one per preset plus "Custom", a radio group like the shape cards.
+const chips = new PresetChips($('presets'), (id) => pickPreset(id));
 $('presetRow').hidden = !shape.presets?.length;
 
 function renderPresets(): void {
-  presetSel.replaceChildren();
-  const custom = new Option(t('ui.presetCustom'), '');
-  custom.disabled = true;
-  presetSel.append(custom);
-  for (const pr of shape.presets ?? []) presetSel.append(new Option(t(`shape.${shape.id}.preset.${pr.id}`), pr.id));
+  chips.setShape(shape);
   syncPreset();
 }
 
 /** Show the preset the current values match, or "your own size". */
 function syncPreset(): void {
-  presetSel.value = matchingPreset(shape, values)?.id ?? '';
+  chips.sync(matchingPreset(shape, values)?.id ?? null);
 }
 
 // The preset picked last for this shape, remembered in this browser: each setting's reset goes
-// back to its value there, and shows only where the settings differ from it. The dropdown can't
-// tell, it shows "your own" as soon as one setting differs.
+// back to its value there, and shows only where the settings differ from it. "Custom" is
+// checked as soon as one setting differs; picking a preset chip goes back to its values.
 let picked: string | null = null;
 
 function setPicked(id: string | null): void {
@@ -267,8 +266,8 @@ function loadPicked(): void {
 }
 loadPicked();
 
-presetSel.addEventListener('change', () => {
-  const pr = shape.presets?.find((x) => x.id === presetSel.value);
+function pickPreset(id: string): void {
+  const pr = shape.presets?.find((x) => x.id === id);
   if (!pr) return;
   values = sanitize(shape, { ...values, ...pr.values });
   reframe = true;
@@ -277,7 +276,7 @@ presetSel.addEventListener('change', () => {
   syncPreset();
   rebuild();
   track('preset', { shape: shape.id, preset: pr.id });
-});
+}
 
 $<HTMLInputElement>('advanced').addEventListener('change', (e) => panels.forEach((p) => p.setAdvanced((e.target as HTMLInputElement).checked)));
 $('reset').addEventListener('click', () => {

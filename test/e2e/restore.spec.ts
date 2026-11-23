@@ -12,7 +12,7 @@ test('a share link with #s and #p restores the shape and settings', async ({ pag
   await open(page, `/#s=box&p=${encodeURIComponent(p)}`);
   await built(page);
 
-  await expect(page.locator('#shape')).toHaveValue('box');
+  await expect(page.locator('#shapes .shape[data-shape="box"]')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#p-panelWidth')).toHaveValue('180');
   // the app writes the hash back, so the link can be copied from the address bar
   await expect(page).toHaveURL(/s=box/);

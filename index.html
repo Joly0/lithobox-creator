@@ -150,8 +150,16 @@
           <button id="reset" class="link" data-i18n="ui.reset"></button>
         </div>
         <section id="step-design" class="step-body">
-          <label class="preset" id="shapeRow"><span data-i18n="ui.shape"></span> <select id="shape"></select></label>
-          <label class="preset" id="presetRow"><span data-i18n="ui.preset"></span> <select id="preset"></select></label>
+          <!-- step 1's visual pickers (src/ui/shapepicker.ts): one card per shape,
+               one chip per size preset, both radio groups driven with arrow keys -->
+          <div class="picker" id="shapeRow">
+            <h2 class="sec" data-i18n="ui.shape"></h2>
+            <div id="shapes" class="shapes" role="radiogroup" data-i18n-aria-label="ui.shape"></div>
+          </div>
+          <div class="picker" id="presetRow">
+            <h2 class="sec" data-i18n="ui.preset"></h2>
+            <div id="presets" class="chips" role="radiogroup" data-i18n-aria-label="ui.preset"></div>
+          </div>
           <div id="params"></div>
           <details class="group profile" id="profileBox">
             <summary data-i18n="profile.title"></summary>

@@ -33,7 +33,7 @@ test('a saved project reopens with its settings and pictures', async ({ page, br
   });
   await built(second.page);
 
-  await expect(second.page.locator('#shape')).toHaveValue('box');
+  await expect(second.page.locator('#shapes .shape[data-shape="box"]')).toHaveAttribute('aria-checked', 'true');
   await expect(second.page.locator('#p-panelWidth')).toHaveValue('123.5');
   await expect(second.page.locator('body')).toHaveClass(/has-pictures/);
   // the photos came back into the library and onto the sides

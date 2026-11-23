@@ -93,7 +93,7 @@ test('a single-part shape hides the controls that would do nothing', async ({ pa
   await open(page, '/');
   await built(page);
   await armBuild(page);
-  await page.locator('#shape').selectOption('panel');
+  await page.locator('#shapes .shape[data-shape="panel"]').click();
   await built(page);
   await armBuild(page);
   await page.locator('#p-lighting').selectOption('plain');
