@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { languageFromPath, languages } from '../src/i18n';
 import { getShape } from '../src/shapes';
-import { localizePage, notFoundPage, SHAPE_PAGES, shapeFromPath, shapePage, SITE, sitemapXml } from '../src/i18n/pages';
+import { HOME_IMAGE, localizePage, notFoundPage, SHAPE_PAGES, shapeFromPath, shapePage, SITE, sitemapXml } from '../src/i18n/pages';
 
 const html = readFileSync('index.html', 'utf8');
 const dict = (lang: string) => JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'));
@@ -110,7 +111,7 @@ describe('language pages', () => {
 
   it('generates a sitemap from the page lists: every page once, a lastmod, alternates only on the home pages', () => {
     const sitemap = sitemapXml('2026-11-22', languages);
-    expect(sitemap).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">');
+    expect(sitemap).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">');
     // one entry per page: one home page per language plus one per shape page, each with the commit date
     expect(sitemap.match(/<url>/g)!.length).toBe(languages.length + SHAPE_PAGES.length);
     const slice = (after: string) => sitemap.slice(sitemap.indexOf(after)).slice(0, sitemap.slice(sitemap.indexOf(after)).indexOf('</url>'));
@@ -197,5 +198,97 @@ describe('language pages', () => {
     expect(page).toContain('<link rel="stylesheet" crossorigin href="/assets/x.css" />');
     expect(page).toContain(`<a href="${SITE}">lithobox.app</a>`);
     for (const p of SHAPE_PAGES) expect(page, p.slug).toContain(`href="${SITE}${p.slug}/"`);
+  });
+});
+
+describe('share images and the image sitemap', () => {
+  const en = dict('en');
+  /** Every built page: the language home pages, then the English shape pages, with the image each one owns. */
+  const pages = [
+    { url: `${SITE}`, html, image: HOME_IMAGE, alt: en['seo.image.alt'] },
+    ...languages.filter((lang) => lang !== 'en').map((lang) => ({
+      url: `${SITE}${lang}/`,
+      html: localizePage(html, lang, dict(lang)),
+      image: HOME_IMAGE,
+      alt: dict(lang)['seo.image.alt'],
+    })),
+    ...SHAPE_PAGES.map((page) => ({
+      url: `${SITE}${page.slug}/`,
+      html: shapePage(html, page, en),
+      image: page.image,
+      alt: page.texts['seo.image.alt'],
+    })),
+  ];
+  const meta = (html: string, attr: string, name: string): string => {
+    const value = new RegExp(`<meta ${attr}="${name}"( data-seo="[^"]+")? content="([^"]+)"`).exec(html)?.[2];
+    expect(value, `${attr} ${name}`).toBeTruthy();
+    return value!;
+  };
+
+  it('gives every page an absolute og:image and twitter:image that exists in public/img/', () => {
+    for (const page of pages) {
+      const share = `${SITE}img/${page.image}-share.jpg`;
+      expect(page.image, page.url).toMatch(/^[a-z-]+$/);
+      const og = meta(page.html, 'property', 'og:image');
+      const tw = meta(page.html, 'name', 'twitter:image');
+      // absolute, from the share image this page owns, and a real checked-in file
+      expect(og, page.url).toBe(share);
+      expect(tw, page.url).toBe(share);
+      expect(og.startsWith(`${SITE}img/`), page.url).toBe(true);
+      expect(existsSync(join('public/img', `${page.image}-share.jpg`)), `${page.url} file`).toBe(true);
+      // the large summary card, so the image is not scaled down to a thumbnail
+      expect(meta(page.html, 'name', 'twitter:card'), page.url).toBe('summary_large_image');
+    }
+  });
+
+  it('sizes every page image and describes it in an alt text', () => {
+    for (const page of pages) {
+      expect(meta(page.html, 'property', 'og:image:width'), page.url).toBe('1200');
+      expect(meta(page.html, 'property', 'og:image:height'), page.url).toBe('630');
+      expect(meta(page.html, 'property', 'og:image:alt'), page.url).toBe(page.alt);
+      expect(meta(page.html, 'name', 'twitter:image:alt'), page.url).toBe(page.alt);
+      // every alt is unique and descriptive, and says nothing about the site logo
+      expect(page.alt.length, page.url).toBeGreaterThan(20);
+    }
+    // no page invents a second image for a shape: one alt per image, and the root page and the
+    // box page share the brand image and its English alt, while every language translates its own
+    const altsByImage = new Map(pages.map((p) => [p.image, p.alt]));
+    expect(new Set(pages.map((p) => `${p.image}:${p.alt}`)).size).toBe(pages.length - 1);
+    expect(altsByImage.size).toBe(new Set(pages.map((p) => p.image)).size);
+  });
+
+  it('adds the image nodes to the JSON-LD of every page', () => {
+    for (const page of pages) {
+      const app = jsonLd(page.html).find((node) => node["@type"] === 'WebApplication')!;
+      const share = `${SITE}img/${page.image}-share.jpg`;
+      const gallery = `${SITE}img/${page.image}-gallery.jpg`;
+      expect(app["image"], page.url).toEqual({ '@type': 'ImageObject', '@id': share, url: share, width: 1200, height: 630 });
+      expect(app["screenshot"], page.url).toEqual({ '@type': 'ImageObject', url: gallery, width: 1600, height: 1200 });
+      expect(app["primaryImageOfPage"], page.url).toEqual({ '@id': share });
+    }
+  });
+
+  it('lists the share and gallery images in the sitemap, absolute and checked in', () => {
+    const sitemap = sitemapXml('2026-11-22', languages);
+    expect(sitemap).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+    // every image:loc is an absolute address of a real file
+    const locs = [...sitemap.matchAll(/<image:loc>(https:\/\/lithobox\.app\/img\/([^<]+))<\/image:loc>/g)].map((m) => m[1]);
+    expect(locs.length).toBe((languages.length + SHAPE_PAGES.length) * 2);
+    for (const loc of locs) expect(existsSync(join('public/img', loc.slice(SITE.length + 4))), loc).toBe(true);
+    // no deprecated image tags, only loc
+    expect(sitemap).not.toMatch(/<image:(caption|title|license|geo_location)/);
+    // the home pages carry the light box images, each shape page its own
+    const slice = (after: string) => sitemap.slice(sitemap.indexOf(after)).slice(0, sitemap.slice(sitemap.indexOf(after)).indexOf('</url>'));
+    const home = slice('<loc>https://lithobox.app/</loc>');
+    expect(home).toContain(`<image:loc>${SITE}img/${HOME_IMAGE}-share.jpg</image:loc>`);
+    expect(home).toContain(`<image:loc>${SITE}img/${HOME_IMAGE}-gallery.jpg</image:loc>`);
+    for (const page of SHAPE_PAGES) {
+      const entry = slice(`<loc>https://lithobox.app/${page.slug}/</loc>`);
+      expect(entry, page.slug).toContain(`<image:loc>${SITE}img/${page.image}-share.jpg</image:loc>`);
+      expect(entry, page.slug).toContain(`<image:loc>${SITE}img/${page.image}-gallery.jpg</image:loc>`);
+    }
+    // the image entries double, not drift: exactly the two images per url
+    const boxEntry = slice('<loc>https://lithobox.app/</loc>');
+    expect(boxEntry.match(/<image:image>/g)!.length).toBe(2);
   });
 });

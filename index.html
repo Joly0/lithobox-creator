@@ -22,7 +22,14 @@
     <meta property="og:site_name" content="Lithobox Creator" />
     <meta property="og:title" data-seo="seo.heading" content="Lithobox Creator: lithophane light box &amp; lamp generator" />
     <meta property="og:description" data-seo="seo.description" content="Free lithophane generator in the browser: turn your photos into a 3D printable light box, lamp, ball lamp, lampshade or ornament and download STL or 3MF. Nothing is uploaded." />
-    <meta name="twitter:card" content="summary" />
+    <!-- The build swaps the share image for the shape page's own; the dimensions are true of every share image (see scripts/RENDER.md). -->
+    <meta property="og:image" content="https://lithobox.app/img/lithophane-box-share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" data-seo="seo.image.alt" content="A 3D printed lithophane light box with a sun and hills photo glowing on its sides from the light inside" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://lithobox.app/img/lithophane-box-share.jpg" />
+    <meta name="twitter:image:alt" data-seo="seo.image.alt" content="A 3D printed lithophane light box with a sun and hills photo glowing on its sides from the light inside" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -36,6 +43,20 @@
             "operatingSystem": "Any (web browser)",
             "browserRequirements": "Requires JavaScript and WebGL",
             "inLanguage": "en",
+            "image": {
+              "@type": "ImageObject",
+              "@id": "https://lithobox.app/img/lithophane-box-share.jpg",
+              "url": "https://lithobox.app/img/lithophane-box-share.jpg",
+              "width": 1200,
+              "height": 630
+            },
+            "screenshot": {
+              "@type": "ImageObject",
+              "url": "https://lithobox.app/img/lithophane-box-gallery.jpg",
+              "width": 1600,
+              "height": 1200
+            },
+            "primaryImageOfPage": { "@id": "https://lithobox.app/img/lithophane-box-share.jpg" },
             "isAccessibleForFree": true,
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
             "license": "https://www.gnu.org/licenses/agpl-3.0.html",
