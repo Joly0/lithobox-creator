@@ -10,6 +10,8 @@
   /* links, active marks and the focus ring on a light surface: 5.1:1 on #f4f3f0 */
   --accent-strong: #985700;
   --warn: #b5432f;
+  /* the "fits the bed" text: 5.2:1 on the light panel */
+  --ok: #2f7a48;
   --stage: #e9e8e4;
   color-scheme: light;
 }
@@ -24,6 +26,8 @@
     --accent-fg: #1a1406;
     --accent-strong: #e9a23b;
     --warn: #ec7f6a;
+    /* the "fits the bed" text: 7.5:1 on the dark panel */
+    --ok: #6cc28a;
     --stage: #23262c;
     color-scheme: dark;
   }
@@ -41,6 +45,7 @@ button, input, select { font: inherit; color: inherit; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .top-actions .btn { white-space: nowrap; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
+.brand .logo { flex: none; }
 .version { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 999px; padding: 3px 10px 3px 8px; font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; }
 .about summary { list-style: none; }
 .about summary::-webkit-details-marker { display: none; }
@@ -74,11 +79,14 @@ button, input, select { font: inherit; color: inherit; }
 .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--muted); font-size: 13.5px; }
 .facts > span { white-space: nowrap; }
 #factSize { color: var(--fg); font-weight: 650; }
-#factBed.ok { color: #2f7a48; }
+#factBed.ok { color: var(--ok); }
 #factBed.warn { color: var(--warn); font-weight: 600; }
-.split { margin-left: auto; display: inline-flex; }
-.split-main { border-radius: 8px 0 0 8px; padding: 7px 16px; font-size: 14px; }
-.split-arrow { border-radius: 0 8px 8px 0; border-left: 1px solid rgb(0 0 0 / 0.18); padding: 0 10px; }
+.split { margin-left: auto; display: inline-flex; align-items: stretch; }
+.split-main { display: inline-flex; align-items: center; gap: 8px; min-width: 0; border-radius: 8px 0 0 8px; padding: 7px 16px; font-size: 14px; }
+.split-main > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.split-arrow { position: relative; display: inline-flex; align-items: center; justify-content: center; border-radius: 0 8px 8px 0; border-left: 1px solid rgb(0 0 0 / 0.18); padding: 0 10px; }
+.split-arrow .badge { position: absolute; top: 2px; right: 2px; display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--warn); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; }
+.split-arrow .badge[hidden] { display: none; }
 .split-main.busy .long, .split-main.busy .short { display: none; }
 .split-main .busy-label { display: none; }
 .split-main.busy .busy-label { display: inline; }
@@ -481,11 +489,13 @@ a.btn { color: var(--fg); text-decoration: none; }
   /* the one-line facts are a desktop thing; the arrow still opens the info in the sheet */
   .facts { display: none; }
   .split { margin-left: 0; width: 100%; }
-  .split-main { flex: 1; }
+  .split-main { flex: 1; min-width: 0; }
+  #export3mf { flex: 1; min-width: 0; white-space: nowrap; }
+  #export3mf .long { display: none; }
+  #export3mf .short { display: inline; }
   /* the other formats and the full info list: a bottom sheet on touch */
   .export-menu { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 70dvh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding: 14px 14px 18px; z-index: 40; }
   .export-close { display: block; min-height: 44px; text-align: center; }
-  #export3mf { flex: 1; white-space: nowrap; }
   /* the rating: a strip right above the download bar, so it covers nothing */
   .rate { order: 4; flex: none; align-self: stretch; display: block; max-width: none; }
   .rate:not(.open), .rate-tab { display: none; }

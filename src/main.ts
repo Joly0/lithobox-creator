@@ -536,21 +536,38 @@ function partName(id: string): string {
 
 /** The size facts under the preview, and the same facts on the Print step. */
 function renderFacts(r: BuildResult, warnings: Message[]): void {
+  // most shapes report the outer size; a plain flat picture only has its panel size
   const outer = r.info.find((m) => m.key === 'info.outer')?.vars;
-  const size = outer ? `${outer.x} × ${outer.y} × ${outer.z} mm` : '';
+  const panel = r.info.find((m) => m.key === 'info.panel')?.vars;
+  const size = outer ? `${outer.x} × ${outer.y} × ${outer.z} mm` : panel ? `${panel.w} × ${panel.h} × ${panel.t} mm` : '';
   const parts = r.parts.filter((p) => !p.preview && !p.printOnly).length;
+  const partsText = parts === 1 ? t('export.part', { n: parts }) : t('export.parts', { n: parts });
   const bedWarning = warnings.find((w) => w.key === 'warn.bed');
   const bedText = bedWarning ? t(bedWarning.key, bedWarning.vars) : t('export.fitsBed', { bed: printBed()[0] });
+  const hasSize = size !== '';
+  const hasParts = parts > 0;
+
   $('factSize').textContent = size;
-  $('factParts').textContent = t('export.parts', { n: parts });
+  $('factSize').hidden = !hasSize;
+  const factParts = $('factParts');
+  factParts.textContent = hasParts ? partsText : '';
+  factParts.hidden = !hasParts;
   const factBed = $('factBed');
-  factBed.textContent = bedText;
-  factBed.classList.toggle('ok', !bedWarning);
-  factBed.classList.toggle('warn', !!bedWarning);
-  $('facts').classList.toggle('warn', !!bedWarning);
+  factBed.textContent = hasParts ? bedText : '';
+  factBed.hidden = !hasParts;
+  factBed.classList.toggle('ok', hasParts && !bedWarning);
+  factBed.classList.toggle('warn', hasParts && !!bedWarning);
+  $('facts').classList.toggle('warn', hasParts && !!bedWarning);
+
   $('printSize').textContent = size;
-  $('printParts').textContent = t('export.parts', { n: parts });
-  $('printBed').textContent = bedText;
+  $('printSize').hidden = !hasSize;
+  $('printSizeLabel').hidden = !hasSize;
+  $('printParts').textContent = hasParts ? partsText : '';
+  $('printParts').hidden = !hasParts;
+  $('printPartsLabel').hidden = !hasParts;
+  $('printBed').textContent = hasParts ? bedText : '';
+  $('printBed').hidden = !hasParts;
+  $('printBedLabel').hidden = !hasParts;
 }
 
 function renderInfo(r: BuildResult): void {
@@ -559,6 +576,11 @@ function renderInfo(r: BuildResult): void {
   // support fins only stay a separate part in the slicer 3MF (see supports.ts)
   const warnings = r.parts.some((p) => p.id.endsWith('-fins')) ? [...r.warnings, { key: 'warn.finsMerged' }] : r.warnings;
   renderFacts(r, warnings);
+  warningCount = warnings.length;
+  renderExportLabel();
+  const warnBadge = $('exportWarn');
+  warnBadge.textContent = String(warningCount);
+  warnBadge.hidden = warningCount === 0;
   for (const w of warnings) {
     const li = document.createElement('li');
     li.className = 'warn';
@@ -653,36 +675,52 @@ for (const [format, id] of [['3mf', 'export3mf'], ['plain3mf', 'exportPlain'], [
 const exportMenu = $<HTMLDivElement>('exportMenu');
 const splitArrow = $<HTMLButtonElement>('exportSplit');
 const factsDetails = $<HTMLButtonElement>('factsDetails');
-function setExportMenu(open: boolean): void {
+let warningCount = 0;
+/** The arrow's name includes the warning count, so a phone still hears what is wrong. */
+function renderExportLabel(): void {
+  const label = warningCount === 0 ? t('export.other') : warningCount === 1 ? t('export.otherWarning', { n: warningCount }) : t('export.otherWarnings', { n: warningCount });
+  splitArrow.setAttribute('aria-label', label);
+}
+function setExportMenu(open: boolean, returnFocus = false): void {
+  const wasOpen = !exportMenu.hidden;
   exportMenu.hidden = !open;
   splitArrow.setAttribute('aria-expanded', String(open));
   factsDetails.setAttribute('aria-expanded', String(open));
+  if (open) $<HTMLButtonElement>('exportPlain').focus();
+  else if (wasOpen && returnFocus) splitArrow.focus();
 }
 for (const b of [splitArrow, factsDetails]) b.addEventListener('click', () => setExportMenu(Boolean(exportMenu.hidden)));
-for (const b of [$<HTMLButtonElement>('exportPlain'), $<HTMLButtonElement>('exportStl'), $<HTMLButtonElement>('exportMenuClose')]) b.addEventListener('click', () => setExportMenu(false));
+for (const b of [$<HTMLButtonElement>('exportPlain'), $<HTMLButtonElement>('exportStl'), $<HTMLButtonElement>('exportMenuClose')]) b.addEventListener('click', () => setExportMenu(false, true));
 document.addEventListener('click', (e) => {
   const target = e.target as Node;
   if (!exportMenu.hidden && !exportMenu.contains(target) && !splitArrow.contains(target) && !factsDetails.contains(target)) setExportMenu(false);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || exportMenu.hidden) return;
-  setExportMenu(false);
-  splitArrow.focus();
+  setExportMenu(false, true);
 });
 
 // after a download: name the file and say what to do with it
 let toastTimer = 0;
+let statusTimer = 0;
 document.addEventListener('lithobox:downloaded', (e) => {
   const name = (e as CustomEvent<{ name?: string }>).detail?.name;
   if (!name) return;
-  $('toastText').textContent = t('export.toast', { name });
+  const message = t('export.toast', { name });
+  $('toastText').textContent = message;
   $('downloadToast').hidden = false;
+  // the status region is always in the page; set its text after the toast is shown
+  clearTimeout(statusTimer);
+  $('downloadStatus').textContent = '';
+  statusTimer = window.setTimeout(() => { $('downloadStatus').textContent = message; }, 50);
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { $('downloadToast').hidden = true; }, 12_000);
 });
 $('toastClose').addEventListener('click', () => {
   clearTimeout(toastTimer);
+  clearTimeout(statusTimer);
   $('downloadToast').hidden = true;
+  $('downloadStatus').textContent = '';
 });
 $('printSave').addEventListener('click', () => $('saveProject').click());
 
@@ -945,6 +983,7 @@ function translateStatic(): void {
   renderChanges();
   renderFeedback();
   renderRating();
+  renderExportLabel();
   if (last) renderInfo(last);
 }
 wireChanges();

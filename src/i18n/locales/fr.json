@@ -66,7 +66,7 @@
   "status.error": "Impossible de générer le modèle : {error}",
   "export.threemf": "Télécharger le 3MF pour Bambu Studio / Orca",
   "export.more": "Plus",
-  "export.threemfShort": "3MF pour Orca / Bambu",
+  "export.threemfShort": "Télécharger le 3MF Bambu / Orca",
   "ui.preview": "Aperçu 3D",
   "ui.previewHide": "Masquer l'aperçu",
   "ui.previewShow": "Afficher l'aperçu",
@@ -793,5 +793,8 @@
   "feedback.rate.group": "Note",
   "step.label": "Étapes",
   "export.parts": "{n} pièces",
-  "export.fitsBed": "Tient sur un plateau de {bed} mm"
+  "export.fitsBed": "Tient sur un plateau de {bed} mm",
+  "export.part": "{n} pièce",
+  "export.otherWarning": "Autres formats, {n} avertissement",
+  "export.otherWarnings": "Autres formats, {n} avertissements"
 }

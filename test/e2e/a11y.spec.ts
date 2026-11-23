@@ -130,3 +130,43 @@ test.describe('phone', () => {
     expect(viewport!.y + viewport!.height).toBeLessThanOrEqual(status!.y + 1);
   });
 });
+
+test('the step tabs follow ARIA and the header and split buttons are named', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+
+  const pairs = [
+    ['#tab-design', '#step-design'],
+    ['#tab-pictures', '#step-pictures'],
+    ['#tab-print', '#step-print'],
+  ] as const;
+  for (const [tab, panel] of pairs) {
+    await expect(page.locator(tab)).toHaveAttribute('aria-controls', panel.slice(1));
+    await expect(page.locator(panel)).toHaveAttribute('role', 'tabpanel');
+    await expect(page.locator(panel)).toHaveAttribute('aria-labelledby', tab.slice(1));
+  }
+
+  await expect(page.locator('#menuToggle')).toHaveAccessibleName('Menu');
+  await expect(page.locator('#langButton')).toHaveAccessibleName(/Language/);
+  await expect(page.locator('#exportSplit')).toHaveAccessibleName(/Other formats/);
+
+  const selected = async (id: string) => {
+    await expect(page.locator(id)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator(id)).toBeFocused();
+    for (const [tab] of pairs) {
+      await expect(page.locator(tab)).toHaveAttribute('tabindex', tab === id ? '0' : '-1');
+    }
+  };
+
+  await page.locator('#tab-design').focus();
+  await page.keyboard.press('ArrowRight');
+  await selected('#tab-pictures');
+  await page.keyboard.press('ArrowLeft');
+  await selected('#tab-design');
+  await page.keyboard.press('ArrowLeft');
+  await selected('#tab-print');
+  await page.keyboard.press('Home');
+  await selected('#tab-design');
+  await page.keyboard.press('End');
+  await selected('#tab-print');
+});

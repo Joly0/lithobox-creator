@@ -66,7 +66,7 @@
   "status.error": "Modell konnte nicht erstellt werden: {error}",
   "export.threemf": "3MF für Bambu Studio / Orca herunterladen",
   "export.more": "Mehr",
-  "export.threemfShort": "3MF für Orca / Bambu",
+  "export.threemfShort": "3MF für Bambu / Orca laden",
   "ui.preview": "3D-Vorschau",
   "ui.previewHide": "Vorschau einklappen",
   "ui.previewShow": "Vorschau zeigen",
@@ -793,5 +793,8 @@
   "feedback.rate.group": "Bewertung",
   "step.label": "Schritte",
   "export.parts": "{n} Teile",
-  "export.fitsBed": "Passt auf ein {bed} mm Druckbett"
+  "export.fitsBed": "Passt auf ein {bed} mm Druckbett",
+  "export.part": "{n} Teil",
+  "export.otherWarning": "Andere Formate, {n} Warnung",
+  "export.otherWarnings": "Andere Formate, {n} Warnungen"
 }

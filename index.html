@@ -93,7 +93,7 @@
         <input type="file" id="projectFile" class="visually-hidden" tabindex="-1" accept=".lithobox" aria-labelledby="projectOpen" />
         <button type="button" id="feedbackOpen" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg><span class="btn-text" data-i18n="feedback.button"></span></button>
         <button type="button" id="langButton" class="btn small lang-button" aria-expanded="false" aria-controls="langMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" /></svg><span id="langCode">EN</span></button>
-        <button type="button" id="menuToggle" class="btn small menu-toggle" aria-expanded="false" aria-controls="headerMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+        <button type="button" id="menuToggle" class="btn small menu-toggle" data-i18n-aria-label="header.menu" aria-expanded="false" aria-controls="headerMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
       </div>
     </header>
     <!-- the language and header menus: small popovers under their buttons, closed until used -->
@@ -189,9 +189,9 @@
         <section id="step-print" class="step-body" role="tabpanel" aria-labelledby="tab-print" tabindex="0" hidden>
           <h2 class="sec" data-i18n="print.title"></h2>
           <dl class="print-facts">
-            <dt data-i18n="print.size"></dt><dd id="printSize"></dd>
-            <dt data-i18n="print.parts"></dt><dd id="printParts"></dd>
-            <dt data-i18n="print.bed"></dt><dd id="printBed"></dd>
+            <dt id="printSizeLabel" data-i18n="print.size"></dt><dd id="printSize"></dd>
+            <dt id="printPartsLabel" data-i18n="print.parts"></dt><dd id="printParts"></dd>
+            <dt id="printBedLabel" data-i18n="print.bed"></dt><dd id="printBed"></dd>
           </dl>
           <p class="hint" data-i18n="print.help"></p>
           <button type="button" class="btn step-next" id="printSave" data-i18n="print.save"></button>
@@ -264,7 +264,7 @@
         </div>
         <div class="split">
           <button id="export3mf" class="btn primary split-main"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="long" data-i18n="export.threemf"></span><span class="short" data-i18n="export.threemfShort"></span><span class="busy-label" data-i18n="export.busy"></span></button>
-          <button type="button" id="exportSplit" class="btn primary split-arrow" aria-expanded="false" aria-controls="exportMenu" data-i18n-aria-label="export.other"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+          <button type="button" id="exportSplit" class="btn primary split-arrow" aria-expanded="false" aria-controls="exportMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg><span id="exportWarn" class="badge" hidden></span></button>
         </div>
         <div id="exportMenu" class="export-menu" hidden>
           <button type="button" id="exportMenuClose" class="link export-close" data-i18n="changes.close"></button>
@@ -276,10 +276,12 @@
       </div>
     </main>
     <!-- after a download: the file name and what to do next -->
-    <div id="downloadToast" class="toast" role="status" aria-live="polite" hidden>
+    <div id="downloadToast" class="toast" hidden>
       <p id="toastText"></p>
       <button type="button" id="toastClose" class="link" data-i18n="changes.close"></button>
     </div>
+    <!-- always in the page, so screen readers announce the download once its text is set -->
+    <p id="downloadStatus" class="visually-hidden" role="status" aria-live="polite"></p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

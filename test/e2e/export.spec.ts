@@ -65,3 +65,22 @@ test('the STL button downloads a zip of non-empty STLs that reflect the size set
   expect(smallExtent).toBeGreaterThan(40);
   expect(bigExtent - smallExtent).toBeGreaterThan(60);
 });
+
+test('the split download is busy once, then names the file in a toast', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await expect(page.locator('#downloadStatus')).toHaveAttribute('role', 'status');
+
+  // click in the page and read the state in the same task: the handler disables all
+  // four buttons before its first await, which is too short for a polling assertion
+  const busy = await page.evaluate(() => {
+    const ids = ['export3mf', 'exportSplit', 'exportPlain', 'exportStl'];
+    document.getElementById('export3mf')!.click();
+    return ids.map((id) => (document.getElementById(id) as HTMLButtonElement).disabled);
+  });
+  expect(busy).toEqual([true, true, true, true]);
+
+  await expect(page.locator('#downloadToast')).toBeVisible();
+  await expect(page.locator('#downloadToast')).toContainText('lithobox-box.3mf');
+  await expect(page.locator('#downloadStatus')).toContainText('lithobox-box.3mf');
+});

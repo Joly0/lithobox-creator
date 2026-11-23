@@ -66,7 +66,7 @@
   "status.error": "Could not build the model: {error}",
   "export.threemf": "Download 3MF for Bambu Studio / Orca",
   "export.more": "More",
-  "export.threemfShort": "3MF for Orca / Bambu",
+  "export.threemfShort": "Download 3MF for Bambu / Orca",
   "ui.preview": "3D preview",
   "ui.previewHide": "Hide preview",
   "ui.previewShow": "Show preview",
@@ -793,5 +793,8 @@
   "feedback.rate.group": "Rating",
   "step.label": "Steps",
   "export.parts": "{n} parts",
-  "export.fitsBed": "Fits a {bed} mm bed"
+  "export.fitsBed": "Fits a {bed} mm bed",
+  "export.part": "{n} part",
+  "export.otherWarning": "Other formats, {n} warning",
+  "export.otherWarnings": "Other formats, {n} warnings"
 }
