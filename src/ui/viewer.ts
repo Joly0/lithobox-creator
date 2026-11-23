@@ -9,6 +9,7 @@ import { explodedLight, lampFor, lampPoint } from './lamplight';
 import { groundLevel, type Plate } from './printlayout';
 import { reliefView } from './reliefview';
 import { lampMaterial, lampTexture, tintTexture, type LampMap } from './lampmaterial';
+import { webglAvailable, type ModelViewer } from './noviewer';
 
 export { MASK_POINTS, type LampMap } from './lampmaterial';
 
@@ -29,14 +30,6 @@ interface PartView {
 
 /** Faces meeting at more than this angle get an outline. Curved walls (small facets) don't. */
 const EDGE_ANGLE = 28;
-
-export function webglAvailable(): boolean {
-  try {
-    return !!document.createElement('canvas').getContext('webgl2');
-  } catch {
-    return false;
-  }
-}
 
 /** Thrown when the browser gives us no WebGL context at all. */
 export class NoWebGLError extends Error {}
@@ -61,70 +54,6 @@ function createRenderer(): THREE.WebGLRenderer {
     }
   }
   throw new NoWebGLError('WebGL unavailable');
-}
-
-/** What the rest of the app needs from a viewer; a stand-in exists for browsers without WebGL. */
-export interface ModelViewer {
-  setParts(parts: PartOutput[]): void;
-  setExplode(f: number): void;
-  setSection(on: boolean): void;
-  setHidden(ids: Iterable<string>): void;
-  setEdges(on: boolean): void;
-  setLamp(on: boolean): void;
-  /** Finer pictures for the lamp view, by part id. */
-  setLampMaps(maps: Record<string, LampMap>): void;
-  /** Build plates under the print view's objects; null shows the plain floor grid again. */
-  setPlates(plates: Plate[] | null): void;
-  frame(): void;
-}
-
-export interface NoViewerTexts {
-  title: string;
-  body: string;
-  howTitle: string;
-  steps: string[];
-  retry: string;
-}
-
-/** Stand-in when there is no WebGL: explains why, shows how to fix it, can retry. */
-export class NoViewer implements ModelViewer {
-  private box = document.createElement('div');
-
-  constructor(host: HTMLElement, x: NoViewerTexts, onRetry: () => void) {
-    this.box.className = 'no-webgl';
-    const h = document.createElement('strong');
-    h.textContent = x.title;
-    const p = document.createElement('p');
-    p.textContent = x.body;
-    const how = document.createElement('details');
-    const sum = document.createElement('summary');
-    sum.textContent = x.howTitle;
-    const ol = document.createElement('ol');
-    for (const step of x.steps) {
-      const li = document.createElement('li');
-      li.textContent = step;
-      ol.append(li);
-    }
-    how.append(sum, ol);
-    const retry = document.createElement('button');
-    retry.className = 'btn small';
-    retry.textContent = x.retry;
-    retry.addEventListener('click', onRetry);
-    this.box.append(h, p, how, retry);
-    host.append(this.box);
-  }
-  remove(): void {
-    this.box.remove();
-  }
-  setParts(): void {}
-  setExplode(): void {}
-  setSection(): void {}
-  setHidden(): void {}
-  setEdges(): void {}
-  setLamp(): void {}
-  setLampMaps(): void {}
-  setPlates(): void {}
-  frame(): void {}
 }
 
 export class Viewer implements ModelViewer {
