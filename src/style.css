@@ -128,11 +128,22 @@ button, input, select { font: inherit; color: inherit; }
 .pic-used { position: absolute; left: 2px; right: 2px; bottom: 2px; font-size: 9.5px; line-height: 1.2; background: rgb(0 0 0 / 0.6); color: #fff; border-radius: 3px; padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pic-row.empty { opacity: 0.85; }
 .pic-thumb[draggable='true'] { cursor: grab; }
-.pic-chooser { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.pic-chooser canvas { width: 48px; height: 48px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
-.pic-chooser canvas.current, .pic-chooser canvas:hover { border-color: var(--accent-strong); }
+/* the chooser is a scrollable sheet: many photos push nothing off screen */
+.pic-chooser { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); max-height: min(340px, 40dvh); overflow-y: auto; }
+.pic-choice { position: relative; padding: 0; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; }
+.pic-choice.current, .pic-choice:hover { border-color: var(--accent-strong); }
+.pic-choice canvas { width: 48px; height: 48px; border-radius: 6px; display: block; border: 1px solid var(--line); }
+/* the sides a photo can move to without drag and drop */
+.pic-move { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* the undo toast: bottom centre, above everything, gone in about six seconds */
+.pic-toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 10px 14px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-size: 13px; }
+.pic-toast .btn { flex: none; }
+/* "Adding 3 of 10": the file decode progress under the library's head */
+.pic-adding { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
 .pic-group-title { font-size: 12px; font-weight: 600; color: var(--fg); margin-top: 6px; }
 .pic-demo { margin-top: 10px; font-size: 13px; }
+/* "new photos fill the empty sides on their own": under the Choose photos button */
+.pic-fills { margin: 8px 0 2px; text-align: center; }
 .pic-row { border: 1px dashed var(--line); border-radius: 8px; padding: 8px; }
 .pic-row.drop { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .pic-head { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
@@ -390,6 +401,11 @@ a.btn { color: var(--fg); text-decoration: none; }
   /* type floor on touch: hints read at 14 px, the smallest tags at 12 px */
   .hint { font-size: 14px; }
   .pic-used { font-size: 12px; }
+  /* the photo step's touch sizes: the delete button is seen and hit, library
+     cells grow from 56 to 72+ px and chooser items from 48 to 64 px */
+  .pic-del { width: 26px; height: 26px; font-size: 13px; }
+  .pic-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .pic-chooser canvas { width: 64px; height: 64px; }
   /* invisible hit areas around the small drawn controls */
   .help { width: 22px; height: 22px; font-size: 12px; }
   .help, .rate-close, .link { position: relative; }

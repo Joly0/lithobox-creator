@@ -35,3 +35,27 @@ test('on touch the picture delete button sits on its thumbnail and header contro
   expect(version!.width).toBeGreaterThanOrEqual(44);
   expect(version!.height).toBeGreaterThanOrEqual(44);
 });
+
+test('on touch the empty library says Choose photos and the photo step reaches its touch sizes', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await page.locator('#tab-pictures').click();
+
+  // the empty state leads with the action the device has, and says how sides fill
+  await expect(page.locator('.pic-empty')).toHaveText('Choose photos');
+  await expect(page.locator('.pic-fills')).toBeVisible();
+
+  await loadSamples(page);
+  // library cells grow from 56 to 72+ px
+  const cell = await page.locator('.pic-cell canvas').first().boundingBox();
+  expect(cell).toBeTruthy();
+  expect(cell!.width).toBeGreaterThanOrEqual(71);
+
+  // the chooser is a scrollable sheet of 64 px items that says which photos are used
+  await page.locator('.pic-actions').first().getByRole('button', { name: 'Change' }).click();
+  const choice = page.locator('.pic-choice').first();
+  const box = await choice.locator('canvas').boundingBox();
+  expect(box).toBeTruthy();
+  expect(box!.width).toBeGreaterThanOrEqual(63);
+  await expect(choice.locator('.pic-used')).toBeVisible();
+});

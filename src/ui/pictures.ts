@@ -8,6 +8,7 @@ import { DEFAULT_EDIT, loadPhoto, samplePhoto, type Photo, type PictureEdit, typ
 import { deletePhoto, loadPhotos, loadValue, savePhoto, saveValue, type StoredPhoto } from './storage';
 import { button, cleanEdit, pictureEditor, THUMB } from './editor';
 import { maskKey, paintPhoto, paintPlacement, type SlotInfo } from './paint';
+import { TOUCH_TARGETS_QUERY } from './breakpoints';
 
 export type { SlotInfo } from './paint';
 
@@ -24,6 +25,12 @@ export class PicturesPanel {
   private parked = new Map<string, Placement>();
   private editing: string | null = null;
   private choosing: string | null = null;
+  /** The side whose "Move to..." menu is open, set while the photo list of target sides shows. */
+  private moving: string | null = null;
+  /** File decode in progress: `Adding 3 of 10`, and the add buttons stay disabled until it ends. */
+  private adding: { done: number; total: number } | null = null;
+  private toastEl: HTMLElement | null = null;
+  private toastTimer = 0;
   private box = document.createElement('details');
 
   constructor(host: HTMLElement, private onChange: () => void) {
@@ -106,7 +113,7 @@ export class PicturesPanel {
     this.library.length = 0;
     this.placements.clear();
     this.parked.clear();
-    this.editing = this.choosing = null;
+    this.editing = this.choosing = this.moving = null;
     this.library.push(...photos.values());
     void this.storeLibrary(oldIds);
     for (const [slot, s] of Object.entries(slots)) {
@@ -201,19 +208,37 @@ export class PicturesPanel {
       lib.classList.remove('drop');
       void this.addFiles(files);
     });
+    // "Drop photos here" leads with an action a touch device does not have
+    const touch = matchMedia(TOUCH_TARGETS_QUERY).matches;
+    // "Adding 3 of 10": the files decode one after another, and nothing can be added meanwhile
+    const progress = (): HTMLElement => {
+      const p = document.createElement('p');
+      p.className = 'pic-adding';
+      p.setAttribute('role', 'status');
+      if (!this.adding) {
+        p.hidden = true;
+        return p;
+      }
+      p.textContent = t('pictures.adding', { n: Math.min(this.adding.done + 1, this.adding.total), total: this.adding.total });
+      return p;
+    };
 
     if (!this.library.length) {
       const empty = document.createElement('button');
       empty.type = 'button';
       empty.className = 'pic-empty';
-      empty.textContent = t('pictures.dropHere');
+      empty.textContent = t(touch ? 'pictures.choosePhotos' : 'pictures.dropHere');
+      empty.disabled = this.adding !== null;
       empty.addEventListener('click', () => file.click());
+      const fills = document.createElement('p');
+      fills.className = 'hint pic-fills';
+      fills.textContent = t('pictures.autoFill');
       const demo = document.createElement('button');
       demo.type = 'button';
       demo.className = 'link pic-demo';
       demo.textContent = t('pictures.samples');
       demo.addEventListener('click', () => void this.useSamples());
-      lib.append(empty, demo, file);
+      lib.append(empty, fills, progress(), demo, file);
       return lib;
     }
 
@@ -221,7 +246,9 @@ export class PicturesPanel {
     head.className = 'pic-lib-head';
     const title = document.createElement('strong');
     title.textContent = t('pictures.library', { n: this.library.length });
-    head.append(title, button(t('pictures.add'), () => file.click(), 'primary'));
+    const add = button(t('pictures.add'), () => file.click(), 'primary');
+    add.disabled = this.adding !== null;
+    head.append(title, add);
     const clearAll = document.createElement('button');
     clearAll.type = 'button';
     clearAll.className = 'link pic-clear-all';
@@ -232,7 +259,7 @@ export class PicturesPanel {
       this.library.length = 0;
       this.placements.clear();
       this.parked.clear();
-      this.editing = this.choosing = null;
+      this.editing = this.choosing = this.moving = null;
       this.render();
       this.changed();
     });
@@ -267,11 +294,13 @@ export class PicturesPanel {
     const tip = document.createElement('p');
     tip.className = 'hint';
     tip.textContent = t('pictures.libraryHint');
-    lib.append(head, grid, tip, clearAll, file);
+    lib.append(head, progress(), grid, tip, clearAll, file);
     return lib;
   }
 
   private async addFiles(files: File[]): Promise<void> {
+    if (this.adding) return; // the buttons are disabled meanwhile; a second batch waits for the first
+    this.adding = { done: 0, total: files.length };
     const added: Photo[] = [];
     for (const f of files) {
       try {
@@ -279,7 +308,11 @@ export class PicturesPanel {
       } catch {
         /* skip files that are not pictures */
       }
+      this.adding.done++;
+      this.render();
     }
+    this.adding = null;
+    this.render();
     if (!added.length) {
       alert(t('pictures.loadError'));
       return;
@@ -305,14 +338,67 @@ export class PicturesPanel {
     this.changed();
   }
 
+  /**
+   * The undo toast: a misplaced tap can destroy a crop and all its placements, so
+   * removing something shows for a few seconds what went and one button to put it back.
+   * It counts down about six seconds, but only while the app is not busy rebuilding:
+   * a slow or blocking build must not eat the window in which Undo still works.
+   */
+  private toast(message: string, undo: () => void): void {
+    clearTimeout(this.toastTimer);
+    this.toastEl?.remove();
+    const el = document.createElement('div');
+    el.className = 'pic-toast';
+    el.setAttribute('role', 'status');
+    const text = document.createElement('span');
+    text.textContent = message;
+    el.append(text, button(t('pictures.undo'), () => {
+      clearTimeout(this.toastTimer);
+      el.remove();
+      undo();
+    }, 'primary'));
+    document.body.append(el);
+    this.toastEl = el;
+    this.countdown(el, 6000);
+  }
+
+  private countdown(el: HTMLElement, remaining: number): void {
+    this.toastTimer = window.setTimeout(() => {
+      if (!el.isConnected) return;
+      const left = document.body.classList.contains('busy') ? remaining : remaining - 500;
+      if (left > 0) this.countdown(el, left);
+      else el.remove();
+    }, 500);
+  }
+
   private removePhoto(photo: Photo): void {
-    this.library.splice(this.library.indexOf(photo), 1);
+    const index = this.library.indexOf(photo);
+    // what goes: the photo, its crops and tones, and every side it was on
+    const lost = [...this.placements].filter(([, p]) => p.photo === photo);
+    const parkedLost = [...this.parked].filter(([, p]) => p.photo === photo);
+    const sides = lost.map(([id]) => this.label(id));
+    this.library.splice(index, 1);
     void deletePhoto(photo.id);
     for (const [id, p] of [...this.placements]) if (p.photo === photo) this.placements.delete(id);
     for (const [id, p] of [...this.parked]) if (p.photo === photo) this.parked.delete(id);
     if (this.editing && !this.placements.has(this.editing)) this.editing = null;
     this.render();
     this.changed();
+    this.toast(
+      sides.length === 1
+        ? t('pictures.removedFromSide', { side: sides[0] })
+        : sides.length
+          ? t('pictures.removedFromSides', { sides: sides.join(', ') })
+          : t('pictures.removedPhoto'),
+      () => {
+        this.library.splice(Math.min(index, this.library.length), 0, photo);
+        void savePhoto({ id: photo.id, name: photo.name, blob: photo.blob });
+        for (const [id, p] of lost) this.placements.set(id, { ...p, version: p.version + 1 });
+        for (const [id, p] of parkedLost) this.parked.set(id, p);
+        this.render();
+        this.changed();
+      },
+    );
   }
 
   private place(slotId: string, photo: Photo): void {
@@ -373,15 +459,42 @@ export class PicturesPanel {
         this.editing = this.editing === slot.id ? null : slot.id;
         this.render();
       }));
+      // a non-drag way to move or swap a photo: drag and drop stays as an extra
+      actions.append(button(t('pictures.moveTo'), () => {
+        this.moving = this.moving === slot.id ? null : slot.id;
+        this.render();
+      }));
       actions.append(button('✕', () => {
+        const cleared = this.placements.get(slot.id)!;
         this.placements.delete(slot.id);
         if (this.editing === slot.id) this.editing = null;
         this.render();
         this.changed();
+        this.toast(t('pictures.removedFromSide', { side: this.label(slot.id) }), () => {
+          this.placements.set(slot.id, { ...cleared, version: cleared.version + 1 });
+          this.render();
+          this.changed();
+        });
       }, 'ghost', t('pictures.clear')));
     }
     head.append(thumb, text, actions);
     row.append(head);
+
+    // the sides this photo can move to; choosing one swaps the two placements
+    if (this.moving === slot.id) {
+      const menu = document.createElement('div');
+      menu.className = 'pic-move';
+      for (const other of this.slots) {
+        if (other.id === slot.id) continue;
+        menu.append(button(this.label(other.id), () => {
+          this.swap(slot.id, other.id);
+          this.moving = null;
+          this.render();
+          this.changed();
+        }));
+      }
+      row.append(menu);
+    }
 
     // drop a library photo here, or another slot to swap with it
     row.addEventListener('dragover', (e) => {
@@ -410,22 +523,34 @@ export class PicturesPanel {
     return row;
   }
 
+  /** The photo list for one side: a scrollable sheet, each item saying which sides use its photo. */
   private chooser(slot: SlotInfo): HTMLElement {
     const strip = document.createElement('div');
     strip.className = 'pic-chooser';
     for (const photo of this.library) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'pic-choice' + (this.placements.get(slot.id)?.photo === photo ? ' current' : '');
       const c = document.createElement('canvas');
       c.width = c.height = 48;
-      c.title = photo.name;
-      c.className = this.placements.get(slot.id)?.photo === photo ? 'current' : '';
       paintPhoto(c, photo);
-      c.addEventListener('click', () => {
+      item.append(c);
+      const used = [...this.placements.entries()].filter(([, p]) => p.photo === photo).map(([id]) => this.label(id));
+      if (used.length) {
+        const tag = document.createElement('span');
+        tag.className = 'pic-used';
+        tag.textContent = used.join(', ');
+        item.append(tag);
+      }
+      item.title = photo.name;
+      item.setAttribute('aria-label', used.length ? `${photo.name}, ${used.join(', ')}` : photo.name);
+      item.addEventListener('click', () => {
         this.place(slot.id, photo);
         this.choosing = null;
         this.render();
         this.changed();
       });
-      strip.append(c);
+      strip.append(item);
     }
     return strip;
   }
