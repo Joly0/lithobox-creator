@@ -903,7 +903,22 @@ splitter.addEventListener('keydown', (e) => {
   settle(h + (e.key === 'ArrowDown' ? 1 : -1) * room() * 0.1);
 });
 
-addEventListener('resize', applyShare);
+// The app shell uses svh, so toolbar-only window resizes leave its height unchanged.
+// Do not recompute the preview from a hidden app, or from a resize that cannot affect it.
+let lastResizeWidth = window.innerWidth;
+let lastResizeHeight = $('app').clientHeight;
+function resizePreview(): void {
+  const app = $('app');
+  const bounds = app.getBoundingClientRect();
+  if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) return;
+  const height = app.clientHeight;
+  if (window.innerWidth === lastResizeWidth && height === lastResizeHeight) return;
+  lastResizeWidth = window.innerWidth;
+  lastResizeHeight = height;
+  applyShare();
+}
+
+addEventListener('resize', resizePreview);
 compact.addEventListener('change', applyShare);
 tablet.addEventListener('change', applyShare);
 try {

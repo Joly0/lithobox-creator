@@ -346,8 +346,8 @@ export class PicturesPanel {
    * removing something shows for a few seconds what went and one button to put it back.
    * It counts down about six seconds, but only while the app is not busy rebuilding:
    * a slow or blocking build must not eat the window in which Undo still works.
-   * Its bottom edge sits above the download bar, which is flush to the viewport
-   * bottom in every layout, so it never covers the Download button.
+   * Its bottom edge sits above the download bar's measured viewport position,
+   * including the app footer below the bar, so it never covers the Download button.
    */
   private toast(message: string, undo: () => void): void {
     this.dismissToast();
@@ -373,10 +373,10 @@ export class PicturesPanel {
     this.toastEl = null;
   }
 
-  /** The toast's bottom edge sits above the download bar, which is flush to the viewport bottom in every layout. */
+  /** The toast's bottom edge sits above the download bar, wherever the app places it. */
   private placeToast(el: HTMLElement): void {
-    const outbar = document.querySelector('.outbar');
-    el.style.bottom = `${(outbar?.getBoundingClientRect().height ?? 0) + 12}px`;
+    const barTop = document.querySelector('.outbar')?.getBoundingClientRect().top ?? window.innerHeight;
+    el.style.bottom = `${Math.max(12, window.innerHeight - barTop + 12)}px`;
   }
 
   private countdown(el: HTMLElement, remaining: number): void {

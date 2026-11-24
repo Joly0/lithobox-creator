@@ -21,6 +21,8 @@
   "seo.image.alt": "A 3D printed lithophane light box with a sun and hills photo glowing on its sides from the light inside",
   "seo.noscript": "Lithobox Creator is a free browser tool that turns photos into 3D printable lithophanes: light boxes, lamps, ball lamps, lampshades and ornaments, exported as STL or 3MF. It needs JavaScript and WebGL.",
   "seo.noscript.links": "Start with:",
+  "content.skip": "Skip to content",
+  "content.how": "How it works",
   "changes.title": "What's new",
   "changes.close": "Close",
   "changes.version": "Version {commit}, {date}",

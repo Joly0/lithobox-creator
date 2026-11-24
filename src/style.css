@@ -35,9 +35,18 @@
 * { box-sizing: border-box; }
 /* a file input a real button opens: out of sight but still focusable and labelled */
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
-html, body { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; display: flex; flex-direction: column; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
 button, input, select { font: inherit; color: inherit; }
+/* The creator owns one stable small-viewport height. The document continues below it,
+   so browser chrome and normal page scrolling never resize the preview. */
+.app-shell { display: flex; flex-direction: column; height: 100svh; min-height: 0; overflow: hidden; }
+.skip-link { position: absolute; z-index: 50; top: 8px; left: 16px; transform: translateY(-200%); padding: 10px 14px; border-radius: 8px; background: var(--panel); color: var(--accent-strong); }
+.skip-link:focus { transform: none; }
+.app-footer { flex: none; display: flex; justify-content: center; border-top: 1px solid var(--line); background: var(--panel); }
+.app-learn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; color: var(--accent-strong); font-weight: 600; text-decoration: none; }
+.learn { min-height: 100svh; padding: 32px 16px; }
+.learn h2 { margin: 0; }
 /* one focus ring for every control: a 2 px amber outline, 2 px off the control */
 :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 
@@ -366,16 +375,15 @@ a.btn { color: var(--fg); text-decoration: none; }
 
 /* Stacked tablet: 600 to 1023 px, and a portrait 1024 to 1179 (iPad Pro upright
    stays a tablet). Like the phone: header, preview, splitter, settings, download
-   bar in one column, exactly one screen high, the settings column scrolls. The
+   bar in one column inside the stable-height app shell, the settings column scrolls. The
    download bar shows everything in one row (no "More"), and the rate tab stays
    on the preview's right edge like on the desktop. The query strings come from
    src/ui/breakpoints.ts; test/breakpoints.test.ts keeps the two in sync. */
 @media (600px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait) {
-  body { height: 100dvh; }
   .layout { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto; }
   .layout > .side { grid-row: 3; border-right: 0; padding-top: 0; }
   .stage { grid-column: 1; grid-row: 1; }
-  .stage #viewport { height: min(45dvh, 380px); min-height: 0; }
+  .stage #viewport { height: min(45svh, 380px); min-height: 0; }
   .outbar { grid-column: 1; grid-row: 4; }
   /* the same handle as on a phone, so the preview and the settings stay adjustable */
   .fold-open { display: inline-grid; }
@@ -427,13 +435,12 @@ a.btn { color: var(--fg); text-decoration: none; }
 }
 
 @media (width < 600px), (any-pointer: coarse) and (height <= 500px) {
-  /* Phone: one column exactly as high as the visible screen (dvh: with the browser's toolbar
-     showing), so the page itself never scrolls and nothing is fixed: mobile browsers place
-     fixed bars wrongly while their toolbar slides in and out. A one-row header, the model,
-     the settings (the only part that scrolls) and a one-row download bar. The column ends
-     above the system's navigation buttons, so the bar needs no safe-area padding (Firefox
-     reports 49 px there anyway, which showed as an empty strip under the button). */
-  body { height: 100dvh; }
+  /* Phone: one column inside the app shell's stable svh height, while the document can
+     scroll to the content below. A one-row header, the model, the settings (the only
+     part that scrolls inside the app), a one-row download bar and the content link.
+     Browser toolbar changes do not alter svh, and main.ts ignores off-screen and
+     toolbar-only resizes, so the preview keeps its size. The column ends above the
+     system's navigation buttons, so the bar needs no safe-area padding. */
   .top { flex: none; height: 48px; padding: 0 12px; }
   .brand { font-size: 15px; white-space: nowrap; overflow: hidden; min-width: 0; }
   .version-text, .version-date { display: none; }
@@ -451,7 +458,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   .layout > .side { flex: 1; min-height: 0; overflow-y: auto; }
   /* the stage may give way (clipped) when "More" opens over a tall preview */
   .stage { order: 1; flex: 0 1 auto; min-height: 0; overflow: hidden; display: block; position: relative; border-bottom: 1px solid var(--line); }
-  .stage #viewport { height: 40dvh; min-height: 0; }
+  .stage #viewport { height: 40svh; min-height: 0; }
   /* the toolbar moves to the preview's bottom right, translucent, so the model stays clear */
   .tools { left: auto; right: 10px; bottom: 10px; transform: none; max-width: calc(100% - 20px); background: color-mix(in srgb, var(--panel) 82%, transparent); }
   .tools .tool-label, .tools .sep { display: none; }
@@ -518,7 +525,7 @@ a.btn { color: var(--fg); text-decoration: none; }
    The absolutely positioned controls keep their own positioning: only their
    ::after hit areas are added here. */
 @media (any-pointer: coarse) {
-  .btn, .version, #langButton, #menuToggle, .link { min-width: 44px; min-height: 44px; }
+  .btn, .version, #langButton, #menuToggle, .link, .app-learn { min-width: 44px; min-height: 44px; }
   .top-actions .btn { min-width: 44px; min-height: 44px; }
   .step, .part, .star, .pic-empty, .fold, .chip { min-height: 44px; }
   #rateTab { min-width: 44px; min-height: 44px; }

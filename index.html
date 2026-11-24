@@ -81,10 +81,12 @@
     <script defer src="https://api.lithobox.app/lb.js" data-website-id="5b6ba8ba-2400-4ce2-933d-cbf4b38eb0ec" data-domains="lithobox.app" data-exclude-hash="true"></script>
   </head>
   <body>
+    <a class="skip-link" href="#learn" data-i18n="content.skip">Skip to content</a>
     <noscript>
       <p data-seo="seo.noscript">Lithobox Creator is a free browser tool that turns photos into 3D printable lithophanes: light boxes, lamps, ball lamps, lampshades and ornaments, exported as STL or 3MF. It needs JavaScript and WebGL.</p>
       <p><span data-seo="seo.noscript.links">Start with:</span> <a href="https://lithobox.app/lithophane-box/" data-seo="seo.nav.box">Light box</a> <a href="https://lithobox.app/lithophane-frame/" data-seo="seo.nav.frame">Frame</a> <a href="https://lithobox.app/lithophane-lamp/" data-seo="seo.nav.cylinder">Cylinder lamp</a> <a href="https://lithobox.app/lithophane-arc/" data-seo="seo.nav.arc">Arc</a> <a href="https://lithobox.app/lithophane-polygon-lamp/" data-seo="seo.nav.polygon">Polygon lamp</a> <a href="https://lithobox.app/lithophane-ball-lamp/" data-seo="seo.nav.ball">Ball lamp</a> <a href="https://lithobox.app/lithophane-lampshade/" data-seo="seo.nav.shade">Lampshade</a> <a href="https://lithobox.app/lithophane-ornament/" data-seo="seo.nav.ornament">Ornament</a> <a href="https://lithobox.app/lithophane-heart/" data-seo="seo.nav.heart">Heart</a></p>
     </noscript>
+    <div id="app" class="app-shell">
     <header class="top">
       <div class="brand"><span class="logo"></span><span data-i18n="app.title"></span><button type="button" id="version" class="version"></button></div>
       <div class="top-actions">
@@ -275,6 +277,7 @@
         </div>
       </div>
     </main>
+    <footer class="app-footer"><a class="app-learn" href="#learn" data-i18n="content.how">How it works</a></footer>
     <!-- after a download: the file name and what to do next -->
     <div id="downloadToast" class="toast" hidden>
       <p id="toastText"></p>
@@ -282,6 +285,10 @@
     </div>
     <!-- always in the page, so screen readers announce the download once its text is set -->
     <p id="downloadStatus" class="visually-hidden" role="status" aria-live="polite"></p>
+    </div>
+    <section id="learn" class="learn" tabindex="-1" aria-labelledby="learnTitle">
+      <h2 id="learnTitle" data-i18n="content.how">How it works</h2>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
