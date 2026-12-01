@@ -903,22 +903,47 @@ splitter.addEventListener('keydown', (e) => {
   settle(h + (e.key === 'ArrowDown' ? 1 : -1) * room() * 0.1);
 });
 
-// The app shell uses svh, so toolbar-only window resizes leave its height unchanged.
-// Do not recompute the preview from a hidden app, or from a resize that cannot affect it.
+// Keep the crawlable links, but do not replace the design stored in the share hash.
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#learn"]'))
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    $('learn').scrollIntoView();
+    $('learn').focus({ preventScroll: true });
+  });
+
+// The app shell uses svh, so toolbar-only window resizes should leave its height unchanged.
+// Some mobile browsers still change that measured height during a scroll. Keep a pixel snapshot
+// for those height-only changes, and catch up real off-screen resizes when the app returns.
+const app = $('app');
+const learn = $('learn');
+const heightProbe = document.createElement('div');
+heightProbe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;height:100svh';
+heightProbe.setAttribute('aria-hidden', 'true');
+document.body.append(heightProbe);
 let lastResizeWidth = window.innerWidth;
-let lastResizeHeight = $('app').clientHeight;
+let lastResizeHeight = heightProbe.clientHeight;
+function setStableHeight(height: number): void {
+  app.style.height = `${height}px`;
+  learn.style.minHeight = `${height}px`;
+}
+setStableHeight(lastResizeHeight);
 function resizePreview(): void {
-  const app = $('app');
   const bounds = app.getBoundingClientRect();
   if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) return;
-  const height = app.clientHeight;
+  const height = heightProbe.clientHeight;
   if (window.innerWidth === lastResizeWidth && height === lastResizeHeight) return;
+  if (window.innerWidth === lastResizeWidth && window.scrollY > 0) {
+    lastResizeHeight = height;
+    return;
+  }
   lastResizeWidth = window.innerWidth;
   lastResizeHeight = height;
+  setStableHeight(height);
   applyShare();
 }
 
 addEventListener('resize', resizePreview);
+addEventListener('scroll', resizePreview, { passive: true });
 compact.addEventListener('change', applyShare);
 tablet.addEventListener('change', applyShare);
 try {

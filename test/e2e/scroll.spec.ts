@@ -9,6 +9,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function openSplitPreview(page: Page): Promise<void> {
+  // Also pin the phone size when this suite drives an external Chrome over CDP.
+  await page.setViewportSize({ width: 443, height: 900 });
   await open(page, '/');
   await built(page);
   await loadSamples(page);
@@ -29,23 +31,91 @@ test('scrolling to the content and back leaves the split phone preview height un
   await expect.poll(() => previewHeight(page)).toBeGreaterThan(before);
   const splitHeight = await previewHeight(page);
 
-  // A browser-chrome resize at the top must not rewrite the split either.
-  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
-  expect(await previewHeight(page)).toBe(splitHeight);
-
   for (let pass = 0; pass < 3; pass++) {
+    const hash = await page.evaluate(() => location.hash);
+    expect(hash).toMatch(/^#s=/);
     await page.locator('.app-learn').click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await expect(page.locator('#learn')).toBeInViewport();
-
-    // A browser resize while the app is off-screen must not rewrite the split.
-    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await expect(page.locator('#learn')).toBeFocused();
+    expect(await page.evaluate(() => location.hash)).toBe(hash);
     expect(await previewHeight(page)).toBe(splitHeight);
 
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     expect(await previewHeight(page)).toBe(splitHeight);
   }
+});
+
+test('browser-height changes during a scroll leave the split phone preview unchanged', async ({ page }) => {
+  await openSplitPreview(page);
+  // Do not let the scheduled finer sample build conceal a resize by calling applyShare.
+  await page.waitForTimeout(600);
+  await expect(page.locator('body')).not.toHaveClass(/busy/);
+  await page.locator('#splitter').focus();
+  await page.locator('#splitter').press('ArrowDown');
+  const splitHeight = await previewHeight(page);
+  const stableAppHeight = await page.locator('#app').evaluate((el) => el.clientHeight);
+
+  // Chrome Android can change the measured svh height while its toolbar hides or shows.
+  // Exercise both directions with the app only partly visible, as during a touch scroll.
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(100);
+  await page.evaluate(() => {
+    const w = window as unknown as { toolbarResize: Promise<void> };
+    w.toolbarResize = new Promise((resolve) => addEventListener('resize', () => resolve(), { once: true }));
+  });
+  await page.setViewportSize({ width: 443, height: 850 });
+  await page.evaluate(() => (window as unknown as { toolbarResize: Promise<void> }).toolbarResize);
+  await expect.poll(() => page.evaluate(() => innerHeight)).toBe(850);
+  expect(await page.locator('#app').evaluate((el) => el.clientHeight)).toBe(stableAppHeight);
+  expect(await previewHeight(page)).toBe(splitHeight);
+  expect(await page.evaluate(() => window.scrollY)).toBe(100);
+  await page.evaluate(() => {
+    const w = window as unknown as { toolbarResize: Promise<void> };
+    w.toolbarResize = new Promise((resolve) => addEventListener('resize', () => resolve(), { once: true }));
+  });
+  await page.setViewportSize({ width: 443, height: 900 });
+  await page.evaluate(() => (window as unknown as { toolbarResize: Promise<void> }).toolbarResize);
+  await expect.poll(() => page.evaluate(() => innerHeight)).toBe(900);
+  expect(await page.locator('#app').evaluate((el) => el.clientHeight)).toBe(stableAppHeight);
+  expect(await previewHeight(page)).toBe(splitHeight);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await previewHeight(page)).toBe(splitHeight);
+});
+
+test('an off-screen viewport resize is caught up when the app becomes visible', async ({ page }) => {
+  await openSplitPreview(page);
+  // The sample build schedules a finer build. Let it start, then finish, so its completion
+  // cannot call applyShare and conceal a missed viewport resize.
+  await page.waitForTimeout(600);
+  await expect(page.locator('body')).not.toHaveClass(/busy/);
+  await page.locator('#splitter').focus();
+  for (let step = 0; step < 3; step++) await page.locator('#splitter').press('ArrowDown');
+  const splitHeight = await previewHeight(page);
+
+  await page.locator('.app-learn').click();
+  await expect(page.locator('#learn')).toBeInViewport();
+  await expect.poll(() => page.locator('#app').evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  await expect(page.locator('body')).not.toHaveClass(/busy/);
+
+  // Really resize the viewport while the app is hidden. The split must catch up on return,
+  // before any rebuild can hide the missing resize by calling applyShare itself.
+  await page.evaluate(() => {
+    const w = window as unknown as { offscreenResize: Promise<void> };
+    w.offscreenResize = new Promise((resolve) => addEventListener('resize', () => resolve(), { once: true }));
+  });
+  await page.setViewportSize({ width: 443, height: 700 });
+  await page.evaluate(() => (window as unknown as { offscreenResize: Promise<void> }).offscreenResize);
+  await expect.poll(() => page.evaluate(() => innerHeight)).toBe(700);
+  expect(await previewHeight(page)).toBe(splitHeight);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect.poll(() => previewHeight(page)).toBeLessThan(splitHeight);
+  await expect.poll(() => page.locator('.side').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(60);
 });
 
 test('the phone splitter still resizes the preview in the scrolling page', async ({ page }) => {
