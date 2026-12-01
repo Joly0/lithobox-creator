@@ -21,6 +21,7 @@
   "seo.image.alt": "Eine 3D-gedruckte Lithophan-Leuchtbox, auf deren Seiten ein Foto von einer Sonne über Hügeln vom Licht im Inneren leuchtet",
   "seo.noscript": "Lithobox Creator ist ein kostenloses Browser-Werkzeug, das Fotos in 3D-druckbare Lithophanien verwandelt: Leuchtboxen, Lampen, Kugellampen, Lampenschirme und Anhänger, exportiert als STL oder 3MF. Es braucht JavaScript und WebGL.",
   "seo.noscript.links": "Direkt starten:",
+  "seo.breadcrumb.home": "Startseite",
   "content.skip": "Zum Inhalt springen",
   "content.how": "So funktioniert es",
   "content.step1.title": "Form und Größe wählen",

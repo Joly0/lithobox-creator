@@ -7,7 +7,7 @@ import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from '.
 import { PROJECT_EXT, ProjectError, readProject, writeProject } from './export/project';
 import { GeometryClient } from './geometry/client';
 import { detectLanguage, languageFromPath, languages, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
-import { shapeFromPath } from './i18n/pages';
+import { shapeFromPath, shapePagePath } from './i18n/pages';
 import { getShape, shapes } from './shapes';
 import { ParamPanel } from './ui/panel';
 import { PicturesPanel } from './ui/pictures';
@@ -1010,9 +1010,21 @@ function chooseLanguage(l: string): void {
   } catch {
     /* private mode */
   }
-  // move to that language's page (/de/, or the main page for English), so a reload or a link keeps it
+  // move to that language's page, so a reload or a link keeps it
   const path = location.pathname;
-  if (path.endsWith('/') && !shapeFromPath(path)) {
+  const shape = shapeFromPath(path);
+  if (shape) {
+    // a shape page has its own address per language: keep the shape, go to its page there
+    const target = shapePagePath(shape, l);
+    if (!target) return;
+    const withoutSlug = path.replace(/[^/]+\/$/, '');
+    const langFolder = languageFromPath(withoutSlug);
+    const root = langFolder ? withoutSlug.slice(0, -langFolder.length - 1) : withoutSlug;
+    const next = root + target.slice(1) + location.hash;
+    if (next !== path + location.hash) location.assign(next);
+    return;
+  }
+  if (path.endsWith('/')) {
     const root = languageFromPath(path) ? path.slice(0, -3) : path;
     history.replaceState(null, '', root + (l === 'en' ? '' : `${l}/`) + location.hash);
   }

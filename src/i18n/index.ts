@@ -59,10 +59,12 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   });
 }
 
-/** The language a page address like /de/ stands for; null for the main page, which stays English. */
+/** The language a page address stands for, /de/ or /de/lithophanie-box/: the first language folder; null when there is none. */
 export function languageFromPath(path: string): string | null {
-  const m = /\/([a-z]{2})\/$/.exec(path);
-  return m && m[1] !== 'en' && dictionaries[m[1]] ? m[1] : null;
+  for (const folder of path.matchAll(/\/([a-z]{2})\//g)) {
+    if (folder[1] !== 'en' && dictionaries[folder[1]]) return folder[1];
+  }
+  return null;
 }
 
 export function detectLanguage(): string {

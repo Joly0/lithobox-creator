@@ -1,219 +1,136 @@
-// The build writes copies of index.html for search: one per language (/de/, /fr/, ...) and one per shape
-// page (/lithophane-lamp/, ...), each with its own title, description and intro.
+// The build writes copies of index.html for search: one per language (/de/, /fr/, ...) and one per
+// shape page in every language (/lithophane-lamp/, /de/lithophanie-zylinderlampe/, ...), each with
+// its own title, description and intro. The seven live English shape pages keep their addresses.
 export const SITE = 'https://lithobox.app/';
 
 // The public/img/ base name of the home pages' share image (the light box brand image):
 // the build swaps it for the shape's own share and gallery image on each shape page.
 export const HOME_IMAGE = 'lithophane-box';
 
+/** The texts a shape page swaps in for the main page's, in one language, keyed as the page uses them. */
+export type ShapeTexts = Record<
+  'app.pageTitle' | 'seo.heading' | 'seo.description' | 'seo.intro' | 'seo.image.alt' | 'seo.shapes' | 'seo.features',
+  string
+>;
+
 /** A page about one shape: it opens the app with that shape, and its texts replace the main page's. */
 export interface ShapePage {
+  /** The English slug, the live address of the English page: never change it. */
   slug: string;
+  /** The localized ASCII slugs, one per language (en is `slug` and not repeated here). */
+  slugs: Record<string, string>;
   shape: string;
   /** The public/img/ base name of this shape's share and gallery images, e.g. "lithophane-cylinder-lamp". */
   image: string;
-  texts: Record<'app.pageTitle' | 'seo.heading' | 'seo.description' | 'seo.intro' | 'seo.image.alt' | 'seo.shapes' | 'seo.features', string>;
 }
 
 export const SHAPE_PAGES: ShapePage[] = [
   {
     slug: 'lithophane-box',
+    slugs: { de: 'lithophanie-box', fr: 'lithophanie-boite', es: 'litofania-caja', it: 'litofania-scatola' },
     shape: 'box',
     image: 'lithophane-box',
-    texts: {
-      'app.pageTitle': 'Lithophane light box generator (STL/3MF) | Lithobox Creator',
-      'seo.heading': 'Lithophane light box generator',
-      'seo.description':
-        'Free lithophane box maker in the browser: put up to five photos on a 3D printable light box with a lid, lamp seat and cable exit, from a 7 cm mini box to a 21 cm XL box. Download STL or 3MF, nothing is uploaded.',
-      'seo.intro':
-        'Turn your photos into a lithophane light box you can 3D print. Four pictures go on the sides and an optional fifth one in the lid, and a puck light or tea light in the base makes them glow. Pick a size from a 7 cm mini box to a 21 cm box that fits a 256 mm print bed, or set your own, then choose one of five lid closures, a cable exit, a battery tray and text on the base. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.',
-      'seo.image.alt':
-        'A 3D printed lithophane light box with a sun and hills photo glowing on its sides from the light inside',
-      'seo.shapes':
-        'Box shapes: a four sided light box with an optional fifth picture in the lid, from a 7 cm mini box to a 21 cm XL box.',
-      'seo.features':
-        'Features: up to five photos, five lid closures, a cable exit, a battery tray and text on the base, with a live lamp preview before you export.',
-    },
   },
   {
     slug: 'lithophane-frame',
+    slugs: { de: 'lithophanie-bild', fr: 'lithophanie-image-plate', es: 'litofania-imagen-plana', it: 'litofania-immagine-piatta' },
     shape: 'panel',
     image: 'lithophane-frame',
-    texts: {
-      'app.pageTitle': 'Lithophane frame and light box generator (STL/3MF) | Lithobox Creator',
-      'seo.heading': 'Flat lithophane, frame and light box generator',
-      'seo.description':
-        'Free flat lithophane maker in the browser: turn a photo into a 3D printable lithophane on its own, in a light box, on a lamp stand or in a slim LED strip frame. Download STL or 3MF, nothing is uploaded.',
-      'seo.intro':
-        'Turn a photo into a flat lithophane you can 3D print, and choose how it lights up: a light box behind the picture, an open stand with a holder for a puck light, a slim frame with a groove for an LED strip, or just the lithophane on its own. Square, landscape and portrait sizes are ready to go, or set your own. Flat pictures can also be made as colour lithophanes with cyan, magenta and yellow layers on printers with four filaments. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.',
-      'seo.image.alt':
-        'A framed flat lithophane glowing with a sun and hills photo, lit from behind',
-      'seo.shapes':
-        'Frame shapes: a flat lithophane on its own, in a light box, on an open stand or in a slim LED strip frame, in square, landscape and portrait.',
-      'seo.features':
-        'Features: square, landscape and portrait sizes, a groove for an LED strip, a puck light holder and colour lithophanes in cyan, magenta and yellow.',
-    },
   },
   {
     slug: 'lithophane-ball-lamp',
+    slugs: { de: 'lithophanie-kugellampe', fr: 'lithophanie-lampe-boule', es: 'litofania-lampara-de-bola', it: 'litofania-lampada-a-sfera' },
     shape: 'sphere',
     image: 'lithophane-ball-lamp',
-    texts: {
-      'app.pageTitle': 'Lithophane ball lamp generator (STL/3MF) | Lithobox Creator',
-      'seo.heading': 'Lithophane ball lamp generator',
-      'seo.description':
-        'Free lithophane ball lamp maker in the browser: wrap a photo around a 3D printable globe that replaces a glass lamp ball or stands on a base with an E27 socket or puck light. Download STL or 3MF, nothing is uploaded.',
-      'seo.intro':
-        'Turn your photos into a lithophane ball lamp you can 3D print. A band of photo runs around the ball, with an optional second photo on the back. Use it to replace the glass ball of an existing lamp, or stand it on a printed base with an E27 socket or a puck light, from 16 to 25 cm across. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.',
-      'seo.image.alt':
-        'A 3D printed lithophane ball lamp glowing with a sun and hills photo wrapped around it, lit from inside',
-      'seo.shapes':
-        'Ball lamp shapes: a photo band around a globe that replaces a glass lamp ball, or stands on a base with an E27 socket or a puck light.',
-      'seo.features':
-        'Features: a second photo on the back, an E27 socket base or a puck light base, a choice of diameters and a lamp preview that shows the glow.',
-    },
   },
   {
     slug: 'lithophane-lampshade',
+    slugs: { de: 'lithophanie-lampenschirm', fr: 'lithophanie-abat-jour', es: 'litofania-pantalla-de-lampara', it: 'litofania-paralume' },
     shape: 'shade',
     image: 'lithophane-lampshade',
-    texts: {
-      'app.pageTitle': 'Lithophane lampshade generator (STL/3MF) | Lithobox Creator',
-      'seo.heading': 'Lithophane lampshade generator',
-      'seo.description':
-        'Free lithophane lampshade maker in the browser: put up to four photos on a 3D printable cone or cylinder shade for an E14 or E27 socket, hanging from the ceiling or as a table lamp. Download STL or 3MF, nothing is uploaded.',
-      'seo.intro':
-        'Turn your photos into a lithophane lampshade you can 3D print. One to four pictures go around a cone or cylinder shade that fits an E14 or E27 lamp socket. Hang it from a ceiling socket, stand it on a printed base as a table lamp, or put it on a lamp foot. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.',
-      'seo.image.alt':
-        'A 3D printed lithophane lampshade glowing with a sun and hills photo, lit by the lamp inside',
-      'seo.shapes':
-        'Lampshade shapes: a cone or cylinder shade with one to four pictures, for an E14 or E27 socket, hanging or on a base.',
-      'seo.features':
-        'Features: one to four photos around the shade, cone and cylinder profiles, E14 and E27 sockets, and a ceiling, table lamp or lamp foot mount.',
-    },
   },
   {
     slug: 'lithophane-ornament',
+    slugs: { de: 'lithophanie-anhaenger', fr: 'lithophanie-pendentif', es: 'litofania-colgante', it: 'litofania-pendente' },
     shape: 'ornament',
     image: 'lithophane-ornament',
-    texts: {
-      'app.pageTitle': 'Lithophane ornament generator (STL/3MF) | Lithobox Creator',
-      'seo.heading': 'Lithophane ornament generator',
-      'seo.description':
-        'Free lithophane ornament maker in the browser: turn a photo into a small 3D printable ornament shaped as a circle, star, hexagon or heart, with a loop for hanging. Download STL or 3MF, nothing is uploaded.',
-      'seo.intro':
-        'Turn a photo into a small lithophane ornament you can 3D print, for the Christmas tree, a window or as a gift. Pick a circle, star, hexagon or heart outline, from a 6 cm bauble to an 8 cm star, add a loop for hanging, and print it lying flat. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.',
-      'seo.image.alt':
-        'A 3D printed round lithophane ornament with a hanging loop, glowing with a sun and hills photo',
-      'seo.shapes':
-        'Ornament shapes: a circle, star, hexagon or heart outline with a loop for hanging, from a 6 cm bauble to an 8 cm star.',
-      'seo.features':
-        'Features: four outlines, a hanging loop, sizes from 6 to 8 cm, a flat print orientation and a lamp preview of the glow.',
-    },
   },
   {
     slug: 'lithophane-heart',
+    slugs: { de: 'lithophanie-herz', fr: 'lithophanie-coeur', es: 'litofania-corazon', it: 'litofania-cuore' },
     shape: 'heart',
     image: 'lithophane-heart',
-    texts: {
-      'app.pageTitle': 'Heart lithophane generator (STL/3MF) | Lithobox Creator',
-      'seo.heading': 'Heart lithophane generator',
-      'seo.description':
-        'Free heart lithophane maker in the browser: turn a photo into a 3D printable heart lithophane to hang, or light it with a light box, stand or base. Download STL or 3MF, nothing is uploaded.',
-      'seo.intro':
-        'Turn a photo into a heart shaped lithophane you can 3D print, a personal gift for Valentine\'s Day, a wedding or an anniversary. Hang the heart on its own, or light it from behind with a light box, an open stand with a puck light holder, or a base with the light lying behind it. Sizes from 9 to 16 cm, or set your own. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.',
-      'seo.image.alt':
-        'A 3D printed heart lithophane standing on its base, glowing with a sun and hills photo lit from behind',
-      'seo.shapes':
-        'Heart shapes: a heart lithophane to hang on its own, or lit from behind by a light box, an open stand or a base.',
-      'seo.features':
-        'Features: a hanging hole, light box, stand and base options, sizes from 9 to 16 cm, and a lamp preview that shows the glow.',
-    },
   },
   {
     slug: 'lithophane-lamp',
+    slugs: { de: 'lithophanie-zylinderlampe', fr: 'lithophanie-lampe-cylindrique', es: 'litofania-lampara-cilindrica', it: 'litofania-lampada-cilindrica' },
     shape: 'cylinder',
     image: 'lithophane-cylinder-lamp',
-    texts: {
-      'app.pageTitle': 'Cylinder lithophane lamp generator (STL/3MF) | Lithobox Creator',
-      'seo.heading': 'Cylinder lithophane lamp generator',
-      'seo.description':
-        'Free lithophane lamp maker in the browser: wrap a photo around a cylinder lamp with a base for a USB puck light, optionally with a second picture in the top. Download STL or 3MF, nothing is uploaded.',
-      'seo.intro':
-        'Turn your photos into a cylinder lithophane lamp you can 3D print. One picture wraps all the way around the cylinder, or several sit side by side, and they glow when the puck light in the base shines through. Pick a size (8 cm or 10 cm across, or 18 cm tall) or set your own, add a second lithophane in the top, and download the lamp as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.',
-      'seo.image.alt':
-        'A 3D printed cylinder lithophane lamp glowing with a sun and hills photo wrapped around it, lit by the light in its base',
-      'seo.shapes':
-        'Cylinder shapes: a lamp with one picture wrapped all the way round or several side by side, with an optional second lithophane in the top.',
-      'seo.features':
-        'Features: one wrapped photo or several side by side, an optional top lithophane, a puck light base, custom sizes and a live lamp preview.',
-    },
   },
   {
     slug: 'lithophane-arc',
+    slugs: { de: 'lithophanie-bogen', fr: 'lithophanie-arc', es: 'litofania-arco', it: 'litofania-arco' },
     shape: 'arc',
     image: 'lithophane-arc',
-    texts: {
-      'app.pageTitle': 'Lithophane arc generator (STL/3MF) | Lithobox Creator',
-      'seo.heading': 'Lithophane arc generator',
-      'seo.description':
-        'Free lithophane arc maker in the browser: bend one photo into a curved lithophane on a base with a lamp seat, an open stand with a puck light, or two feet. Download STL or 3MF, nothing is uploaded.',
-      'seo.intro':
-        'Turn a photo into a curved lithophane you can 3D print. One picture bends around a shallow arc, and the bend radius controls how much it curves and how firmly it stands. Put it in a base with a lamp seat behind the picture, on an open stand with a holder for a puck light, or on two small feet if you light it another way. Presets are 10, 15 and 20 cm wide, or set your own. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.',
-      'seo.image.alt':
-        'A curved lithophane standing on its base, glowing with a sun and hills photo',
-      'seo.shapes':
-        'Arc shapes: one picture bent in a shallow curve, on a base with a lamp seat, on an open stand with a puck light holder, or on two plain feet.',
-      'seo.features':
-        'Features: a bend radius you can set, three lighting options, rim and wall thickness controls, preset widths from 10 to 20 cm and a live lamp preview.',
-    },
   },
   {
     slug: 'lithophane-polygon-lamp',
+    slugs: { de: 'lithophanie-vielecklampe', fr: 'lithophanie-lampe-polygonale', es: 'litofania-lampara-poligonal', it: 'litofania-lampada-poligonale' },
     shape: 'polygon',
     image: 'lithophane-polygon-lamp',
-    texts: {
-      'app.pageTitle': 'Polygon lithophane lamp generator (STL/3MF) | Lithobox Creator',
-      'seo.heading': 'Polygon lithophane lamp generator',
-      'seo.description':
-        'Free polygon lithophane lamp maker in the browser: build a 3, 5, 6 or 8 sided lamp with one photo per side, a lid and a lamp inside. Download STL or 3MF, nothing is uploaded.',
-      'seo.intro':
-        'Turn your photos into a polygon lithophane lamp you can 3D print. Choose 3, 5, 6 or 8 flat sides and one picture goes in each side, with a polygon lid on top that holds their top edges and can close with magnets. A puck light or lamp inside makes the pictures glow. The presets build a small or medium hexagon, or an 8 sided lantern, and you can set the side width, height and lid yourself. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.',
-      'seo.image.alt':
-        'A 3D printed hexagon lithophane lamp glowing with a sun and hills photo on its sides, lit from inside',
-      'seo.shapes':
-        'Polygon shapes: a lamp with 3, 5, 6 or 8 flat sides, one lithophane per side, a polygon lid and a lantern preset for the 8 sided version.',
-      'seo.features':
-        'Features: 3, 5, 6 or 8 sides, a lithophane per side, a lid with optional magnets, a lantern preset and a live lamp preview before export.',
-    },
   },
 ];
 
-/** The shape a shape page's address stands for, if it is one. */
+/** A shape page's slug in a language: its own localized one, or the English slug under that language's prefix. */
+export function pageSlug(page: ShapePage, lang: string): string {
+  return page.slugs[lang] ?? page.slug;
+}
+
+/** The absolute address of a shape's page in a language: /<slug>/ in English, /<lang>/<slug>/ otherwise. */
+export function shapePageUrl(page: ShapePage, lang: string): string {
+  return `${SITE}${lang === 'en' ? '' : `${lang}/`}${pageSlug(page, lang)}/`;
+}
+
+/** The address of a shape's page in a language relative to the site root, or null for no such shape. */
+export function shapePagePath(shape: string, lang: string): string | null {
+  const page = SHAPE_PAGES.find((p) => p.shape === shape);
+  return page ? `/${lang === 'en' ? '' : `${lang}/`}${pageSlug(page, lang)}/` : null;
+}
+
+/** The shape a shape page's address stands for, in any language, if it is one. */
 export function shapeFromPath(path: string): string | null {
-  return SHAPE_PAGES.find((p) => path.endsWith(`/${p.slug}/`))?.shape ?? null;
+  for (const page of SHAPE_PAGES)
+    for (const slug of [page.slug, ...Object.values(page.slugs)]) if (path.endsWith(`/${slug}/`)) return page.shape;
+  return null;
 }
 
 /**
- * The sitemap for the built pages: one entry per language home page (each with the hreflang
- * alternates the home pages carry) and one per shape page, all with the last commit date
- * as their lastmod, plus the page's share and gallery images as image entries for Google
- * Images. The language list is the same one that builds the pages, so the two cannot drift.
+ * The sitemap for the built pages: one entry per language home page and one per shape page in every
+ * language, each with the last commit date as its lastmod, the full hreflang set the page's HTML
+ * carries and the page's share and gallery images as image entries for Google Images. The language
+ * list is the same one that builds the pages, so the two cannot drift.
  */
 export function sitemapXml(lastmod: string, languages: string[]): string {
   const homeUrl = (lang: string) => `${SITE}${lang === 'en' ? '' : `${lang}/`}`;
-  const alternates = languages.map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${homeUrl(lang)}"/>`)
+  const homeAlternates = languages
+    .map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${homeUrl(lang)}"/>`)
     .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}"/>`)
     .join('');
+  const shapeAlternates = (page: ShapePage) =>
+    languages
+      .map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${shapePageUrl(page, lang)}"/>`)
+      .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${page.slug}/"/>`)
+      .join('');
   // only image:loc: image:caption, image:title, image:license and image:geo_location are deprecated
   const images = (name: string) => `<image:image><image:loc>${SITE}img/${name}-share.jpg</image:loc></image:image><image:image><image:loc>${SITE}img/${name}-gallery.jpg</image:loc></image:image>`;
-  const home = (lang: string) => `  <url><loc>${homeUrl(lang)}</loc><lastmod>${lastmod}</lastmod>${alternates}${images(HOME_IMAGE)}</url>`;
-  const shape = (page: ShapePage) => `  <url><loc>${SITE}${page.slug}/</loc><lastmod>${lastmod}</lastmod>${images(page.image)}</url>`;
+  const home = (lang: string) => `  <url><loc>${homeUrl(lang)}</loc><lastmod>${lastmod}</lastmod>${homeAlternates}${images(HOME_IMAGE)}</url>`;
+  const shape = (page: ShapePage, lang: string) =>
+    `  <url><loc>${shapePageUrl(page, lang)}</loc><lastmod>${lastmod}</lastmod>${shapeAlternates(page)}${images(page.image)}</url>`;
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
     ...languages.map(home),
-    ...SHAPE_PAGES.map(shape),
+    ...languages.flatMap((lang) => SHAPE_PAGES.map((page) => shape(page, lang))),
     '</urlset>',
     '',
   ].join('\n');
@@ -221,12 +138,12 @@ export function sitemapXml(lastmod: string, languages: string[]): string {
 
 /**
  * The GitHub Pages 404 page: the site's own styles, one sentence and links to the home page
- * and every shape page, so a visitor never dead-ends. Asset addresses are absolute because
+ * and every English shape page, so a visitor never dead-ends. Asset addresses are absolute because
  * GitHub Pages shows this page at whatever address was requested, where relative ones would
  * resolve against a folder that does not exist. It stays English and unindexed.
  */
-export function notFoundPage(stylesheet: string): string {
-  const links = SHAPE_PAGES.map((page) => `      <a href="${SITE}${page.slug}/">${page.texts['seo.heading']}</a>`).join('\n');
+export function notFoundPage(stylesheet: string, links: { slug: string; heading: string }[]): string {
+  const anchors = links.map((link) => `      <a href="${SITE}${link.slug}/">${escape(link.heading)}</a>`).join('\n');
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -251,7 +168,7 @@ export function notFoundPage(stylesheet: string): string {
       <h1>Page not found</h1>
       <p>That address does not exist: Lithobox Creator lives at <a href="${SITE}">lithobox.app</a>, and every shape has its own page.</p>
       <nav aria-label="Lithophane makers">
-${links}
+${anchors}
       </nav>
     </main>
   </body>
@@ -261,7 +178,20 @@ ${links}
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** The built index.html as the page at `url`, one folder down: data-seo texts from `dict`, assets one folder up. */
+/**
+ * A localized page's shape links point at each shape's page in the same language, so a German
+ * visitor never lands on an English shape page from the gallery, the footer or the noscript list.
+ * It runs before a shape page's alternates are rewritten, whose x-default keeps the English URL.
+ */
+function localizeShapeLinks(html: string, lang: string): string {
+  if (lang === 'en') return html;
+  return SHAPE_PAGES.reduce((acc, page) => acc.replaceAll(`${SITE}${page.slug}/`, shapePageUrl(page, lang)), html);
+}
+
+/**
+ * The built index.html as the page at `url`: data-seo texts from `dict`, assets as many folders
+ * up as the page sits below the site root (one for /de/, two for /de/lithophanie-box/).
+ */
 function pageAt(
   html: string,
   url: string,
@@ -322,6 +252,7 @@ function pageAt(
   // JSON with the < characters escaped as \u003c: JSON parses them back as <, but the
   // HTML parser can no longer find a </script> inside a string value and close the tag early
   swap(jsonLd[0], `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>`);
+  const up = '../'.repeat(url.startsWith(SITE) ? url.slice(SITE.length).split('/').filter(Boolean).length : 1);
   return (
     html
       // tags marked data-seo="key": a meta tag's content, or an element's text
@@ -334,13 +265,13 @@ function pageAt(
         const alt = ` alt="${text(key)}"`;
         return / alt="[^"]*"/.test(tag) ? tag.replace(/ alt="[^"]*"/, alt) : tag.replace(/>$/, `${alt} />`);
       })
-      .replace(/(src|href)="\.\//g, '$1="../')
+      .replace(/(src|href)="\.\//g, `$1="${up}`)
   );
 }
 
 /** The page at /<lang>/: the main page in that language. */
 export function localizePage(html: string, lang: string, dict: Record<string, string>): string {
-  return pageAt(html, `${SITE}${lang}/`, lang, dict);
+  return pageAt(localizeShapeLinks(html, lang), `${SITE}${lang}/`, lang, dict);
 }
 
 /** Move this shape's gallery card to the front, so a shape page does not repeat the home gallery order. */
@@ -358,24 +289,53 @@ function shapeCardFirst(html: string, slug: string): string {
 }
 
 /** The visible breadcrumb on a shape page: Home, then the shape's own heading. */
-function breadcrumbHtml(name: string): string {
-  return `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${SITE}">Home</a><span aria-hidden="true">/</span><span>${escape(name)}</span></nav>\n    `;
+function breadcrumbHtml(home: string, name: string): string {
+  return `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${SITE}">${escape(home)}</a><span aria-hidden="true">/</span><span>${escape(name)}</span></nav>\n    `;
 }
 
-/** The page at /<slug>/, in English. It has no translations, so it drops the language alternates. */
-export function shapePage(html: string, page: ShapePage, en: Record<string, string>): string {
-  const url = `${SITE}${page.slug}/`;
-  const name = page.texts['seo.heading'];
-  const withGallery = shapeCardFirst(html, page.slug);
-  const withBreadcrumb = withGallery.replace('<!-- shape breadcrumb -->', breadcrumbHtml(name));
+/**
+ * The page at a shape's address in one language: /<slug>/ in English, /<lang>/<localized slug>/
+ * otherwise. Unlike the home pages it carries its own hreflang set, one alternate per language,
+ * with x-default on the English shape page, and its own texts from `texts` over `dict`.
+ */
+export function shapePage(
+  html: string,
+  page: ShapePage,
+  lang: string,
+  dict: Record<string, string>,
+  texts: ShapeTexts,
+  languages: string[],
+): string {
+  const url = shapePageUrl(page, lang);
+  const name = texts['seo.heading'];
+  const home = dict['seo.breadcrumb.home'];
+  if (!home) throw new Error(`${lang} has no seo.breadcrumb.home`);
+  // the shape links follow the language first; only then do this page's own alternates land,
+  // so their x-default (the English shape page) is not rewritten to this language's URL
+  let out = localizeShapeLinks(html, lang);
+  out = shapeCardFirst(out, page.slug);
+  out = out.replace('<!-- shape breadcrumb -->', breadcrumbHtml(home, name));
+  // the home cluster's alternates become this shape's cluster: every language's own page,
+  // and x-default on the English shape page, which is what a visitor without a language gets
+  const swap = (from: string, to: string) => {
+    if (!out.includes(from)) throw new Error(`${url}: ${from} not found`);
+    out = out.replace(from, to);
+  };
+  for (const l of languages) {
+    swap(
+      `<link rel="alternate" hreflang="${l}" href="${SITE}${l === 'en' ? '' : `${l}/`}" />`,
+      `<link rel="alternate" hreflang="${l}" href="${shapePageUrl(page, l)}" />`,
+    );
+  }
+  swap(`<link rel="alternate" hreflang="x-default" href="${SITE}" />`, `<link rel="alternate" hreflang="x-default" href="${SITE}${page.slug}/" />`);
   return pageAt(
-    withBreadcrumb.replace(/ *<link rel="alternate" hreflang="[^"]+" href="[^"]+" \/>\n/g, ''),
+    out,
     url,
-    'en',
-    { ...en, ...page.texts },
+    lang,
+    { ...dict, ...texts },
     page.image,
     [
-      { name: 'Home', item: SITE },
+      { name: home, item: SITE },
       { name, item: url },
     ],
   );

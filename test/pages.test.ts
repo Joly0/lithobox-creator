@@ -3,10 +3,24 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { languageFromPath, languages } from '../src/i18n';
 import { getShape } from '../src/shapes';
-import { HOME_IMAGE, localizePage, notFoundPage, SHAPE_PAGES, shapeFromPath, shapePage, SITE, sitemapXml } from '../src/i18n/pages';
+import { shapeTexts } from '../src/i18n/shapepages';
+import { HOME_IMAGE, localizePage, notFoundPage, pageSlug, SHAPE_PAGES, shapeFromPath, shapePage, shapePagePath, shapePageUrl, SITE, sitemapXml } from '../src/i18n/pages';
 
 const html = readFileSync('index.html', 'utf8');
 const dict = (lang: string) => JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'));
+
+/** Every shape page in every language, built the way the vite plugin builds them. */
+const shapePages = languages.flatMap((lang) =>
+  SHAPE_PAGES.map((page) => ({
+    lang,
+    page,
+    url: shapePageUrl(page, lang),
+    texts: shapeTexts(lang, page.shape),
+    html: shapePage(html, page, lang, dict(lang), shapeTexts(lang, page.shape), languages),
+  })),
+);
+/** Every built page: the language homes, then the shape pages in every language. */
+const builtUrls = [languages.map((lang) => `${SITE}${lang === 'en' ? '' : `${lang}/`}`), shapePages.map((p) => p.url)].flat();
 
 /** The @graph of a page's JSON-LD script. */
 function jsonLd(page: string): Record<string, unknown>[] {
@@ -57,21 +71,27 @@ describe('language pages', () => {
       'seo.nav.heart',
       'seo.noscript',
       'seo.noscript.links',
+      'seo.breadcrumb.home',
     ];
     for (const lang of languages) for (const key of keys) expect(dict(lang)[key], `${lang} ${key}`).toBeTruthy();
   });
 
-  it('builds every language and points built assets one folder up', () => {
+  it('builds every language and points built assets the right number of folders up', () => {
     const built = html.replace('href="/favicon.svg"', 'href="./favicon.svg"');
+    // one folder down: the language homes, two folders down: the localized shape pages
     for (const lang of languages.filter((l) => l !== 'en')) {
       expect(localizePage(built, lang, dict(lang))).toContain('href="../favicon.svg"');
+      const box = shapePage(built, SHAPE_PAGES[0], lang, dict(lang), shapeTexts(lang, SHAPE_PAGES[0].shape), languages);
+      expect(box, `${lang} box`).toContain('href="../../favicon.svg"');
     }
   });
 
-  it('reads the language from a page address', () => {
+  it('reads the language from a page address, home or shape page', () => {
     expect(languageFromPath('/de/')).toBe('de');
     expect(languageFromPath('/repo/fr/')).toBe('fr');
+    expect(languageFromPath('/de/lithophanie-zylinderlampe/')).toBe('de');
     expect(languageFromPath('/')).toBeNull();
+    expect(languageFromPath('/lithophane-lamp/')).toBeNull();
     expect(languageFromPath('/en/')).toBeNull();
     expect(languageFromPath('/xx/')).toBeNull();
   });
@@ -87,62 +107,156 @@ describe('language pages', () => {
     expect(about).not.toContain(dict('en')['seo.intro']);
     expect(about).toContain('href="#learn"');
   });
+});
 
-  it('builds each shape page with its own texts and no language alternates', () => {
-    const en = dict('en');
+describe('localized shape page addresses', () => {
+  it('gives every shape a distinct localized ASCII slug per language', () => {
+    for (const lang of languages.filter((l) => l !== 'en')) {
+      const slugs = SHAPE_PAGES.map((page) => pageSlug(page, lang));
+      // ASCII only, lowercase, hyphen separated: no umlauts, no accents, no percent encoding
+      for (const slug of slugs) expect(slug, `${lang} ${slug}`).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(new Set(slugs).size, lang).toBe(SHAPE_PAGES.length);
+      // every page's own slug is the localized one, and the English slug stays where it is
+      for (const page of SHAPE_PAGES) {
+        expect(pageSlug(page, lang), lang).not.toBe(page.slug);
+        expect(shapePageUrl(page, lang), lang).toBe(`${SITE}${lang}/${page.slugs[lang]}/`);
+      }
+    }
+    for (const page of SHAPE_PAGES) expect(shapePageUrl(page, 'en'), page.slug).toBe(`${SITE}${page.slug}/`);
+  });
+
+  it('resolves a shape from its address in every language, and names the page path', () => {
     for (const page of SHAPE_PAGES) {
       expect(getShape(page.shape).id, page.slug).toBe(page.shape);
-      expect(shapeFromPath(`/${page.slug}/`)).toBe(page.shape);
-      const out = shapePage(html, page, en);
-      expect(out).toContain(`<link rel="canonical" href="https://lithobox.app/${page.slug}/" />`);
-      expect(out).toContain(`>${page.texts['seo.intro']}</p>`);
-      expect(out).toContain(`>${page.texts['seo.shapes']}</p>`);
-      expect(out).toContain(`>${page.texts['seo.features']}</p>`);
-      expect(out).not.toContain(`>${en['seo.features']}</p>`);
-      expect(out).not.toContain('hreflang');
+      for (const lang of languages) {
+        const url = shapePageUrl(page, lang);
+        expect(shapeFromPath(`/${url.slice(SITE.length)}`), url).toBe(page.shape);
+        expect(shapePagePath(page.shape, lang), url).toBe(url.slice(SITE.length - 1));
+      }
     }
     expect(shapeFromPath('/')).toBeNull();
     expect(shapeFromPath('/de/')).toBeNull();
+    expect(shapePagePath('no-such-shape', 'de')).toBeNull();
+  });
+});
+
+describe('shape pages', () => {
+  it('builds every shape page in every language with its own texts and language', () => {
+    expect(shapePages.map((p) => p.url).length).toBe(languages.length * SHAPE_PAGES.length);
+    for (const entry of shapePages) {
+      const { lang, url, texts, html: out } = entry;
+      expect(out, url).toContain(`<html lang="${lang}">`);
+      expect(out, url).toContain(`<link rel="canonical" href="${url}" />`);
+      expect(out, url).toContain(`<title data-seo="app.pageTitle">${texts['app.pageTitle']}</title>`);
+      expect(out, url).toContain(`>${texts['seo.intro']}</p>`);
+      expect(out, url).toContain(`>${texts['seo.shapes']}</p>`);
+      expect(out, url).toContain(`>${texts['seo.features']}</p>`);
+      expect(out, url).toContain(`content="${texts['seo.image.alt']}"`);
+      // not the language's generic home texts: every page carries its shape's own
+      expect(out, url).not.toContain(`>${dict(lang)['seo.intro']}</p>`);
+      expect(out, url).not.toContain(`>${dict(lang)['seo.features']}</p>`);
+    }
   });
 
-  it('gives every shape page its own shapes and features text', () => {
-    const en = dict('en');
-    const shapes = SHAPE_PAGES.map((page) => page.texts['seo.shapes']);
-    const features = SHAPE_PAGES.map((page) => page.texts['seo.features']);
-    expect(new Set(shapes).size).toBe(SHAPE_PAGES.length);
-    expect(new Set(features).size).toBe(SHAPE_PAGES.length);
-    expect(shapes).not.toContain(en['seo.shapes']);
-    expect(features).not.toContain(en['seo.features']);
+  it('carries the full hreflang set on every shape page in every language', () => {
+    for (const entry of shapePages) {
+      const { url, html: out } = entry;
+      const links = [...out.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)" \/>/g)].map((m) => [m[1], m[2]]);
+      expect(links, url).toHaveLength(languages.length + 1);
+      expect(Object.fromEntries(links)['x-default'], url).toBe(`${SITE}${entry.page.slug}/`);
+      for (const lang of languages) {
+        expect(Object.fromEntries(links)[lang], `${url} ${lang}`).toBe(shapePageUrl(entry.page, lang));
+      }
+      // the home cluster's alternates are gone: this page speaks for its own cluster only
+      for (const l of languages) {
+        expect(out, url).not.toContain(`<link rel="alternate" hreflang="${l}" href="${SITE}${l === 'en' ? '' : `${l}/`}" />`);
+      }
+    }
   });
 
-  it('generates a sitemap from the page lists: every page once, a lastmod, alternates only on the home pages', () => {
+  it('points every hreflang alternate at a page the build also writes', () => {
+    for (const entry of shapePages) {
+      const links = [...entry.html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)" \/>/g)].map((m) => m[2]);
+      for (const href of links) expect(builtUrls, `${entry.url} ${href}`).toContain(href);
+    }
+  });
+
+  it('keeps the shape links of a localized page in that language', () => {
+    for (const lang of languages.filter((l) => l !== 'en')) {
+      const home = localizePage(html, lang, dict(lang));
+      // the language home links each shape's localized page, with translated link text
+      for (const page of SHAPE_PAGES) {
+        expect(home, `${lang} home`).toContain(`href="${shapePageUrl(page, lang)}"`);
+        expect(home, `${lang} home`).not.toContain(`href="${SITE}${page.slug}/"`);
+      }
+      const box = shapePages.find((p) => p.lang === lang && p.page.shape === 'box')!;
+      // a localized shape page also points at the other shapes' pages in its language
+      for (const page of SHAPE_PAGES) {
+        expect(box.html, `${lang} box`).toContain(`href="${shapePageUrl(page, lang)}"`);
+      }
+      // the one English shape address left is the x-default alternate, which stays English
+      const english = [...box.html.matchAll(/href="(https:\/\/lithobox\.app\/lithophane[a-z-]*\/)"/g)].map((m) => m[1]);
+      expect(new Set(english), `${lang} box`).toEqual(new Set([`${SITE}${box.page.slug}/`]));
+    }
+  });
+
+  it('gives every shape distinct texts, translated in every language', () => {
+    for (const lang of languages) {
+      const headings = SHAPE_PAGES.map((page) => shapeTexts(lang, page.shape)['seo.heading']);
+      const intros = SHAPE_PAGES.map((page) => shapeTexts(lang, page.shape)['seo.intro']);
+      expect(new Set(headings).size, lang).toBe(SHAPE_PAGES.length);
+      expect(new Set(intros).size, lang).toBe(SHAPE_PAGES.length);
+      // translated, not copies of the English page
+      if (lang === 'en') continue;
+      for (const page of SHAPE_PAGES) {
+        const own = shapeTexts(lang, page.shape);
+        expect(own['seo.heading'], `${lang} ${page.slug}`).not.toBe(shapeTexts('en', page.shape)['seo.heading']);
+        expect(own['seo.intro'], `${lang} ${page.slug}`).not.toBe(shapeTexts('en', page.shape)['seo.intro']);
+        expect(own['seo.description'], `${lang} ${page.slug}`).not.toBe(dict('en')['seo.description']);
+      }
+    }
+  });
+
+  it('generates a sitemap from the same lists: every page once, with its hreflang set and images', () => {
     const sitemap = sitemapXml('2026-11-22', languages);
     expect(sitemap).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">');
-    // one entry per page: one home page per language plus one per shape page, each with the commit date
-    expect(sitemap.match(/<url>/g)!.length).toBe(languages.length + SHAPE_PAGES.length);
-    const slice = (after: string) => sitemap.slice(sitemap.indexOf(after)).slice(0, sitemap.slice(sitemap.indexOf(after)).indexOf('</url>'));
+    // one entry per page: every home page and every shape page in every language, each with the commit date
+    expect(sitemap.match(/<url>/g)!.length).toBe(languages.length * (1 + SHAPE_PAGES.length));
+    const entry = (loc: string) => {
+      const slice = sitemap.slice(sitemap.indexOf(`<loc>${loc}</loc>`));
+      expect(slice, loc).toBeTruthy();
+      return slice.slice(0, slice.indexOf('</url>'));
+    };
     for (const lang of languages) {
-      const loc = lang === 'en' ? '<loc>https://lithobox.app/</loc>' : `<loc>https://lithobox.app/${lang}/</loc>`;
-      const entry = slice(loc);
-      expect(entry, loc).toContain('<lastmod>2026-11-22</lastmod>');
+      const loc = `${SITE}${lang === 'en' ? '' : `${lang}/`}`;
+      const home = entry(loc);
+      expect(home, loc).toContain('<lastmod>2026-11-22</lastmod>');
       // every home page carries the same hreflang alternates the HTML has, x-default included
-      expect(entry, loc).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://lithobox.app/"/>');
-      expect(entry, loc).toContain(`<xhtml:link rel="alternate" hreflang="${lang}" href="https://lithobox.app/${lang === 'en' ? '' : `${lang}/`}"/>`);
-      expect(entry, loc).toContain('<xhtml:link rel="alternate" hreflang="x-default" href="https://lithobox.app/"/>');
+      expect(home, loc).toContain('<xhtml:link rel="alternate" hreflang="en" href="https://lithobox.app/"/>');
+      expect(home, loc).toContain(`<xhtml:link rel="alternate" hreflang="${lang}" href="${loc}"/>`);
+      expect(home, loc).toContain('<xhtml:link rel="alternate" hreflang="x-default" href="https://lithobox.app/"/>');
+      // and no shape page alternates: only the shape page entries carry those
+      expect(home, loc).not.toMatch(/<xhtml:link[^>]+\/lithophan/);
     }
-    for (const page of SHAPE_PAGES) {
-      const entry = slice(`<loc>https://lithobox.app/${page.slug}/</loc>`);
-      expect(entry, page.slug).toContain('<lastmod>2026-11-22</lastmod>');
-      // no language variants exist, so no alternates on a shape page
-      expect(entry, page.slug).not.toContain('xhtml:link');
+    for (const p of shapePages) {
+      const url = entry(p.url);
+      expect(url, p.url).toContain('<lastmod>2026-11-22</lastmod>');
+      // the same hreflang set the page's HTML carries, mirroring it
+      for (const lang of languages) expect(url, p.url).toContain(`<xhtml:link rel="alternate" hreflang="${lang}" href="${shapePageUrl(p.page, lang)}"/>`);
+      expect(url, p.url).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${SITE}${p.page.slug}/"/>`);
+      // the page's own share and gallery images
+      expect(url, p.url).toContain(`<image:loc>${SITE}img/${p.page.image}-share.jpg</image:loc>`);
+      expect(url, p.url).toContain(`<image:loc>${SITE}img/${p.page.image}-gallery.jpg</image:loc>`);
     }
   });
 
   it('picks up a new locale in both the pages and the sitemap, from the same list', () => {
-    // a new locale file would add a built page and a sitemap entry, alternates included
+    // a new locale file would add a built page and a sitemap entry, alternates included,
+    // and its shape pages keep the English slug under their prefix until slugs are proofread
     const sitemap = sitemapXml('2026-11-22', [...languages, 'nl']);
     expect(sitemap).toContain('<url><loc>https://lithobox.app/nl/</loc><lastmod>2026-11-22</lastmod>');
     expect(sitemap).toContain('<xhtml:link rel="alternate" hreflang="nl" href="https://lithobox.app/nl/"/>');
+    expect(sitemap).toContain('<loc>https://lithobox.app/nl/lithophane-box/</loc>');
   });
 
   it('keeps the home page hreflang list and the locale files in step', () => {
@@ -164,12 +278,13 @@ describe('language pages', () => {
     expect(de["inLanguage"]).toBe('de');
     expect(de["name"]).toBe(dict('de')['seo.heading']);
     expect(de["description"]).toBe(dict('de')['seo.description']);
-    const page = SHAPE_PAGES[0];
-    const shape = jsonLd(shapePage(html, page, dict('en'))).find((node) => node["@type"] === 'WebApplication')!;
-    expect(shape["url"]).toBe(`https://lithobox.app/${page.slug}/`);
-    expect(shape["inLanguage"]).toBe('en');
-    expect(shape["name"]).toBe(page.texts['seo.heading']);
-    expect(shape["description"]).toBe(page.texts['seo.description']);
+    for (const entry of shapePages) {
+      const shape = jsonLd(entry.html).find((node) => node["@type"] === 'WebApplication')!;
+      expect(shape["url"], entry.url).toBe(entry.url);
+      expect(shape["inLanguage"], entry.url).toBe(entry.lang);
+      expect(shape["name"], entry.url).toBe(entry.texts['seo.heading']);
+      expect(shape["description"], entry.url).toBe(entry.texts['seo.description']);
+    }
   });
 
   it('keeps &, quotes and < raw in the JSON-LD', () => {
@@ -182,6 +297,10 @@ describe('language pages', () => {
     expect(raw).toContain('Leuchtboxen & Lampen \\"XL\\" \\u003c3');
     // and the other JSON-LD texts still fail loudly when a locale misses them
     expect(() => localizePage(html, 'de', { ...dict('de'), 'seo.heading': '' })).toThrow('https://lithobox.app/de/ has no seo.heading');
+    // a shape page whose texts are missing fails loudly as well
+    expect(() => shapePage(html, SHAPE_PAGES[0], 'de', dict('de'), { ...shapeTexts('de', 'box'), 'seo.intro': '' }, languages)).toThrow(
+      'https://lithobox.app/de/lithophanie-box/ has no seo.intro',
+    );
   });
 
   it('keeps a breadcrumb list off the home pages and gives shape pages Home then the shape', () => {
@@ -195,35 +314,36 @@ describe('language pages', () => {
     // a home page has no visible breadcrumb, so it has no BreadcrumbList node
     expect(localizePage(html, 'de', dict('de'))).not.toContain('BreadcrumbList');
     expect(html).not.toContain('BreadcrumbList');
-    // a shape page shows Home then the shape, and carries the matching structured data
-    for (const page of SHAPE_PAGES) {
-      const out = shapePage(html, page, dict('en'));
-      const crumb = jsonLd(out).find((node) => node["@type"] === 'BreadcrumbList') as { itemListElement: Array<Record<string, unknown>> } | undefined;
-      expect(crumb, page.slug).toBeTruthy();
-      expect(crumb!.itemListElement).toHaveLength(2);
-      expect(crumb!.itemListElement[0]).toMatchObject({ '@type': 'ListItem', position: 1, name: 'Home', item: SITE });
-      expect(crumb!.itemListElement[1]).toMatchObject({ '@type': 'ListItem', position: 2, name: page.texts['seo.heading'], item: `${SITE}${page.slug}/` });
-      expect(out).toContain('class="breadcrumb"');
-      expect(out).toContain('>Home</a>');
+    // a shape page shows Home then the shape in its own language, and carries the matching structured data
+    for (const entry of shapePages) {
+      const home = dict(entry.lang)['seo.breadcrumb.home'];
+      const crumb = jsonLd(entry.html).find((node) => node["@type"] === 'BreadcrumbList') as { itemListElement: Array<Record<string, unknown>> } | undefined;
+      expect(crumb, entry.url).toBeTruthy();
+      expect(crumb!.itemListElement, entry.url).toHaveLength(2);
+      expect(crumb!.itemListElement[0], entry.url).toMatchObject({ '@type': 'ListItem', position: 1, name: home, item: SITE });
+      expect(crumb!.itemListElement[1], entry.url).toMatchObject({ '@type': 'ListItem', position: 2, name: entry.texts['seo.heading'], item: entry.url });
+      expect(entry.html, entry.url).toContain('class="breadcrumb"');
+      expect(entry.html, entry.url).toContain(`>${home}</a>`);
     }
   });
 
   it('builds an unindexed 404 page with the stylesheet and a link to every page', () => {
-    const page = notFoundPage('/assets/x.css');
+    const links = SHAPE_PAGES.map((page) => ({ slug: page.slug, heading: shapeTexts('en', page.shape)['seo.heading'] }));
+    const page = notFoundPage('/assets/x.css', links);
     expect(page).toContain('<meta name="robots" content="noindex" />');
     expect(page).toContain('<link rel="stylesheet" crossorigin href="/assets/x.css" />');
     expect(page).toContain(`<a href="${SITE}">lithobox.app</a>`);
-    for (const p of SHAPE_PAGES) expect(page, p.slug).toContain(`href="${SITE}${p.slug}/"`);
+    for (const link of links) expect(page, link.slug).toContain(`href="${SITE}${link.slug}/">${link.heading}</a>`);
   });
 });
 
 describe('crawlable content section', () => {
   const en = dict('en');
-  /** Every built page: the English source, the other language homes, then the English shape pages. */
+  /** Every built page: the language homes, then the shape pages in every language. */
   const pages = [
     { url: SITE, html },
     ...languages.filter((lang) => lang !== 'en').map((lang) => ({ url: `${SITE}${lang}/`, html: localizePage(html, lang, dict(lang)) })),
-    ...SHAPE_PAGES.map((page) => ({ url: `${SITE}${page.slug}/`, html: shapePage(html, page, en) })),
+    ...shapePages.map((entry) => ({ url: entry.url, html: entry.html })),
   ];
   const h1s = (page: string) => [...page.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((match) => match[1].trim());
 
@@ -245,7 +365,8 @@ describe('crawlable content section', () => {
         expect(img, page.url).toContain('loading="lazy"');
         expect(img, page.url).toMatch(/alt="[^"]{20,}"/);
         const src = /src="([^"]+)"/.exec(img)?.[1] ?? '';
-        const file = src.replace(/^\.\.\//, '').replace(/^\.\//, '');
+        // the build writes pages one and two folders deep, so the image path climbs back to the root
+        const file = src.replace(/^(\.\.\/)+/, '').replace(/^\.\//, '');
         expect(file, `${page.url} ${src}`).toMatch(/-gallery\.jpg$/);
         expect(existsSync(join('public', file)), `${page.url} ${src}`).toBe(true);
       }
@@ -253,10 +374,9 @@ describe('crawlable content section', () => {
   });
 
   it('shows each shape page its own shape first in the gallery', () => {
-    for (const page of SHAPE_PAGES) {
-      const out = shapePage(html, page, en);
-      const cards = [...out.matchAll(/<a class="learn-card"[^>]*data-shape-card="([^"]+)"/g)].map((match) => match[1]);
-      expect(cards[0], page.slug).toBe(page.slug);
+    for (const entry of shapePages) {
+      const cards = [...entry.html.matchAll(/<a class="learn-card"[^>]*data-shape-card="([^"]+)"/g)].map((match) => match[1]);
+      expect(cards[0], entry.url).toBe(entry.page.slug);
     }
   });
 
@@ -281,7 +401,7 @@ describe('crawlable content section', () => {
 
 describe('share images and the image sitemap', () => {
   const en = dict('en');
-  /** Every built page: the language home pages, then the English shape pages, with the image each one owns. */
+  /** Every built page with the image each one owns. */
   const pages = [
     { url: `${SITE}`, lang: 'en', html, image: HOME_IMAGE, alt: en['seo.image.alt'] },
     ...languages.filter((lang) => lang !== 'en').map((lang) => ({
@@ -291,12 +411,12 @@ describe('share images and the image sitemap', () => {
       image: HOME_IMAGE,
       alt: dict(lang)['seo.image.alt'],
     })),
-    ...SHAPE_PAGES.map((page) => ({
-      url: `${SITE}${page.slug}/`,
-      lang: 'en',
-      html: shapePage(html, page, en),
-      image: page.image,
-      alt: page.texts['seo.image.alt'],
+    ...shapePages.map((entry) => ({
+      url: entry.url,
+      lang: entry.lang,
+      html: entry.html,
+      image: entry.page.image,
+      alt: entry.texts['seo.image.alt'],
     })),
   ];
   const meta = (html: string, attr: string, name: string): string => {
@@ -330,10 +450,13 @@ describe('share images and the image sitemap', () => {
       // every alt is descriptive (a bare image name would tell link scrapers nothing)
       expect(page.alt.length, page.url).toBeGreaterThan(20);
     }
-    // all image:alt pairs are distinct, except the one real duplication: the root page and
-    // the box shape page share the brand image, so their English alts must describe it alike
-    expect(new Set(pages.map((p) => `${p.image}:${p.alt}`)).size).toBe(pages.length - 1);
-    expect(SHAPE_PAGES.find((p) => p.image === HOME_IMAGE)!.texts['seo.image.alt']).toBe(en['seo.image.alt']);
+    // all image:alt pairs are distinct, except the one real duplication per language: the language
+    // home page and the box shape page share the brand image, so their alts must describe it alike
+    expect(new Set(pages.map((p) => `${p.image}:${p.alt}`)).size).toBe(pages.length - languages.length);
+    for (const lang of languages) {
+      const box = pages.find((p) => p.lang === lang && p.image === HOME_IMAGE && p.url !== `${SITE}${lang === 'en' ? '' : `${lang}/`}`)!;
+      expect(box.alt, lang).toBe(dict(lang)['seo.image.alt']);
+    }
   });
 
   it('adds the image nodes to the JSON-LD of every page', () => {
@@ -358,7 +481,7 @@ describe('share images and the image sitemap', () => {
     expect(sitemap).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
     // every image:loc is an absolute address of a real file
     const locs = [...sitemap.matchAll(/<image:loc>(https:\/\/lithobox\.app\/img\/([^<]+))<\/image:loc>/g)].map((m) => m[1]);
-    expect(locs.length).toBe((languages.length + SHAPE_PAGES.length) * 2);
+    expect(locs.length).toBe(languages.length * (1 + SHAPE_PAGES.length) * 2);
     for (const loc of locs) expect(existsSync(join('public/img', loc.slice(SITE.length + 4))), loc).toBe(true);
     // no deprecated image tags, only loc
     expect(sitemap).not.toMatch(/<image:(caption|title|license|geo_location)/);
@@ -367,10 +490,10 @@ describe('share images and the image sitemap', () => {
     const home = slice('<loc>https://lithobox.app/</loc>');
     expect(home).toContain(`<image:loc>${SITE}img/${HOME_IMAGE}-share.jpg</image:loc>`);
     expect(home).toContain(`<image:loc>${SITE}img/${HOME_IMAGE}-gallery.jpg</image:loc>`);
-    for (const page of SHAPE_PAGES) {
-      const entry = slice(`<loc>https://lithobox.app/${page.slug}/</loc>`);
-      expect(entry, page.slug).toContain(`<image:loc>${SITE}img/${page.image}-share.jpg</image:loc>`);
-      expect(entry, page.slug).toContain(`<image:loc>${SITE}img/${page.image}-gallery.jpg</image:loc>`);
+    for (const p of shapePages) {
+      const entry = slice(`<loc>${p.url}</loc>`);
+      expect(entry, p.url).toContain(`<image:loc>${SITE}img/${p.page.image}-share.jpg</image:loc>`);
+      expect(entry, p.url).toContain(`<image:loc>${SITE}img/${p.page.image}-gallery.jpg</image:loc>`);
     }
     // the image entries double, not drift: exactly the two images per url
     const boxEntry = slice('<loc>https://lithobox.app/</loc>');

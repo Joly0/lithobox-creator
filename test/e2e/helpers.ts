@@ -25,8 +25,10 @@ export async function built(page: Page, timeout = 120_000): Promise<void> {
       },
       { timeout },
     )
-    // "Updated in 123 ms" in English, "Aktualisiert in 123 ms" in German, and so on
-    .toMatch(/in \d+ ms/i);
+    // "Updated in 123 ms" in English, "Aktualisiert in 123 ms" in German, "Mis à jour en 123 ms"
+    // in French, "Actualizado en" in Spanish, "Aggiornato in" in Italian: the word before the
+    // number is "in" or "en", never anything else
+    .toMatch(/\b(in|en) \d+ ms/i);
 }
 
 /** Clear the status line, so `built` waits for the next build instead of the last one. */

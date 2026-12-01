@@ -21,6 +21,7 @@
   "seo.image.alt": "Une boîte lumineuse lithophanie imprimée en 3D : des photos d'un soleil sur des collines brillent sur ses côtés grâce à la lumière à l'intérieur",
   "seo.noscript": "Lithobox Creator est un outil gratuit dans le navigateur qui transforme vos photos en lithophanies imprimables en 3D : boîtes lumineuses, lampes, lampes boule, abat-jour et pendentifs, exportés en STL ou 3MF. Il nécessite JavaScript et WebGL.",
   "seo.noscript.links": "Commencez avec :",
+  "seo.breadcrumb.home": "Accueil",
   "content.skip": "Aller au contenu",
   "content.how": "Comment ça marche",
   "content.step1.title": "Choisir une forme et une taille",

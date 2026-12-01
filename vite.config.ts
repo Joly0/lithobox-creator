@@ -2,7 +2,8 @@
 import { execSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
-import { notFoundPage, sitemapXml, localizePage, SHAPE_PAGES, shapePage } from './src/i18n/pages.ts';
+import { notFoundPage, pageSlug, sitemapXml, localizePage, shapePage, SHAPE_PAGES } from './src/i18n/pages.ts';
+import { shapeTexts } from './src/i18n/shapepages.ts';
 
 /** The last commit (short hash, date), shown on the page as its version; "dev" outside git. */
 function version(): { commit: string; date: string } {
@@ -14,7 +15,11 @@ function version(): { commit: string; date: string } {
   }
 }
 
-/** After the build, a translated copy of the page for each language but English (dist/de/index.html, ...) and one per shape page. */
+/**
+ * After the build, one copy of the page per language and shape: the language homes (/de/, /fr/, ...)
+ * and every shape's page in every language (/lithophane-lamp/, /de/lithophanie-zylinderlampe/, ...).
+ * The same two lists feed the sitemap, so the pages and it cannot drift.
+ */
 function languagePages(): Plugin {
   return {
     name: 'language-pages',
@@ -26,15 +31,20 @@ function languagePages(): Plugin {
       const fileLangs = readdirSync('src/i18n/locales').map((file) => file.replace(/\.json$/, '')).sort();
       if (!fileLangs.includes('en')) throw new Error('src/i18n/locales has no en.json');
       const languages = ['en', ...fileLangs.filter((lang) => lang !== 'en')];
+      const dicts = Object.fromEntries(languages.map((lang) => [lang, JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'))]));
       for (const lang of languages) {
         if (lang === 'en') continue;
         mkdirSync(`dist/${lang}`, { recursive: true });
-        writeFileSync(`dist/${lang}/index.html`, localizePage(html, lang, JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'))));
+        writeFileSync(`dist/${lang}/index.html`, localizePage(html, lang, dicts[lang]));
       }
-      const en = JSON.parse(readFileSync('src/i18n/locales/en.json', 'utf8'));
+      // every shape's page in every language: English keeps its live root address, the others
+      // live under their language folder with their localized slug, two folders deep
       for (const page of SHAPE_PAGES) {
-        mkdirSync(`dist/${page.slug}`, { recursive: true });
-        writeFileSync(`dist/${page.slug}/index.html`, shapePage(html, page, en));
+        for (const lang of languages) {
+          const dir = lang === 'en' ? `dist/${page.slug}` : `dist/${lang}/${pageSlug(page, lang)}`;
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(`${dir}/index.html`, shapePage(html, page, lang, dicts[lang], shapeTexts(lang, page.shape), languages));
+        }
       }
       // the sitemap: generated here from the same lists that made the pages above, so sitemap and pages cannot drift
       writeFileSync('dist/sitemap.xml', sitemapXml(version().date, languages));
@@ -42,7 +52,13 @@ function languagePages(): Plugin {
       // serves this file at whatever address the visitor asked for
       const stylesheet = (/<link rel="stylesheet" crossorigin href="([^"]+)"/.exec(html)?.[1] ?? '').replace('./', '/');
       if (!stylesheet) throw new Error('dist/index.html has no stylesheet link');
-      writeFileSync('dist/404.html', notFoundPage(stylesheet));
+      writeFileSync(
+        'dist/404.html',
+        notFoundPage(
+          stylesheet,
+          SHAPE_PAGES.map((page) => ({ slug: page.slug, heading: shapeTexts('en', page.shape)['seo.heading'] })),
+        ),
+      );
     },
   };
 }
