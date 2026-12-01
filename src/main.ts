@@ -922,20 +922,25 @@ heightProbe.setAttribute('aria-hidden', 'true');
 document.body.append(heightProbe);
 let lastResizeWidth = window.innerWidth;
 let lastResizeHeight = heightProbe.clientHeight;
+let catchUpResize = false;
 function setStableHeight(height: number): void {
   app.style.height = `${height}px`;
   learn.style.minHeight = `${height}px`;
 }
 setStableHeight(lastResizeHeight);
-function resizePreview(): void {
+function resizePreview(e?: Event): void {
   const bounds = app.getBoundingClientRect();
-  if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) return;
+  if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) {
+    if (e?.type === 'resize') catchUpResize = true;
+    return;
+  }
   const height = heightProbe.clientHeight;
-  if (window.innerWidth === lastResizeWidth && height === lastResizeHeight) return;
-  if (window.innerWidth === lastResizeWidth && window.scrollY > 0) {
+  if (!catchUpResize && window.innerWidth === lastResizeWidth && height === lastResizeHeight) return;
+  if (!catchUpResize && window.innerWidth === lastResizeWidth && window.scrollY > 0) {
     lastResizeHeight = height;
     return;
   }
+  catchUpResize = false;
   lastResizeWidth = window.innerWidth;
   lastResizeHeight = height;
   setStableHeight(height);

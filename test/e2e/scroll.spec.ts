@@ -112,10 +112,17 @@ test('an off-screen viewport resize is caught up when the app becomes visible', 
   await expect.poll(() => page.evaluate(() => innerHeight)).toBe(700);
   expect(await previewHeight(page)).toBe(splitHeight);
 
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  // Return gradually, not straight to the top. The first partly visible scroll must catch up
+  // the real resize instead of mistaking it for a browser-toolbar height change.
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(100);
   await expect.poll(() => previewHeight(page)).toBeLessThan(splitHeight);
   await expect.poll(() => page.locator('.side').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(60);
+  const caughtUpHeight = await previewHeight(page);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await previewHeight(page)).toBe(caughtUpHeight);
 });
 
 test('the phone splitter still resizes the preview in the scrolling page', async ({ page }) => {
