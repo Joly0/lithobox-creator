@@ -294,8 +294,6 @@ function pageAt(
   // the JSON-LD block from index.html is only true of the home page: give it this page's
   // address, one language and the texts instead of the five-language list. The Organization
   // and WebPage nodes carry over with their url, language and primary image set below.
-  // A BreadcrumbList is not added: no page shows a visible breadcrumb yet (the
-  // content-section issue adds one with the node).
   const jsonLd = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
   if (!jsonLd) throw new Error(`${url} has no JSON-LD script`);
   const graph = JSON.parse(jsonLd[1]) as { '@graph': Array<{ '@type': string; name?: string; description?: string; url?: string; inLanguage?: string | string[]; image?: unknown; screenshot?: unknown; primaryImageOfPage?: unknown; itemListElement?: unknown }> };
