@@ -76,10 +76,16 @@ describe('language pages', () => {
     expect(languageFromPath('/xx/')).toBeNull();
   });
 
-  it('links every shape page and language from the About panel', () => {
+  it('links every shape page and language from the content footer, and keeps About short', () => {
+    const start = html.indexOf('<footer class="learn-footer">');
+    const footer = html.slice(start, html.indexOf('</footer>', start));
+    for (const page of SHAPE_PAGES) expect(footer).toContain(`href="https://lithobox.app/${page.slug}/"`);
+    for (const lang of languages) expect(footer).toContain(`href="https://lithobox.app/${lang === 'en' ? '' : `${lang}/`}"`);
+    // the About panel no longer repeats the intro or carries an h1, and links to the content
     const about = html.slice(html.indexOf('<details class="about"'), html.indexOf('</details>', html.indexOf('<details class="about"')));
-    for (const page of SHAPE_PAGES) expect(about).toContain(`href="https://lithobox.app/${page.slug}/"`);
-    for (const lang of languages) expect(about).toContain(`href="https://lithobox.app/${lang === 'en' ? '' : `${lang}/`}"`);
+    expect(about).not.toContain('<h1');
+    expect(about).not.toContain(dict('en')['seo.intro']);
+    expect(about).toContain('href="#learn"');
   });
 
   it('builds each shape page with its own texts and no language alternates', () => {
@@ -178,18 +184,28 @@ describe('language pages', () => {
     expect(() => localizePage(html, 'de', { ...dict('de'), 'seo.heading': '' })).toThrow('https://lithobox.app/de/ has no seo.heading');
   });
 
-  it('names the organization next to the application and adds no breadcrumb node', () => {
+  it('keeps a breadcrumb list off the home pages and gives shape pages Home then the shape', () => {
+    // the organization node stays next to the application on every page
     const nodes = jsonLd(localizePage(html, 'de', dict('de')));
     const org = nodes.find((node) => node["@type"] === 'Organization')!;
     expect(org["name"]).toBe('Lithobox');
     expect(org["url"]).toBe('https://lithobox.app/');
     expect(org["logo"]).toBe('https://lithobox.app/apple-touch-icon.png');
     expect(org["sameAs"]).toEqual(['https://github.com/Joly0/lithobox-creator']);
-    // no page shows a visible breadcrumb yet, so there is no BreadcrumbList node
-    const pageHtml = localizePage(html, 'de', dict('de'));
-    const shapeHtml = shapePage(html, SHAPE_PAGES[0], dict('en'));
-    expect(pageHtml).not.toContain('BreadcrumbList');
-    expect(shapeHtml).not.toContain('BreadcrumbList');
+    // a home page has no visible breadcrumb, so it has no BreadcrumbList node
+    expect(localizePage(html, 'de', dict('de'))).not.toContain('BreadcrumbList');
+    expect(html).not.toContain('BreadcrumbList');
+    // a shape page shows Home then the shape, and carries the matching structured data
+    for (const page of SHAPE_PAGES) {
+      const out = shapePage(html, page, dict('en'));
+      const crumb = jsonLd(out).find((node) => node["@type"] === 'BreadcrumbList') as { itemListElement: Array<Record<string, unknown>> } | undefined;
+      expect(crumb, page.slug).toBeTruthy();
+      expect(crumb!.itemListElement).toHaveLength(2);
+      expect(crumb!.itemListElement[0]).toMatchObject({ '@type': 'ListItem', position: 1, name: 'Home', item: SITE });
+      expect(crumb!.itemListElement[1]).toMatchObject({ '@type': 'ListItem', position: 2, name: page.texts['seo.heading'], item: `${SITE}${page.slug}/` });
+      expect(out).toContain('class="breadcrumb"');
+      expect(out).toContain('>Home</a>');
+    }
   });
 
   it('builds an unindexed 404 page with the stylesheet and a link to every page', () => {
@@ -198,6 +214,68 @@ describe('language pages', () => {
     expect(page).toContain('<link rel="stylesheet" crossorigin href="/assets/x.css" />');
     expect(page).toContain(`<a href="${SITE}">lithobox.app</a>`);
     for (const p of SHAPE_PAGES) expect(page, p.slug).toContain(`href="${SITE}${p.slug}/"`);
+  });
+});
+
+describe('crawlable content section', () => {
+  const en = dict('en');
+  /** Every built page: the English source, the other language homes, then the English shape pages. */
+  const pages = [
+    { url: SITE, html },
+    ...languages.filter((lang) => lang !== 'en').map((lang) => ({ url: `${SITE}${lang}/`, html: localizePage(html, lang, dict(lang)) })),
+    ...SHAPE_PAGES.map((page) => ({ url: `${SITE}${page.slug}/`, html: shapePage(html, page, en) })),
+  ];
+  const h1s = (page: string) => [...page.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((match) => match[1].trim());
+
+  it('gives every generated page exactly one h1', () => {
+    for (const page of pages) {
+      expect(h1s(page.html).length, page.url).toBe(1);
+      expect(h1s(page.html)[0].length, page.url).toBeGreaterThan(10);
+    }
+  });
+
+  it('puts a real 4:3 gallery image with size, lazy loading and a translated alt on every card', () => {
+    for (const page of pages) {
+      const cards = page.html.match(/<a class="learn-card"[\s\S]*?<\/a>/g) ?? [];
+      expect(cards.length, page.url).toBe(SHAPE_PAGES.length);
+      for (const card of cards) {
+        const img = /<img\b[^>]*>/.exec(card)?.[0] ?? '';
+        expect(img, page.url).toContain('width="1600"');
+        expect(img, page.url).toContain('height="1200"');
+        expect(img, page.url).toContain('loading="lazy"');
+        expect(img, page.url).toMatch(/alt="[^"]{20,}"/);
+        const src = /src="([^"]+)"/.exec(img)?.[1] ?? '';
+        const file = src.replace(/^\.\.\//, '').replace(/^\.\//, '');
+        expect(file, `${page.url} ${src}`).toMatch(/-gallery\.jpg$/);
+        expect(existsSync(join('public', file)), `${page.url} ${src}`).toBe(true);
+      }
+    }
+  });
+
+  it('shows each shape page its own shape first in the gallery', () => {
+    for (const page of SHAPE_PAGES) {
+      const out = shapePage(html, page, en);
+      const cards = [...out.matchAll(/<a class="learn-card"[^>]*data-shape-card="([^"]+)"/g)].map((match) => match[1]);
+      expect(cards[0], page.slug).toBe(page.slug);
+    }
+  });
+
+  it('writes different content and alt text per language', () => {
+    const keys = ['content.step1.body', 'content.step2.body', 'content.step3.body', 'content.faq.light.a', 'content.shape.lithophane-box'];
+    for (const key of keys) {
+      const values = languages.map((lang) => dict(lang)[key]);
+      for (const lang of languages) expect(dict(lang)[key], `${lang} ${key}`).toBeTruthy();
+      expect(new Set(values).size, key).toBe(languages.length);
+    }
+    const alts = languages.map((lang) => dict(lang)['content.shape.lithophane-box.alt']);
+    expect(new Set(alts).size).toBe(languages.length);
+    // a built page carries its own language, not the English copy
+    for (const lang of languages.filter((l) => l !== 'en')) {
+      const out = localizePage(html, lang, dict(lang));
+      expect(out).toContain(dict(lang)['content.step1.body']);
+      expect(out).not.toContain(en['content.step1.body']);
+      expect(out).toContain(`alt="${dict(lang)['content.shape.lithophane-box.alt']}"`);
+    }
   });
 });
 

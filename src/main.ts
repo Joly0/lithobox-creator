@@ -1076,6 +1076,20 @@ function translateStatic(): void {
   if (!shapeFromPath(location.pathname)) document.title = t('app.pageTitle');
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n!)));
   document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel!)));
+  // the static SEO copy follows a language switch: the content section everywhere, the
+  // head and About on the home pages (a shape page keeps its own built title and copy)
+  const onShapePage = !!shapeFromPath(location.pathname);
+  document.querySelectorAll<HTMLElement>('[data-seo]').forEach((el) => {
+    const key = el.dataset.seo!;
+    if (onShapePage && !key.startsWith('content.')) return;
+    if (el.tagName === 'TITLE') return;
+    if (el.tagName === 'META') el.setAttribute('content', t(key));
+    else el.textContent = t(key);
+  });
+  document.querySelectorAll<HTMLImageElement>('img[data-seo-alt]').forEach((img) => {
+    const key = img.dataset.seoAlt!;
+    if (!onShapePage || key.startsWith('content.')) img.alt = t(key);
+  });
   const lang = document.documentElement.lang;
   const langName = langNames.get(lang) ?? lang.toUpperCase();
   $('langCode').textContent = lang.toUpperCase();

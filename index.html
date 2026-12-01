@@ -104,16 +104,13 @@
       <button type="button" class="menu-item menu-save"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span data-i18n="project.save"></span></button>
       <button type="button" class="menu-item menu-open"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span data-i18n="project.open"></span></button>
       <a class="menu-item" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener">GitHub</a>
-        <!-- what the page is, and links to the other pages: closed so the app keeps its layout, but in the page for search engines -->
+        <!-- what the page is: kept short and closed so the app keeps its layout, but in the page for search engines; the full makers and language lists live in the #learn footer -->
         <details class="about" id="about">
           <summary class="menu-item"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v.01" /></svg><span class="btn-text" data-seo="seo.about">About</span></summary>
           <div class="about-text">
-            <h1 data-seo="seo.heading">Lithobox Creator: lithophane light box and lamp generator</h1>
-            <p data-seo="seo.intro">Lithobox Creator turns your photos into lithophanes you can 3D print: thin reliefs that show the picture when light shines through. Design a light box, lamp or ornament in the browser and download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. It is free, open source, and your photos never leave your device.</p>
             <p data-seo="seo.shapes">Shapes: box with up to five pictures, flat picture frame or light box, cylinder lamp, arc, polygon lamp, lampshade, ball lamp, ornament (circle, star, hexagon, heart) and heart.</p>
             <p data-seo="seo.features">Features: crop and tone each photo, lamp preview, colour lithophanes (cyan, magenta and yellow layers), lid closures, lamp sockets, battery trays, project files and share links. Available in English, German, French, Spanish and Italian.</p>
-            <nav aria-label="Lithophane makers"><span data-seo="seo.nav.makers">Lithophane makers:</span> <a href="https://lithobox.app/lithophane-box/" data-seo="seo.nav.box">Light box</a> <a href="https://lithobox.app/lithophane-frame/" data-seo="seo.nav.frame">Frame</a> <a href="https://lithobox.app/lithophane-lamp/" data-seo="seo.nav.cylinder">Cylinder lamp</a> <a href="https://lithobox.app/lithophane-arc/" data-seo="seo.nav.arc">Arc</a> <a href="https://lithobox.app/lithophane-polygon-lamp/" data-seo="seo.nav.polygon">Polygon lamp</a> <a href="https://lithobox.app/lithophane-ball-lamp/" data-seo="seo.nav.ball">Ball lamp</a> <a href="https://lithobox.app/lithophane-lampshade/" data-seo="seo.nav.shade">Lampshade</a> <a href="https://lithobox.app/lithophane-ornament/" data-seo="seo.nav.ornament">Ornament</a> <a href="https://lithobox.app/lithophane-heart/" data-seo="seo.nav.heart">Heart</a></nav>
-            <nav aria-label="Languages"><span data-seo="seo.nav.languages">Languages:</span> <a href="https://lithobox.app/" lang="en">English</a> <a href="https://lithobox.app/de/" lang="de">Deutsch</a> <a href="https://lithobox.app/fr/" lang="fr">Français</a> <a href="https://lithobox.app/es/" lang="es">Español</a> <a href="https://lithobox.app/it/" lang="it">Italiano</a></nav>
+            <p><a href="#learn" data-seo="content.how">How it works</a></p>
             <a class="about-github" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener">GitHub</a>
           </div>
         </details>
@@ -286,8 +283,125 @@
     <!-- always in the page, so screen readers announce the download once its text is set -->
     <p id="downloadStatus" class="visually-hidden" role="status" aria-live="polite"></p>
     </div>
+    <!-- shape pages replace this comment with a visible breadcrumb -->
+    <!-- shape breadcrumb -->
     <section id="learn" class="learn" tabindex="-1" aria-labelledby="learnTitle">
-      <h2 id="learnTitle" data-i18n="content.how">How it works</h2>
+      <div class="learn-inner">
+        <header class="learn-head">
+          <h1 id="learnTitle" data-seo="seo.heading">Lithobox Creator: lithophane light box and lamp generator</h1>
+          <p class="learn-lead" data-seo="seo.intro">Lithobox Creator turns your photos into lithophanes you can 3D print: thin reliefs that show the picture when light shines through. Design a light box, lamp or ornament in the browser and download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. It is free, open source, and your photos never leave your device.</p>
+        </header>
+
+        <h2 data-seo="content.how">How it works</h2>
+        <ol class="learn-steps">
+          <li>
+            <h3 data-seo="content.step1.title">Pick a shape and size</h3>
+            <p data-seo="content.step1.body">Nine shapes from a 6 cm ornament to a 21 cm light box, with ready sizes for common print beds.</p>
+          </li>
+          <li>
+            <h3 data-seo="content.step2.title">Add your photos</h3>
+            <p data-seo="content.step2.body">Crop, tone and place each photo. The preview lights them from inside, so you see the result before printing.</p>
+          </li>
+          <li>
+            <h3 data-seo="content.step3.title">Download and print</h3>
+            <p data-seo="content.step3.body">3MF with print settings for Bambu Studio and OrcaSlicer, or STL for any slicer. White PLA, 100 % infill.</p>
+          </li>
+        </ol>
+
+        <h2 data-seo="content.shapes">Lithophane makers</h2>
+        <div class="learn-gallery" data-gallery>
+          <a class="learn-card" data-shape-card="lithophane-box" href="https://lithobox.app/lithophane-box/">
+            <img src="./img/lithophane-box-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-box.alt" alt="A 3D printed lithophane light box with a sun and hills photo glowing on its sides." />
+            <strong data-seo="content.shape.lithophane-box.name">Light box</strong>
+            <span data-seo="content.shape.lithophane-box">Up to five photos on a lit box with lid and lamp seat.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-frame" href="https://lithobox.app/lithophane-frame/">
+            <img src="./img/lithophane-frame-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-frame.alt" alt="A framed flat lithophane glowing with a sun and hills photo, lit from behind." />
+            <strong data-seo="content.shape.lithophane-frame.name">Frame</strong>
+            <span data-seo="content.shape.lithophane-frame">One photo, flat or in a box, on a stand or in a slim LED frame.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-ball-lamp" href="https://lithobox.app/lithophane-ball-lamp/">
+            <img src="./img/lithophane-ball-lamp-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ball-lamp.alt" alt="A 3D printed lithophane ball lamp glowing with a photo wrapped around it." />
+            <strong data-seo="content.shape.lithophane-ball-lamp.name">Ball lamp</strong>
+            <span data-seo="content.shape.lithophane-ball-lamp">A photo band around a globe that replaces a glass lamp ball.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-lampshade" href="https://lithobox.app/lithophane-lampshade/">
+            <img src="./img/lithophane-lampshade-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lampshade.alt" alt="A 3D printed lithophane lampshade glowing with a photo, lit by the lamp inside." />
+            <strong data-seo="content.shape.lithophane-lampshade.name">Lampshade</strong>
+            <span data-seo="content.shape.lithophane-lampshade">One to four photos around a cone or cylinder shade.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-ornament" href="https://lithobox.app/lithophane-ornament/">
+            <img src="./img/lithophane-ornament-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ornament.alt" alt="A round 3D printed lithophane ornament with a hanging loop, glowing with a photo." />
+            <strong data-seo="content.shape.lithophane-ornament.name">Ornament</strong>
+            <span data-seo="content.shape.lithophane-ornament">A small hanging picture as a circle, star, hexagon or heart.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-heart" href="https://lithobox.app/lithophane-heart/">
+            <img src="./img/lithophane-heart-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-heart.alt" alt="A heart shaped lithophane standing on its base, glowing with a photo lit from behind." />
+            <strong data-seo="content.shape.lithophane-heart.name">Heart</strong>
+            <span data-seo="content.shape.lithophane-heart">A heart shaped lithophane to hang or light from behind.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-lamp" href="https://lithobox.app/lithophane-lamp/">
+            <img src="./img/lithophane-cylinder-lamp-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lamp.alt" alt="A 3D printed cylinder lithophane lamp glowing with a photo wrapped around it." />
+            <strong data-seo="content.shape.lithophane-lamp.name">Cylinder lamp</strong>
+            <span data-seo="content.shape.lithophane-lamp">One photo wrapped all the way round a cylinder lamp.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-arc" href="https://lithobox.app/lithophane-arc/">
+            <img src="./img/lithophane-arc-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-arc.alt" alt="A curved lithophane standing on its base, glowing with a photo." />
+            <strong data-seo="content.shape.lithophane-arc.name">Arc</strong>
+            <span data-seo="content.shape.lithophane-arc">One photo bent in a shallow arc on a base or two feet.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-polygon-lamp" href="https://lithobox.app/lithophane-polygon-lamp/">
+            <img src="./img/lithophane-polygon-lamp-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-polygon-lamp.alt" alt="A 3D printed hexagon lithophane lamp glowing with photos on its sides." />
+            <strong data-seo="content.shape.lithophane-polygon-lamp.name">Polygon lamp</strong>
+            <span data-seo="content.shape.lithophane-polygon-lamp">A 3 to 8 sided lamp with one photo per side and a lid.</span>
+          </a>
+        </div>
+
+        <h2 data-seo="content.faq">Questions</h2>
+        <div class="learn-faq">
+          <section>
+            <h3 data-seo="content.faq.print.q">Which printer settings do I need?</h3>
+            <p data-seo="content.faq.print.a">Print lithophanes in white PLA at 100 % infill with 0.1 to 0.2 mm layers, standing upright, and keep the outer wall slow so the highlights stay clean. The 3MF files carry settings for Bambu Studio and OrcaSlicer; with the STL files, set them by hand.</p>
+          </section>
+          <section>
+            <h3 data-seo="content.faq.filament.q">Which filament should I use?</h3>
+            <p data-seo="content.faq.filament.a">Natural or white PLA works best because it lets the most light through and shows the relief cleanly. Avoid dark or translucent colours: they block the light or blur the picture.</p>
+          </section>
+          <section>
+            <h3 data-seo="content.faq.light.q">Which light goes inside?</h3>
+            <p data-seo="content.faq.light.a">A warm white LED puck light or a small E14 or E27 LED bulb, about 2700 to 3000 K. Warm light keeps skin tones and sunsets natural. Never use a halogen or an incandescent bulb: they get too hot for PLA.</p>
+          </section>
+          <section>
+            <h3 data-seo="content.faq.colour.q">Can I print colour lithophanes?</h3>
+            <p data-seo="content.faq.colour.a">Yes, flat pictures can be printed in colour with cyan, magenta and yellow layers behind a white relief. This needs a printer with four filaments: white, cyan, magenta and yellow. The app makes the extra colour parts and the 3MF puts them on the right filament.</p>
+          </section>
+        </div>
+
+        <footer class="learn-footer">
+          <nav class="learn-links" aria-labelledby="learnMakersLabel">
+            <span id="learnMakersLabel" data-seo="seo.nav.makers">Lithophane makers:</span>
+            <a href="https://lithobox.app/lithophane-box/" data-seo="content.shape.lithophane-box.name">Light box</a>
+            <a href="https://lithobox.app/lithophane-frame/" data-seo="content.shape.lithophane-frame.name">Frame</a>
+            <a href="https://lithobox.app/lithophane-ball-lamp/" data-seo="content.shape.lithophane-ball-lamp.name">Ball lamp</a>
+            <a href="https://lithobox.app/lithophane-lampshade/" data-seo="content.shape.lithophane-lampshade.name">Lampshade</a>
+            <a href="https://lithobox.app/lithophane-ornament/" data-seo="content.shape.lithophane-ornament.name">Ornament</a>
+            <a href="https://lithobox.app/lithophane-heart/" data-seo="content.shape.lithophane-heart.name">Heart</a>
+            <a href="https://lithobox.app/lithophane-lamp/" data-seo="content.shape.lithophane-lamp.name">Cylinder lamp</a>
+            <a href="https://lithobox.app/lithophane-arc/" data-seo="content.shape.lithophane-arc.name">Arc</a>
+            <a href="https://lithobox.app/lithophane-polygon-lamp/" data-seo="content.shape.lithophane-polygon-lamp.name">Polygon lamp</a>
+          </nav>
+          <nav class="learn-links" aria-labelledby="learnLangsLabel">
+            <span id="learnLangsLabel" data-seo="seo.nav.languages">Languages:</span>
+            <a href="https://lithobox.app/" lang="en">English</a>
+            <a href="https://lithobox.app/de/" lang="de">Deutsch</a>
+            <a href="https://lithobox.app/fr/" lang="fr">Français</a>
+            <a href="https://lithobox.app/es/" lang="es">Español</a>
+            <a href="https://lithobox.app/it/" lang="it">Italiano</a>
+          </nav>
+          <p class="learn-note" data-seo="content.footer.note">Free and open source. Your photos stay on your device.</p>
+          <a href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener">GitHub</a>
+        </footer>
+      </div>
     </section>
     <script type="module" src="/src/main.ts"></script>
   </body>

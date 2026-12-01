@@ -262,7 +262,14 @@ ${links}
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 /** The built index.html as the page at `url`, one folder down: data-seo texts from `dict`, assets one folder up. */
-function pageAt(html: string, url: string, lang: string, dict: Record<string, string>, image = HOME_IMAGE): string {
+function pageAt(
+  html: string,
+  url: string,
+  lang: string,
+  dict: Record<string, string>,
+  image = HOME_IMAGE,
+  breadcrumb?: { name: string; item: string }[],
+): string {
   const raw = (key: string) => {
     if (!dict[key]) throw new Error(`${url} has no ${key}`);
     return dict[key];
@@ -291,7 +298,7 @@ function pageAt(html: string, url: string, lang: string, dict: Record<string, st
   // content-section issue adds one with the node).
   const jsonLd = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
   if (!jsonLd) throw new Error(`${url} has no JSON-LD script`);
-  const graph = JSON.parse(jsonLd[1]) as { '@graph': Array<{ '@type': string; name?: string; description?: string; url?: string; inLanguage?: string | string[]; image?: unknown; screenshot?: unknown; primaryImageOfPage?: unknown }> };
+  const graph = JSON.parse(jsonLd[1]) as { '@graph': Array<{ '@type': string; name?: string; description?: string; url?: string; inLanguage?: string | string[]; image?: unknown; screenshot?: unknown; primaryImageOfPage?: unknown; itemListElement?: unknown }> };
   const app = graph['@graph'].find((node) => node['@type'] === 'WebApplication');
   if (!app) throw new Error(`${url} JSON-LD has no WebApplication node`);
   app.name = raw('seo.heading');
@@ -307,14 +314,28 @@ function pageAt(html: string, url: string, lang: string, dict: Record<string, st
   pageNode.url = url;
   pageNode.inLanguage = lang;
   pageNode.primaryImageOfPage = { '@id': share };
+  // shape pages show a visible Home > shape breadcrumb, so they also carry its structured data
+  if (breadcrumb?.length) {
+    graph['@graph'].push({
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumb.map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, name: crumb.name, item: crumb.item })),
+    });
+  }
   // JSON with the < characters escaped as \u003c: JSON parses them back as <, but the
   // HTML parser can no longer find a </script> inside a string value and close the tag early
   swap(jsonLd[0], `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>`);
   return (
     html
       // tags marked data-seo="key": a meta tag's content, or an element's text
-      .replace(/<meta([^>]*) data-seo="([\w.]+)" content="[^"]*"/g, (_, a, key) => `<meta${a} data-seo="${key}" content="${text(key)}"`)
-      .replace(/<(\w+)([^>]*) data-seo="([\w.]+)"([^>]*)>[^<]*<\/\1>/g, (_, tag, a, key, b) => `<${tag}${a} data-seo="${key}"${b}>${text(key)}</${tag}>`)
+      .replace(/<meta([^>]*) data-seo="([\w.-]+)" content="[^"]*"/g, (_, a, key) => `<meta${a} data-seo="${key}" content="${text(key)}"`)
+      .replace(/<(\w+)([^>]*) data-seo="([\w.-]+)"([^>]*)>[^<]*<\/\1>/g, (_, tag, a, key, b) => `<${tag}${a} data-seo="${key}"${b}>${text(key)}</${tag}>`)
+      // a translated alt on the gallery images, which have no text content
+      .replace(/<img\b[^>]*>/g, (tag) => {
+        const key = / data-seo-alt="([\w.-]+)"/.exec(tag)?.[1];
+        if (!key) return tag;
+        const alt = ` alt="${text(key)}"`;
+        return / alt="[^"]*"/.test(tag) ? tag.replace(/ alt="[^"]*"/, alt) : tag.replace(/>$/, `${alt} />`);
+      })
       .replace(/(src|href)="\.\//g, '$1="../')
   );
 }
@@ -324,7 +345,40 @@ export function localizePage(html: string, lang: string, dict: Record<string, st
   return pageAt(html, `${SITE}${lang}/`, lang, dict);
 }
 
+/** Move this shape's gallery card to the front, so a shape page does not repeat the home gallery order. */
+function shapeCardFirst(html: string, slug: string): string {
+  const open = '<div class="learn-gallery" data-gallery>';
+  const start = html.indexOf(open);
+  if (start < 0) throw new Error(`gallery not found for ${slug}`);
+  const innerStart = start + open.length;
+  const innerEnd = html.indexOf('</div>', innerStart);
+  const cards = html.slice(innerStart, innerEnd).match(/<a class="learn-card"[\s\S]*?<\/a>/g) ?? [];
+  const first = cards.find((card) => card.includes(`data-shape-card="${slug}"`));
+  if (!first) throw new Error(`gallery has no card for ${slug}`);
+  const ordered = [first, ...cards.filter((card) => card !== first)];
+  return `${html.slice(0, innerStart)}\n          ${ordered.join('\n          ')}\n        ${html.slice(innerEnd)}`;
+}
+
+/** The visible breadcrumb on a shape page: Home, then the shape's own heading. */
+function breadcrumbHtml(name: string): string {
+  return `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${SITE}">Home</a><span aria-hidden="true">/</span><span>${escape(name)}</span></nav>\n    `;
+}
+
 /** The page at /<slug>/, in English. It has no translations, so it drops the language alternates. */
 export function shapePage(html: string, page: ShapePage, en: Record<string, string>): string {
-  return pageAt(html.replace(/ *<link rel="alternate" hreflang="[^"]+" href="[^"]+" \/>\n/g, ''), `${SITE}${page.slug}/`, 'en', { ...en, ...page.texts }, page.image);
+  const url = `${SITE}${page.slug}/`;
+  const name = page.texts['seo.heading'];
+  const withGallery = shapeCardFirst(html, page.slug);
+  const withBreadcrumb = withGallery.replace('<!-- shape breadcrumb -->', breadcrumbHtml(name));
+  return pageAt(
+    withBreadcrumb.replace(/ *<link rel="alternate" hreflang="[^"]+" href="[^"]+" \/>\n/g, ''),
+    url,
+    'en',
+    { ...en, ...page.texts },
+    page.image,
+    [
+      { name: 'Home', item: SITE },
+      { name, item: url },
+    ],
+  );
 }
