@@ -21,6 +21,27 @@ async function previewHeight(page: Page): Promise<number> {
   return page.locator('#viewport').evaluate((el) => el.getBoundingClientRect().height);
 }
 
+test('a transient zero viewport-unit measurement does not collapse the phone app', async ({ page }) => {
+  await page.addInitScript(() => {
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
+    if (!descriptor?.get) throw new Error('clientHeight getter unavailable');
+    let firstProbe = true;
+    Object.defineProperty(Element.prototype, 'clientHeight', {
+      ...descriptor,
+      get(this: Element) {
+        if (firstProbe && this instanceof HTMLDivElement && this.style.visibility === 'hidden' && this.style.height === '100svh') {
+          firstProbe = false;
+          return 0;
+        }
+        return descriptor.get!.call(this);
+      },
+    });
+  });
+  await open(page, '/');
+  await expect.poll(() => page.locator('#app').evaluate((el) => el.clientHeight)).toBe(900);
+  await expect(page.locator('#splitter')).toBeVisible();
+});
+
 test('scrolling to the content and back leaves the split phone preview height unchanged', async ({ page }) => {
   await openSplitPreview(page);
 

@@ -922,7 +922,8 @@ heightProbe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;po
 heightProbe.setAttribute('aria-hidden', 'true');
 document.body.append(heightProbe);
 let lastResizeWidth = window.innerWidth;
-let lastResizeHeight = heightProbe.clientHeight;
+// A restored mobile tab can briefly report zero viewport units during startup.
+let lastResizeHeight = heightProbe.clientHeight || window.innerHeight;
 let catchUpResize = false;
 function setStableHeight(height: number): void {
   app.style.height = `${height}px`;
@@ -936,6 +937,7 @@ function resizePreview(e?: Event): void {
     return;
   }
   const height = heightProbe.clientHeight;
+  if (height === 0) return;
   if (!catchUpResize && window.innerWidth === lastResizeWidth && height === lastResizeHeight) return;
   if (!catchUpResize && window.innerWidth === lastResizeWidth && window.scrollY > 0) return;
   catchUpResize = false;
