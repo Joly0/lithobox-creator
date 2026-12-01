@@ -288,9 +288,9 @@ function shapeCardFirst(html: string, slug: string): string {
   return `${html.slice(0, innerStart)}\n          ${ordered.join('\n          ')}\n        ${html.slice(innerEnd)}`;
 }
 
-/** The visible breadcrumb on a shape page: Home, then the shape's own heading. */
-function breadcrumbHtml(home: string, name: string): string {
-  return `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${SITE}">${escape(home)}</a><span aria-hidden="true">/</span><span>${escape(name)}</span></nav>\n    `;
+/** The visible breadcrumb on a shape page: the language's own home page, then the shape's heading. */
+function breadcrumbHtml(homeUrl: string, home: string, name: string): string {
+  return `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${homeUrl}">${escape(home)}</a><span aria-hidden="true">/</span><span>${escape(name)}</span></nav>\n    `;
 }
 
 /**
@@ -310,11 +310,13 @@ export function shapePage(
   const name = texts['seo.heading'];
   const home = dict['seo.breadcrumb.home'];
   if (!home) throw new Error(`${lang} has no seo.breadcrumb.home`);
+  // the Home crumb goes to the language's own home page, never the English one
+  const homeUrl = lang === 'en' ? SITE : `${SITE}${lang}/`;
   // the shape links follow the language first; only then do this page's own alternates land,
   // so their x-default (the English shape page) is not rewritten to this language's URL
   let out = localizeShapeLinks(html, lang);
   out = shapeCardFirst(out, page.slug);
-  out = out.replace('<!-- shape breadcrumb -->', breadcrumbHtml(home, name));
+  out = out.replace('<!-- shape breadcrumb -->', breadcrumbHtml(homeUrl, home, name));
   // the home cluster's alternates become this shape's cluster: every language's own page,
   // and x-default on the English shape page, which is what a visitor without a language gets
   const swap = (from: string, to: string) => {
@@ -335,7 +337,7 @@ export function shapePage(
     { ...dict, ...texts },
     page.image,
     [
-      { name: home, item: SITE },
+      { name: home, item: homeUrl },
       { name, item: url },
     ],
   );

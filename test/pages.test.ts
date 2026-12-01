@@ -202,10 +202,18 @@ describe('shape pages', () => {
 
   it('gives every shape distinct texts, translated in every language', () => {
     for (const lang of languages) {
-      const headings = SHAPE_PAGES.map((page) => shapeTexts(lang, page.shape)['seo.heading']);
-      const intros = SHAPE_PAGES.map((page) => shapeTexts(lang, page.shape)['seo.intro']);
-      expect(new Set(headings).size, lang).toBe(SHAPE_PAGES.length);
-      expect(new Set(intros).size, lang).toBe(SHAPE_PAGES.length);
+      const keys = ['seo.heading', 'seo.intro', 'seo.shapes', 'seo.features'] as const;
+      for (const key of keys) {
+        // no two shape pages share a body text, in any language
+        const values = SHAPE_PAGES.map((page) => shapeTexts(lang, page.shape)[key]);
+        expect(new Set(values).size, `${lang} ${key}`).toBe(SHAPE_PAGES.length);
+      }
+      // and none of them repeats the generic home sentences the About panel and homes carry
+      for (const page of SHAPE_PAGES) {
+        const own = shapeTexts(lang, page.shape);
+        expect(own['seo.shapes'], `${lang} ${page.slug}`).not.toBe(dict(lang)['seo.shapes']);
+        expect(own['seo.features'], `${lang} ${page.slug}`).not.toBe(dict(lang)['seo.features']);
+      }
       // translated, not copies of the English page
       if (lang === 'en') continue;
       for (const page of SHAPE_PAGES) {
@@ -317,13 +325,15 @@ describe('shape pages', () => {
     // a shape page shows Home then the shape in its own language, and carries the matching structured data
     for (const entry of shapePages) {
       const home = dict(entry.lang)['seo.breadcrumb.home'];
+      // the Home crumb points at the language's own home page, the English page at the site root
+      const homeUrl = entry.lang === 'en' ? SITE : `${SITE}${entry.lang}/`;
       const crumb = jsonLd(entry.html).find((node) => node["@type"] === 'BreadcrumbList') as { itemListElement: Array<Record<string, unknown>> } | undefined;
       expect(crumb, entry.url).toBeTruthy();
       expect(crumb!.itemListElement, entry.url).toHaveLength(2);
-      expect(crumb!.itemListElement[0], entry.url).toMatchObject({ '@type': 'ListItem', position: 1, name: home, item: SITE });
+      expect(crumb!.itemListElement[0], entry.url).toMatchObject({ '@type': 'ListItem', position: 1, name: home, item: homeUrl });
       expect(crumb!.itemListElement[1], entry.url).toMatchObject({ '@type': 'ListItem', position: 2, name: entry.texts['seo.heading'], item: entry.url });
       expect(entry.html, entry.url).toContain('class="breadcrumb"');
-      expect(entry.html, entry.url).toContain(`>${home}</a>`);
+      expect(entry.html, entry.url).toContain(`<a href="${homeUrl}">${home}</a>`);
     }
   });
 
