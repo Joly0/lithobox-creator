@@ -911,13 +911,14 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#learn"
     $('learn').focus({ preventScroll: true });
   });
 
-// The app shell uses svh, so toolbar-only window resizes should leave its height unchanged.
-// Some mobile browsers still change that measured height during a scroll. Keep a pixel snapshot
-// for those height-only changes, and catch up real off-screen resizes when the app returns.
+// The app shell uses svh with a vh fallback, so toolbar-only resizes should leave it unchanged.
+// Some mobile browsers still change that measured height during a scroll. Keep the applied pixel
+// height while scrolled, but leave the pending measurement untouched so a real change applies at
+// the top. Catch up an off-screen resize as soon as any part of the app returns.
 const app = $('app');
 const learn = $('learn');
 const heightProbe = document.createElement('div');
-heightProbe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;height:100svh';
+heightProbe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;height:100vh;height:100svh';
 heightProbe.setAttribute('aria-hidden', 'true');
 document.body.append(heightProbe);
 let lastResizeWidth = window.innerWidth;
@@ -936,10 +937,7 @@ function resizePreview(e?: Event): void {
   }
   const height = heightProbe.clientHeight;
   if (!catchUpResize && window.innerWidth === lastResizeWidth && height === lastResizeHeight) return;
-  if (!catchUpResize && window.innerWidth === lastResizeWidth && window.scrollY > 0) {
-    lastResizeHeight = height;
-    return;
-  }
+  if (!catchUpResize && window.innerWidth === lastResizeWidth && window.scrollY > 0) return;
   catchUpResize = false;
   lastResizeWidth = window.innerWidth;
   lastResizeHeight = height;

@@ -86,6 +86,31 @@ test('browser-height changes during a scroll leave the split phone preview uncha
   expect(await previewHeight(page)).toBe(splitHeight);
 });
 
+test('a viewport resize while partly scrolled is applied at the top', async ({ page }) => {
+  await openSplitPreview(page);
+  await page.waitForTimeout(600);
+  await expect(page.locator('body')).not.toHaveClass(/busy/);
+  await page.locator('#splitter').focus();
+  await page.locator('#splitter').press('ArrowDown');
+  const splitHeight = await previewHeight(page);
+
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(100);
+  await page.evaluate(() => {
+    const w = window as unknown as { partialResize: Promise<void> };
+    w.partialResize = new Promise((resolve) => addEventListener('resize', () => resolve(), { once: true }));
+  });
+  await page.setViewportSize({ width: 443, height: 700 });
+  await page.evaluate(() => (window as unknown as { partialResize: Promise<void> }).partialResize);
+  await expect.poll(() => page.evaluate(() => innerHeight)).toBe(700);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect.poll(() => page.locator('#app').evaluate((el) => el.clientHeight)).toBe(700);
+  expect(await page.locator('.outbar').evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(700);
+  expect(await previewHeight(page)).toBeLessThan(splitHeight);
+});
+
 test('an off-screen viewport resize is caught up when the app becomes visible', async ({ page }) => {
   await openSplitPreview(page);
   // The sample build schedules a finer build. Let it start, then finish, so its completion
@@ -114,8 +139,9 @@ test('an off-screen viewport resize is caught up when the app becomes visible', 
 
   // Return gradually, not straight to the top. The first partly visible scroll must catch up
   // the real resize instead of mistaking it for a browser-toolbar height change.
-  await page.evaluate(() => window.scrollTo(0, 100));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(100);
+  await page.evaluate(() => window.scrollTo(0, Math.min(100, document.documentElement.scrollHeight - innerHeight)));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('#app').evaluate((el) => el.getBoundingClientRect().bottom)).toBeGreaterThan(0);
   await expect.poll(() => previewHeight(page)).toBeLessThan(splitHeight);
   await expect.poll(() => page.locator('.side').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(60);
   const caughtUpHeight = await previewHeight(page);

@@ -40,12 +40,12 @@ body { background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -appl
 button, input, select { font: inherit; color: inherit; }
 /* The creator owns one stable small-viewport height. The document continues below it,
    so browser chrome and normal page scrolling never resize the preview. */
-.app-shell { display: flex; flex-direction: column; height: 100svh; min-height: 0; overflow: hidden; }
+.app-shell { display: flex; flex-direction: column; height: 100vh; height: 100svh; min-height: 0; overflow: hidden; }
 .skip-link { position: absolute; z-index: 50; top: 8px; left: 16px; transform: translateY(-200%); padding: 10px 14px; border-radius: 8px; background: var(--panel); color: var(--accent-strong); }
 .skip-link:focus { transform: none; }
 .app-footer { flex: none; display: flex; justify-content: center; border-top: 1px solid var(--line); background: var(--panel); }
 .app-learn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; color: var(--accent-strong); font-weight: 600; text-decoration: none; }
-.learn { min-height: 100svh; padding: 32px 16px; }
+.learn { min-height: 100vh; min-height: 100svh; padding: 32px 16px; }
 .learn h2 { margin: 0; }
 /* one focus ring for every control: a 2 px amber outline, 2 px off the control */
 :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
@@ -383,7 +383,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   .layout { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto; }
   .layout > .side { grid-row: 3; border-right: 0; padding-top: 0; }
   .stage { grid-column: 1; grid-row: 1; }
-  .stage #viewport { height: min(45svh, 380px); min-height: 0; }
+  .stage #viewport { height: min(45vh, 380px); height: min(45svh, 380px); min-height: 0; }
   .outbar { grid-column: 1; grid-row: 4; }
   /* the same handle as on a phone, so the preview and the settings stay adjustable */
   .fold-open { display: inline-grid; }
@@ -438,8 +438,8 @@ a.btn { color: var(--fg); text-decoration: none; }
   /* Phone: one column inside the app shell's stable svh height, while the document can
      scroll to the content below. A one-row header, the model, the settings (the only
      part that scrolls inside the app), a one-row download bar and the content link.
-     Browser toolbar changes do not alter svh, and main.ts ignores off-screen and
-     toolbar-only resizes, so the preview keeps its size. The column ends above the
+     The pixel pin in main.ts keeps the preview stable if browser chrome changes the
+     measured svh height, and catches up genuine resizes when the app returns. The column ends above the
      system's navigation buttons, so the bar needs no safe-area padding. */
   .top { flex: none; height: 48px; padding: 0 12px; }
   .brand { font-size: 15px; white-space: nowrap; overflow: hidden; min-width: 0; }
@@ -458,7 +458,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   .layout > .side { flex: 1; min-height: 0; overflow-y: auto; }
   /* the stage may give way (clipped) when "More" opens over a tall preview */
   .stage { order: 1; flex: 0 1 auto; min-height: 0; overflow: hidden; display: block; position: relative; border-bottom: 1px solid var(--line); }
-  .stage #viewport { height: 40svh; min-height: 0; }
+  .stage #viewport { height: 40vh; height: 40svh; min-height: 0; }
   /* the toolbar moves to the preview's bottom right, translucent, so the model stays clear */
   .tools { left: auto; right: 10px; bottom: 10px; transform: none; max-width: calc(100% - 20px); background: color-mix(in srgb, var(--panel) 82%, transparent); }
   .tools .tool-label, .tools .sep { display: none; }

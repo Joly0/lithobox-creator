@@ -49,6 +49,7 @@ checked-in shape images: `npm run render:shapes`, see `scripts/RENDER.md`.
 | Scrolling to the content and back leaves the split phone preview unchanged; the phone splitter still resizes the preview | `scroll.spec.ts`: "scrolling to the content and back leaves the split phone preview height unchanged", "the phone splitter still resizes the preview in the scrolling page" |
 | Content links keep the share hash and focus the content; an off-screen viewport resize is caught up when the app returns | `scroll.spec.ts`: "scrolling to the content and back leaves the split phone preview height unchanged", "an off-screen viewport resize is caught up when the app becomes visible" |
 | Browser-height changes while scrolling do not rewrite the split phone preview | `scroll.spec.ts`: "browser-height changes during a scroll leave the split phone preview unchanged" |
+| A viewport resize while the app is partly scrolled is applied at the top, keeping the download bar reachable | `scroll.spec.ts`: "a viewport resize while partly scrolled is applied at the top" |
 | A saved project file round-trips the settings and the pictures | `project.spec.ts`: "a saved project reopens with its settings and pictures" |
 | The no-WebGL fallback still shows its message, settings and downloads | `view.spec.ts`: "the no-WebGL fallback still shows its message" |
 | The Feedback button opens the dialog; the form sends message, screenshots and optional email | `feedback.spec.ts`: "the Feedback button opens the dialog and the form sends message, screenshots and email" |
