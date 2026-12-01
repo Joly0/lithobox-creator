@@ -36,8 +36,27 @@ test('a transient zero viewport-unit measurement does not collapse the phone app
         return descriptor.get!.call(this);
       },
     });
+    // A restored tab can also report a zero window height, so the startup fallback reads 0 too.
+    const windowDescriptor =
+      Object.getOwnPropertyDescriptor(window, 'innerHeight') ?? Object.getOwnPropertyDescriptor(Window.prototype, 'innerHeight');
+    if (!windowDescriptor?.get) throw new Error('innerHeight getter unavailable');
+    let zeroWindow = true;
+    Object.defineProperty(window, 'innerHeight', {
+      ...windowDescriptor,
+      get(this: Window) {
+        if (zeroWindow) return 0;
+        return windowDescriptor.get!.call(this);
+      },
+    });
+    (window as unknown as { __flipZeroWindow: () => void }).__flipZeroWindow = () => {
+      zeroWindow = false;
+    };
   });
   await open(page, '/');
+  // Both startup readings were zero, so no pixel height was pinned. Flip the flag and let the
+  // first real resize apply the measured height.
+  await page.evaluate(() => (window as unknown as { __flipZeroWindow: () => void }).__flipZeroWindow());
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
   await expect.poll(() => page.locator('#app').evaluate((el) => el.clientHeight)).toBe(900);
   await expect(page.locator('#splitter')).toBeVisible();
 });

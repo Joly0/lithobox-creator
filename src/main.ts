@@ -922,14 +922,17 @@ heightProbe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;po
 heightProbe.setAttribute('aria-hidden', 'true');
 document.body.append(heightProbe);
 let lastResizeWidth = window.innerWidth;
-// A restored mobile tab can briefly report zero viewport units during startup.
-let lastResizeHeight = heightProbe.clientHeight || window.innerHeight;
+// A restored mobile tab can briefly report zero viewport units and a zero window height at
+// startup. Never pin such a height: without the pin the CSS svh rule sizes the app once the
+// window has one, and the first positive measurement is applied even while scrolled.
+const startHeight = heightProbe.clientHeight || window.innerHeight;
+let lastResizeHeight = startHeight;
 let catchUpResize = false;
 function setStableHeight(height: number): void {
   app.style.height = `${height}px`;
   learn.style.minHeight = `${height}px`;
 }
-setStableHeight(lastResizeHeight);
+if (startHeight > 0) setStableHeight(startHeight);
 function resizePreview(e?: Event): void {
   const bounds = app.getBoundingClientRect();
   if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) {
@@ -939,7 +942,7 @@ function resizePreview(e?: Event): void {
   const height = heightProbe.clientHeight;
   if (height === 0) return;
   if (!catchUpResize && window.innerWidth === lastResizeWidth && height === lastResizeHeight) return;
-  if (!catchUpResize && window.innerWidth === lastResizeWidth && window.scrollY > 0) return;
+  if (!catchUpResize && window.innerWidth === lastResizeWidth && lastResizeHeight > 0 && window.scrollY > 0) return;
   catchUpResize = false;
   lastResizeWidth = window.innerWidth;
   lastResizeHeight = height;
