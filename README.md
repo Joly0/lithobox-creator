@@ -1,29 +1,47 @@
 # Lithobox Creator
 
-Turn your photos into 3D printable lithophane lamps, light boxes and
-ornaments, right in the browser. Pick one of nine shapes, from a light box
-with five pictures to a cylinder lamp, ball lamp, lampshade or ornament, add
-your photos, set the sizes and closures, and download print ready STL or 3MF
-files. Any size works, from a small ornament to a 21 cm box. Free, open
-source, and your photos never leave your device.
+**Turn your photos into 3D printable lithophane lamps, light boxes and ornaments, right in the browser.**
 
-**Live version:** https://lithobox.app
+**[Open Lithobox Creator at lithobox.app](https://lithobox.app)**
+
+![A 3D printed lithophane light box with a sun and hills photo glowing on its sides.](public/img/lithophane-box-gallery.jpg)
+
+![A 3D printed cylinder lithophane lamp glowing with a photo wrapped around it.](public/img/lithophane-cylinder-lamp-gallery.jpg)
+
+![A 3D printed lithophane ball lamp glowing with a photo wrapped around it.](public/img/lithophane-ball-lamp-gallery.jpg)
+
+Pick one of nine shapes, from a light box with five pictures to a cylinder lamp, ball
+lamp, lampshade or ornament, add your photos, set the sizes and closures, and
+download print ready STL or 3MF files. Any size works, from a small ornament to a
+21 cm box. Free, open source, and your photos never leave your device.
+
+## How it works
+
+1. **Pick a shape and size.** Nine shapes from a 6 cm ornament to a 21 cm light box,
+   with ready sizes for common print beds.
+2. **Add your photos.** Crop, tone and place each photo. The preview lights them from
+   inside, so you see the result before printing.
+3. **Download and print.** 3MF with print settings for Bambu Studio and OrcaSlicer, or
+   STL for any slicer. White PLA, 100 % infill.
 
 ## Shapes
 
-- **Box:** up to five pictures (four sides plus one on top), five lid closures,
+Every shape has its own page on the site, with its own pictures and settings. Open one
+to start with that shape already chosen.
+
+- **[Box](https://lithobox.app/lithophane-box/)**: up to five pictures (four sides plus one on top), five lid closures,
   lamp seat, cable options, optional battery tray and base text.
-- **Flat picture:** light box, open stand, plain picture with a hanging loop,
+- **[Flat picture](https://lithobox.app/lithophane-frame/)**: light box, open stand, plain picture with a hanging loop,
   or a slim frame with a groove for an LED strip.
-- **Cylinder lamp:** one to four pictures wrapped around a tube, optional top ring.
-- **Arc:** one picture bent in a shallow curve.
-- **Polygon lamp:** 3, 5, 6 or 8 sides, same lid closures as the box.
-- **Lampshade:** cone or cylinder, hanging or standing, with one to four pictures around it.
-- **Ball lamp:** a photo band around a ball, with an optional second photo on
+- **[Cylinder lamp](https://lithobox.app/lithophane-lamp/)**: one to four pictures wrapped around a tube, optional top ring.
+- **[Arc](https://lithobox.app/lithophane-arc/)**: one picture bent in a shallow curve.
+- **[Polygon lamp](https://lithobox.app/lithophane-polygon-lamp/)**: 3, 5, 6 or 8 sides, same lid closures as the box.
+- **[Lampshade](https://lithobox.app/lithophane-lampshade/)**: cone or cylinder, hanging or standing, with one to four pictures around it.
+- **[Ball lamp](https://lithobox.app/lithophane-ball-lamp/)**: a photo band around a ball, with an optional second photo on
   the back.
-- **Ornament:** small flat picture cut to a circle, star, hexagon or heart,
+- **[Ornament](https://lithobox.app/lithophane-ornament/)**: small flat picture cut to a circle, star, hexagon or heart,
   printing lying flat.
-- **Heart:** flat picture with a heart outline and a flat bottom.
+- **[Heart](https://lithobox.app/lithophane-heart/)**: flat picture with a heart outline and a flat bottom.
 
 ## Features
 
