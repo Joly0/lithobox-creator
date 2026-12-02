@@ -1,19 +1,19 @@
 {
   "box": {
-    "title": "Creare una light box a litofania (STL/3MF) | Lithobox Creator",
-    "heading": "Creare una light box a litofania",
-    "description": "Generatore di light box a litofania gratuito nel browser: metti fino a cinque foto su una light box da stampare in 3D con coperchio, sede della lampada e uscita del cavo, dalla mini box da 7 cm alla box XL da 21 cm. Scarica in STL o 3MF, non viene caricato nulla.",
-    "intro": "Trasforma le tue foto in una light box a litofania da stampare in 3D. Quattro immagini vanno sui lati e una quinta facoltativa nel coperchio, e una luce a pile o una candela tea light nella base le fa brillare. Scegli una dimensione, dalla mini box da 7 cm alla box da 21 cm che entra in un piano di stampa da 256 mm, oppure imposta la tua, poi scegli una delle cinque chiusure del coperchio, un'uscita del cavo, un vano batterie e un testo sulla base. Scaricala in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
-    "shapes": "Forme della box: una light box a quattro lati con una quinta immagine facoltativa nel coperchio, dalla mini box da 7 cm alla box XL da 21 cm.",
+    "title": "Creare una scatola luminosa a litofania (STL/3MF) | Lithobox Creator",
+    "heading": "Creare una scatola luminosa a litofania",
+    "description": "Generatore di scatola luminosa a litofania gratuito nel browser: metti fino a cinque foto su una scatola luminosa da stampare in 3D con coperchio, sede della lampada e uscita del cavo, dalla mini scatola da 7 cm alla scatola XL da 21 cm. Scarica in STL o 3MF, non viene caricato nulla.",
+    "intro": "Trasforma le tue foto in una scatola luminosa a litofania da stampare in 3D. Quattro immagini vanno sui lati e una quinta facoltativa nel coperchio, e una luce a pile o una candela votiva nella base le fa brillare. Scegli una dimensione, dalla mini scatola da 7 cm alla scatola da 21 cm che entra in un piatto di stampa da 256 mm, oppure imposta la tua, poi scegli una delle cinque chiusure del coperchio, un'uscita del cavo, un vano batterie e un testo sulla base. Scaricala in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
+    "shapes": "Forme della scatola: una scatola luminosa a quattro lati con una quinta immagine facoltativa nel coperchio, dalla mini scatola da 7 cm alla scatola XL da 21 cm.",
     "features": "Funzioni: fino a cinque foto, cinque chiusure del coperchio, un'uscita del cavo, un vano batterie e un testo sulla base, con un'anteprima della lampada in diretta prima dell'esportazione.",
-    "imageAlt": "Una light box a litofania stampata in 3D, con le foto di un sole sulle colline che brillano con la luce al suo interno"
+    "imageAlt": "Una scatola luminosa a litofania stampata in 3D, con una foto di un sole sulle colline che brilla con la luce al suo interno"
   },
   "panel": {
-    "title": "Creare una litofania piatta: cornice e light box (STL/3MF) | Lithobox Creator",
-    "heading": "Creare una litofania piatta: cornice e light box",
-    "description": "Generatore di litofanie piatte gratuito nel browser: trasforma una foto in una litofania da stampare in 3D, da sola, in una light box, su un piede o in una cornice sottile a LED. Scarica in STL o 3MF, non viene caricato nulla.",
-    "intro": "Trasforma una foto in una litofania piatta da stampare in 3D e scegli come si illumina: una light box dietro l'immagine, un piede aperto con supporto per una luce a pile, una cornice sottile con scanalatura per una striscia LED, o la litofania da sola. I formati quadrato, orizzontale e verticale sono pronti, oppure imposta i tuoi. Le immagini piatte si fanno anche come litofanie a colori, con strati ciano, magenta e giallo su stampanti a quattro filamenti. Scaricala in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
-    "shapes": "Forme della cornice: una litofania piatta da sola, in una light box, su un piede aperto o in una cornice sottile a LED, in formato quadrato, orizzontale o verticale.",
+    "title": "Creare una litofania piatta: cornice e scatola luminosa (STL/3MF) | Lithobox Creator",
+    "heading": "Creare una litofania piatta: cornice e scatola luminosa",
+    "description": "Generatore di litofanie piatte gratuito nel browser: trasforma una foto in una litofania da stampare in 3D, da sola, in una scatola luminosa, su un piede o in una cornice sottile a LED. Scarica in STL o 3MF, non viene caricato nulla.",
+    "intro": "Trasforma una foto in una litofania piatta da stampare in 3D e scegli come si illumina: una scatola luminosa dietro l'immagine, un piede aperto con supporto per una luce a pile, una cornice sottile con scanalatura per una striscia LED, o la litofania da sola. I formati quadrato, orizzontale e verticale sono pronti, oppure imposta i tuoi. Le immagini piatte si fanno anche come litofanie a colori, con strati ciano, magenta e giallo su stampanti a quattro filamenti. Scaricala in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
+    "shapes": "Forme della cornice: una litofania piatta da sola, in una scatola luminosa, su un piede aperto o in una cornice sottile a LED, in formato quadrato, orizzontale o verticale.",
     "features": "Funzioni: formati quadrato, orizzontale e verticale, una scanalatura per una striscia LED, un supporto per una luce a pile e litofanie a colori in ciano, magenta e giallo.",
     "imageAlt": "Una litofania piatta incorniciata che brilla con una foto di un sole sulle colline, illuminata da dietro"
   },
@@ -24,7 +24,7 @@
     "intro": "Trasforma le tue foto in una lampada a sfera a litofania da stampare in 3D. Una fascia di foto gira attorno alla sfera, con una seconda foto facoltativa sul retro. Usala per sostituire la sfera in vetro di una lampada esistente, o posala su una base stampata con portalampada E27 o luce a pile, da 16 a 25 cm di diametro. Scaricala in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
     "shapes": "Forme della lampada a sfera: una fascia di foto attorno a un globo che sostituisce una sfera in vetro, o su una base con portalampada E27 o luce a pile.",
     "features": "Funzioni: una seconda foto sul retro, una base con portalampada E27 o luce a pile, diversi diametri e un'anteprima della lampada che mostra il brillio.",
-    "imageAlt": "Una lampada a sfera a litofania stampata in 3D che brilla con una foto di un sole sulle colline avvolta attorno a lei, illuminata dall'interno"
+    "imageAlt": "Una lampada a sfera a litofania stampata in 3D che brilla con una foto di un sole sulle colline avvolta intorno a essa, illuminata dall'interno"
   },
   "shade": {
     "title": "Creare un paralume a litofania (STL/3MF) | Lithobox Creator",
@@ -41,16 +41,16 @@
     "description": "Generatore di pendenti gratuito nel browser: trasforma una foto in un piccolo pendente da stampare in 3D a forma di cerchio, stella, esagono o cuore, con un'asola per appenderlo. Scarica in STL o 3MF, non viene caricato nulla.",
     "intro": "Trasforma una foto in un piccolo pendente a litofania da stampare in 3D, per l'albero di Natale, una finestra o come regalo. Scegli una forma a cerchio, stella, esagono o cuore, dalla pallina da 6 cm alla stella da 8 cm, aggiungi un'asola per appenderlo e stampalo sdraiato in piano. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
     "shapes": "Forme del pendente: una forma a cerchio, stella, esagono o cuore con un'asola per appenderlo, dalla pallina da 6 cm alla stella da 8 cm.",
-    "features": "Funzioni: quattro forme, un'asola, dimensioni da 6 a 8 cm, un orientamento di stampa in piano e un'anteprima della lampada del brillio.",
+    "features": "Funzioni: quattro forme, un'asola, dimensioni da 6 a 8 cm, un orientamento di stampa in piano e un'anteprima della lampada che mostra la luce.",
     "imageAlt": "Un pendente a litofania rotondo stampato in 3D con la sua asola, che brilla con una foto di un sole sulle colline"
   },
   "heart": {
     "title": "Creare un cuore a litofania (STL/3MF) | Lithobox Creator",
     "heading": "Creare un cuore a litofania",
-    "description": "Generatore di cuori a litofania gratuito nel browser: trasforma una foto in un cuore a litofania da stampare in 3D da appendere, illuminato da una light box, un piede o una base. Scarica in STL o 3MF, non viene caricato nulla.",
-    "intro": "Trasforma una foto in un cuore a litofania da stampare in 3D, un regalo personale per San Valentino, un matrimonio o un anniversario. Appendi il cuore da solo, o illuminalo da dietro con una light box, un piede aperto con supporto per una luce a pile o una base con la luce sdraiata dietro. Dimensioni da 9 a 16 cm, oppure imposta le tue. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
-    "shapes": "Forme del cuore: un cuore a litofania da appendere da solo, o illuminato da dietro da una light box, un piede aperto o una base.",
-    "features": "Funzioni: un foro per appenderlo, opzioni light box, piede e base, dimensioni da 9 a 16 cm e un'anteprima della lampada che mostra il brillio.",
+    "description": "Generatore di cuori a litofania gratuito nel browser: trasforma una foto in un cuore a litofania da stampare in 3D da appendere, illuminato da una scatola luminosa, un piede o una base. Scarica in STL o 3MF, non viene caricato nulla.",
+    "intro": "Trasforma una foto in un cuore a litofania da stampare in 3D, un regalo personale per San Valentino, un matrimonio o un anniversario. Appendi il cuore da solo, o illuminalo da dietro con una scatola luminosa, un piede aperto con supporto per una luce a pile o una base con la luce dietro. Dimensioni da 9 a 16 cm, oppure imposta le tue. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
+    "shapes": "Forme del cuore: un cuore a litofania da appendere da solo, o illuminato da dietro da una scatola luminosa, un piede aperto o una base.",
+    "features": "Funzioni: un foro per appenderlo, opzioni scatola luminosa, piede e base, dimensioni da 9 a 16 cm e un'anteprima della lampada che mostra il brillio.",
     "imageAlt": "Un cuore a litofania stampato in 3D sulla sua base, che brilla con una foto di un sole sulle colline illuminata da dietro"
   },
   "cylinder": {
@@ -60,7 +60,7 @@
     "intro": "Trasforma le tue foto in una lampada cilindrica a litofania da stampare in 3D. Un'immagine gira per tutto il cilindro, o più immagini stanno una accanto all'altra, e brillano quando la luce a pile nella base le attraversa. Scegli una dimensione (8 o 10 cm di diametro, o 18 cm di altezza) oppure imposta la tua, aggiungi una seconda litofania sopra e scarica la lampada in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
     "shapes": "Forme cilindriche: una lampada con un'immagine che gira per tutto il cilindro o più una accanto all'altra, con una seconda litofania facoltativa sopra.",
     "features": "Funzioni: una foto avvolta o più una accanto all'altra, una litofania facoltativa sopra, una base per luce a pile, dimensioni personalizzate e un'anteprima della lampada in diretta.",
-    "imageAlt": "Una lampada cilindrica a litofania stampata in 3D che brilla con una foto di un sole sulle colline avvolta attorno a lei, illuminata dalla luce nella sua base"
+    "imageAlt": "Una lampada cilindrica a litofania stampata in 3D che brilla con una foto di un sole sulle colline avvolta intorno a essa, illuminata dalla luce nella sua base"
   },
   "arc": {
     "title": "Creare un arco a litofania (STL/3MF) | Lithobox Creator",

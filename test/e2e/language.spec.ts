@@ -57,7 +57,7 @@ test('switching the language on a shape page keeps the shape and moves to its pa
   await expect(page.locator('#shapes .shape[data-shape="box"]')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#tab-design')).toContainText('Forme');
   await built(page);
-  await expect(page).toHaveTitle(/boîte lumineuse lithophanie/i);
+  await expect(page).toHaveTitle(/boîte lumineuse à lithophanie/i);
 });
 
 test('switching the language on an English shape page moves to the localized page', async ({ page }) => {
