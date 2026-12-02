@@ -32,7 +32,7 @@
   "content.step3.body": "3MF con le impostazioni di stampa per Bambu Studio e OrcaSlicer, oppure STL per qualsiasi slicer. PLA bianco, riempimento al 100 %.",
   "content.shapes": "Crea litofanie",
   "content.shape.lithophane-box.name": "Scatola luminosa",
-  "content.shape.lithophane-box": "Fino a cinque foto su una scatola luminosa illuminata con coperchio e sede della lampada.",
+  "content.shape.lithophane-box": "Fino a cinque foto su una scatola luminosa con coperchio e sede della lampada.",
   "content.shape.lithophane-box.alt": "Una scatola luminosa a litofania stampata in 3D con una foto di sole e colline che brilla sui lati.",
   "content.shape.lithophane-frame.name": "Cornice",
   "content.shape.lithophane-frame": "Una foto, piatta o in una scatola luminosa, su un supporto o in una cornice sottile con striscia LED.",

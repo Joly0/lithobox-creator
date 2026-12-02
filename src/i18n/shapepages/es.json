@@ -75,9 +75,9 @@
     "title": "Crear una lámpara poligonal de litofanía (STL/3MF) | Lithobox Creator",
     "heading": "Crear una lámpara poligonal de litofanía",
     "description": "Generador de lámparas poligonales gratis en el navegador: construye una lámpara de 3, 5, 6 u 8 lados con una foto por lado, una tapa y una lámpara dentro. Descarga en STL o 3MF, no se sube nada.",
-    "intro": "Convierte tus fotos en una lámpara poligonal de litofanía para imprimir en 3D. Elige 3, 5, 6 u 8 lados planos y una imagen va en cada uno, con una tapa poligonal encima que sujeta sus bordes superiores y puede cerrarse con imanes. Una luz de pilas o una lámpara dentro hace brillar las imágenes. Los ajustes predefinidos construyen un hexágono pequeño o mediano, o una linterna de 8 lados, y el ancho de lado, la altura y la tapa los ajustas tú. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
-    "shapes": "Formas poligonales: una lámpara de 3, 5, 6 u 8 lados planos, una litofanía por lado, una tapa poligonal y un ajuste de linterna para la versión de 8 lados.",
-    "features": "Funciones: 3, 5, 6 u 8 lados, una litofanía por lado, una tapa con imanes opcionales, un ajuste de linterna y una vista previa de la lámpara en directo antes de exportar.",
+    "intro": "Convierte tus fotos en una lámpara poligonal de litofanía para imprimir en 3D. Elige 3, 5, 6 u 8 lados planos y una imagen va en cada uno, con una tapa poligonal encima que sujeta sus bordes superiores y puede cerrarse con imanes. Una luz de pilas o una lámpara dentro hace brillar las imágenes. Los ajustes predefinidos construyen un hexágono pequeño o mediano, o un farol de 8 lados, y el ancho de lado, la altura y la tapa los ajustas tú. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas poligonales: una lámpara de 3, 5, 6 u 8 lados planos, una litofanía por lado, una tapa poligonal y un ajuste de farol para la versión de 8 lados.",
+    "features": "Funciones: 3, 5, 6 u 8 lados, una litofanía por lado, una tapa con imanes opcionales, un ajuste de farol y una vista previa de la lámpara en directo antes de exportar.",
     "imageAlt": "Una lámpara de litofanía hexagonal impresa en 3D que brilla con fotos en sus lados, iluminada desde dentro"
   }
 }

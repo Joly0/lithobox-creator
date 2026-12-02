@@ -584,7 +584,7 @@
   "shape.polygon.preset.medium": "Hexágono mediano",
   "shape.polygon.preset.medium.chip": "Hexágono mediano",
   "shape.polygon.preset.lantern": "Farol, 8 lados",
-  "shape.polygon.preset.lantern.chip": "Linterna, 8 lados",
+  "shape.polygon.preset.lantern.chip": "Farol, 8 lados",
   "info.polygon": "{n} lados, litofanías {w} × {h} mm, {t} mm de grosor; {f} mm entre caras, {c} mm entre esquinas",
   "slot.side1": "Lado 1",
   "slot.side2": "Lado 2",

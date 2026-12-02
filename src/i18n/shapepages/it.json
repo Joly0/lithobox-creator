@@ -41,7 +41,7 @@
     "description": "Generatore di pendenti gratuito nel browser: trasforma una foto in un piccolo pendente da stampare in 3D a forma di cerchio, stella, esagono o cuore, con un'asola per appenderlo. Scarica in STL o 3MF, non viene caricato nulla.",
     "intro": "Trasforma una foto in un piccolo pendente a litofania da stampare in 3D, per l'albero di Natale, una finestra o come regalo. Scegli una forma a cerchio, stella, esagono o cuore, dalla pallina da 6 cm alla stella da 8 cm, aggiungi un'asola per appenderlo e stampalo sdraiato in piano. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
     "shapes": "Forme del pendente: una forma a cerchio, stella, esagono o cuore con un'asola per appenderlo, dalla pallina da 6 cm alla stella da 8 cm.",
-    "features": "Funzioni: quattro forme, un'asola, dimensioni da 6 a 8 cm, un orientamento di stampa in piano e un'anteprima della lampada che mostra la luce.",
+    "features": "Funzioni: quattro forme, un'asola, dimensioni da 6 a 8 cm, un orientamento di stampa in piano e un'anteprima della lampada che mostra il brillio.",
     "imageAlt": "Un pendente a litofania rotondo stampato in 3D con la sua asola, che brilla con una foto di un sole sulle colline"
   },
   "heart": {
