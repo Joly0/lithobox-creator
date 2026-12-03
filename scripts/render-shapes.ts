@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, type ElementHandle, type Page } from '@playwright/test';
+import { chromium, type BrowserContext, type ElementHandle, type Page } from '@playwright/test';
 
 type Handle = ElementHandle<Node>;
 
@@ -28,10 +28,12 @@ interface ShapeShot {
   zoom: number;
   /** Per-shape floor for the bright-pixel share, when a shape glows softer than the rest. */
   minGlow?: number;
+  /** The print view shot (every part on its plate in print position, unlit), with its own camera angle. */
+  print?: { az: number; el: number; zoom: number };
 }
 
 const SHAPES: ShapeShot[] = [
-  { id: 'box', slug: 'lithophane-box', az: 0.35, el: 0.12, zoom: 0 },
+  { id: 'box', slug: 'lithophane-box', az: 0.35, el: 0.12, zoom: 0, print: { az: 0.4, el: 0.95, zoom: -2 } },
   { id: 'panel', slug: 'lithophane-frame', az: 0.18, el: 0.1, zoom: 0 },
   { id: 'cylinder', slug: 'lithophane-cylinder-lamp', az: 3.0, el: 0.16, zoom: 1 },
   { id: 'arc', slug: 'lithophane-arc', az: 0.4, el: 0.22, zoom: 0 },
@@ -55,6 +57,17 @@ const SHOTS = [
 // opaque there, so nothing needs to be painted behind it.
 const BACKGROUND = [18, 20, 24];
 
+// The print view keeps the canvas transparent over the app's light stage grey
+// (--stage in style.css), and that is what its shot keeps: the plain parts on
+// their plates. The pinned preview gets that grey painted behind the canvas, so
+// nothing else on the page shows through.
+const STAGE_BACKGROUND = [233, 232, 228];
+
+// RENDER_KINDS=print (or share,gallery,...) renders only those kinds, so one new
+// view does not re-render, and churn, the checked-in images of the others.
+const KINDS = process.env.RENDER_KINDS ? new Set(process.env.RENDER_KINDS.split(',')) : null;
+const kindWanted = (kind: string) => !KINDS || KINDS.has(kind);
+
 /** The rendered image's pixel statistics, computed in the page (no JPEG decoder in Node).
  * Guards against the classic render mistakes: a blank or flat shot, an unlit grey
  * mesh, a clipped object, and a background that is not the neutral one. */
@@ -65,7 +78,7 @@ interface ShotCheck {
   borderHits: number;
 }
 
-async function checkShot(page: Page, jpg: Buffer, w: number, h: number): Promise<ShotCheck> {
+async function checkShot(page: Page, jpg: Buffer, w: number, h: number, bg: number[] = BACKGROUND): Promise<ShotCheck> {
   const b64 = jpg.toString('base64');
   return page.evaluate(
     async ({ data, w, h, bg }) => {
@@ -85,6 +98,9 @@ async function checkShot(page: Page, jpg: Buffer, w: number, h: number): Promise
       let y0 = h;
       let y1 = 0;
       let borderHits = 0;
+      // on the dark lamp-view background the object is what glows; on the light
+      // print-view grey it is whatever differs from that grey
+      const lightBg = bg[0] + bg[1] + bg[2] > 3 * 128;
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           const i = (y * w + x) * 4;
@@ -96,7 +112,7 @@ async function checkShot(page: Page, jpg: Buffer, w: number, h: number): Promise
           // the frame check looks at the bright pixels of the object only: the app's
           // floor grid runs out to the horizon and may touch the frame by design.
           // A few stray pixels are JPEG noise; a real cut shows a whole run of them.
-          if (lum > 150) {
+          if (lightBg ? off > 45 : lum > 150) {
             if (x < x0) x0 = x;
             if (x > x1) x1 = x;
             if (y < y0) y0 = y;
@@ -113,7 +129,7 @@ async function checkShot(page: Page, jpg: Buffer, w: number, h: number): Promise
         borderHits,
       };
     },
-    { data: b64, w, h, bg: BACKGROUND },
+    { data: b64, w, h, bg },
   );
 }
 
@@ -209,28 +225,101 @@ async function hideUi(page: Page): Promise<Handle> {
 }
 
 /** Orbit and tilt the camera from the framed default, then back off a little. */
-async function aimCamera(page: Page, shape: ShapeShot, w: number, h: number): Promise<void> {
+async function aimCamera(page: Page, angle: { az: number; el: number; zoom: number }, w: number, h: number): Promise<void> {
   // re-centre first: the frame was made for the previous aspect. A DOM click, not a
   // Playwright one: the pinned preview covers the button, so a real pointer cannot
   // reach it (the app's own handler still runs).
   await page.evaluate(() => document.getElementById('frame')!.click());
   await page.waitForTimeout(150);
   // OrbitControls turns a drag of one canvas height into a full turn
-  const dx = (shape.az * h) / (2 * Math.PI);
-  const dy = (-shape.el * h) / (2 * Math.PI);
+  const dx = (angle.az * h) / (2 * Math.PI);
+  const dy = (-angle.el * h) / (2 * Math.PI);
   const cx = w / 2;
   const cy = h / 2;
   await page.mouse.move(cx, cy);
   await page.mouse.down();
   for (let i = 1; i <= 4; i++) await page.mouse.move(cx + (dx * i) / 4, cy + (dy * i) / 4);
   await page.mouse.up();
-  // each wheel notch of 120 px backs the camera off about five percent
-  for (let i = 0; i < shape.zoom; i++) {
-    await page.mouse.wheel(0, 120);
+  // each wheel notch of 120 px backs the camera off about five percent (a negative
+  // zoom moves it in by the same steps)
+  for (let i = 0; i < Math.abs(angle.zoom); i++) {
+    await page.mouse.wheel(0, Math.sign(angle.zoom) * 120);
     await page.waitForTimeout(60);
   }
   // let the render loop draw the new view
   await page.waitForTimeout(500);
+}
+
+/** Wait until the status line reports the finished print view; throw on a build error. */
+async function printBuilt(page: Page, timeout = 180_000): Promise<void> {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const state = await page.evaluate(() => {
+      const err = document.getElementById('statusError')?.textContent ?? '';
+      return { err: err.trim(), text: (document.getElementById('status')?.textContent ?? '').trim() };
+    });
+    if (state.err) throw new Error(`print view failed: ${state.err}`);
+    if (/Print view: .*triangles/i.test(state.text)) return;
+    if (Date.now() > deadline) throw new Error(`timed out waiting for the print view (last status: "${state.text}")`);
+    await page.waitForTimeout(250);
+  }
+}
+
+/**
+ * Capture the pinned canvas as a JPEG within the size budget, check the shot and
+ * write it. Rejects a bad shot rather than checking in a blank, cut or unlit one;
+ * RENDER_DEBUG=1 keeps a suspect shot on disk instead of failing the run.
+ */
+async function capture(
+  page: Page,
+  context: BrowserContext,
+  shot: { w: number; h: number; maxBytes: number },
+  name: string,
+  opts: { bg: number[]; glowFloor: number },
+): Promise<void> {
+  const cdp = await context.newCDPSession(page);
+  // the share image has a size budget: drop the JPEG quality until it fits
+  for (let quality = 88; ; quality -= 8) {
+    const q = Math.max(quality, 56);
+    const shotBytes = await cdp
+      .send('Page.captureScreenshot', {
+        format: 'jpeg',
+        quality: q,
+        clip: { x: 0, y: 0, width: shot.w, height: shot.h, scale: 1 },
+      })
+      .then((r: { data: string }) => Buffer.from(r.data, 'base64'));
+    if (!shot.maxBytes || shotBytes.byteLength <= shot.maxBytes) {
+      // reject a bad shot rather than checking in a blank or unlit image
+      const check = await checkShot(page, shotBytes, shot.w, shot.h, opts.bg);
+      const bad =
+        check.coverage < 0.02 ||
+        check.coverage > 0.95 ||
+        check.borderHits >= 16 ||
+        // guards against an unlit grey mesh; the shade glows soft and wide
+        // rather than in bright points, so it carries its own floor
+        check.glow < opts.glowFloor;
+      if (bad) {
+        const why =
+          `${name} looks wrong: coverage ${(check.coverage * 100).toFixed(1)}%, ` +
+          `glow ${(check.glow * 100).toFixed(1)}%, bbox ` +
+          `[${check.bbox.x0.toFixed(2)},${check.bbox.y0.toFixed(2)}..${check.bbox.x1.toFixed(2)},${check.bbox.y1.toFixed(2)}], ` +
+          `borderHits ${check.borderHits}`;
+        if (process.env.RENDER_DEBUG) {
+          writeFileSync(resolve(outDir, name), shotBytes);
+          process.stdout.write(`${name} ${shotBytes.byteLength} B SUSPECT (${why})  `);
+          break;
+        }
+        throw new Error(why);
+      }
+      writeFileSync(resolve(outDir, name), shotBytes);
+      process.stdout.write(
+        `${name} ${shotBytes.byteLength} B (glow ${(check.glow * 100).toFixed(1)}%, obj ` +
+          `[${check.bbox.x0.toFixed(2)},${check.bbox.y0.toFixed(2)}..${check.bbox.x1.toFixed(2)},${check.bbox.y1.toFixed(2)}])  `,
+      );
+      break;
+    }
+  }
+  await cdp.detach();
 }
 
 async function main(): Promise<void> {
@@ -307,64 +396,50 @@ async function main(): Promise<void> {
           // preview stays off: the images show the finished lit object, not the blue
           // build helper around it.
           await page.locator('#lamp').check();
+          // the lamp socket toggle lives in the View menu: open it, untick, close it
+          await page.locator('#viewToggle').click();
           await page.locator('#showLamp').uncheck();
+          await page.locator('#viewToggle').click();
           await page.waitForTimeout(800);
 
-          for (const shot of SHOTS) {
+          for (const shot of SHOTS.filter((s) => kindWanted(s.kind))) {
             await stageShot(page, shot.w, shot.h);
             await aimCamera(page, shape, shot.w, shot.h);
             const hidden = await hideUi(page);
             // the pinned canvas fills exactly (0, 0, w, h) and covers everything else,
-            // so a clipped capture is the shot of the canvas. Taken over CDP
+            // so a clipped capture is the shot of the canvas, taken over CDP
             // (Page.captureScreenshot): the app renders continuously, and Playwright's
             // own screenshot waits for a stable frame that SwiftShader is too slow to
             // present at this size within the timeout.
-            const cdp = await context.newCDPSession(page);
-            // the share image has a size budget: drop the JPEG quality until it fits
-            for (let quality = 88; ; quality -= 8) {
-              const q = Math.max(quality, 56);
-              const shotBytes = await cdp
-                .send('Page.captureScreenshot', {
-                  format: 'jpeg',
-                  quality: q,
-                  clip: { x: 0, y: 0, width: shot.w, height: shot.h, scale: 1 },
-                })
-                .then((r: { data: string }) => Buffer.from(r.data, 'base64'));
-              if (!shot.maxBytes || shotBytes.byteLength <= shot.maxBytes) {
-                const name = `${shape.slug}-${shot.kind}.jpg`;
-                // reject a bad shot rather than checking in a blank or unlit image
-                const check = await checkShot(page, shotBytes, shot.w, shot.h);
-                const bad =
-                  check.coverage < 0.02 ||
-                  check.coverage > 0.95 ||
-                  check.borderHits >= 16 ||
-                  // guards against an unlit grey mesh; the shade glows soft and wide
-                  // rather than in bright points, so it carries its own floor
-                  check.glow < (shape.minGlow ?? 0.0008);
-                if (bad) {
-                  const why =
-                    `${name} looks wrong: coverage ${(check.coverage * 100).toFixed(1)}%, ` +
-                    `glow ${(check.glow * 100).toFixed(1)}%, bbox ` +
-                    `[${check.bbox.x0.toFixed(2)},${check.bbox.y0.toFixed(2)}..${check.bbox.x1.toFixed(2)},${check.bbox.y1.toFixed(2)}], ` +
-                    `borderHits ${check.borderHits}`;
-                  // RENDER_DEBUG=1 keeps tuning cheap: log and check the file by eye
-                  if (process.env.RENDER_DEBUG) {
-                    writeFileSync(resolve(outDir, name), shotBytes);
-                    process.stdout.write(`${name} ${shotBytes.byteLength} B SUSPECT (${why})  `);
-                    break;
-                  }
-                  throw new Error(why);
-                }
-                writeFileSync(resolve(outDir, name), shotBytes);
-                process.stdout.write(
-                  `${name} ${shotBytes.byteLength} B (glow ${(check.glow * 100).toFixed(1)}%, obj ` +
-                    `[${check.bbox.x0.toFixed(2)},${check.bbox.y0.toFixed(2)}..${check.bbox.x1.toFixed(2)},${check.bbox.y1.toFixed(2)}])  `,
-                );
-                break;
-              }
-            }
-            await cdp.detach();
+            await capture(page, context, shot, `${shape.slug}-${shot.kind}.jpg`, {
+              bg: BACKGROUND,
+              glowFloor: shape.minGlow ?? 0.0008,
+            });
             // the frame button and the drag surface come back for the next shot
+            await hidden.evaluate((el) => (el as HTMLElement).remove());
+          }
+
+          // the print view shot (guides): every part on its own plate in the position
+          // it prints in, as the 3MF places it, lamp off, against the app's light stage
+          // grey. The preview is pinned at the shot's size first, so the print view
+          // builds and frames for it; the toggles are set through DOM events (like the
+          // frame click: the pinned preview covers the real controls).
+          if (shape.print && kindWanted('print')) {
+            const shot = { w: 1600, h: 1200, maxBytes: 0 };
+            await stageShot(page, shot.w, shot.h);
+            await page.addStyleTag({ content: `#viewport { background: rgb(${STAGE_BACKGROUND.join(' ')}) !important; }` });
+            await armBuild(page);
+            await page.evaluate(() => {
+              for (const id of ['lamp', 'printView']) {
+                const box = document.getElementById(id) as HTMLInputElement;
+                box.checked = id !== 'lamp';
+                box.dispatchEvent(new Event('change', { bubbles: true }));
+              }
+            });
+            await printBuilt(page);
+            await aimCamera(page, shape.print, shot.w, shot.h);
+            const hidden = await hideUi(page);
+            await capture(page, context, shot, `${shape.slug}-print.jpg`, { bg: STAGE_BACKGROUND, glowFloor: 0 });
             await hidden.evaluate((el) => (el as HTMLElement).remove());
           }
           process.stdout.write('\n');

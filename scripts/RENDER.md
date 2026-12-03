@@ -8,6 +8,12 @@
 | `-gallery.jpg` | 1600 x 1200 (4:3) | the gallery: the finished lit object, no UI |
 | `-card.jpg` | 320 x 320 | the square card in the shape picker |
 
+Shapes with a `print` entry in the `SHAPES` table also get one more:
+
+| Suffix | Size | Use |
+| --- | --- | --- |
+| `-print.jpg` | 1600 x 1200 (4:3) | the guides: every part on its own plate in the position it prints in (the app's print preview), lamp off, on the app's light stage grey |
+
 Every image shows the shape with the sample pictures loaded and the lamp light
 on, against the app's own neutral lamp-view background, with no UI and no
 text. The sample art carries its slot's name as a label by design; the script
