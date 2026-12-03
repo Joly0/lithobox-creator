@@ -10,13 +10,19 @@ import { join } from 'node:path';
 import { marked } from 'marked';
 import { SITE } from './pages';
 
-/** The checked-in render sizes in public/img, by file suffix (scripts/RENDER.md). */
-const IMG_SIZE: Record<string, [number, number]> = {
-  share: [1200, 630],
-  gallery: [1600, 1200],
-  print: [1600, 1200],
-  card: [320, 320],
-};
+/** A JPEG's pixel size from its frame header, so every checked-in image carries its true size. */
+export function jpegSize(file: string): [number, number] {
+  const b = readFileSync(file);
+  if (b[0] !== 0xff || b[1] !== 0xd8) throw new Error(`${file} is not a JPEG`);
+  // walk the segments to the first start-of-frame marker (baseline, extended or progressive)
+  for (let i = 2; i + 9 < b.length; ) {
+    if (b[i] !== 0xff) throw new Error(`${file}: broken JPEG segment at ${i}`);
+    const marker = b[i + 1];
+    if (marker >= 0xc0 && marker <= 0xc2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  throw new Error(`${file}: no JPEG frame header`);
+}
 
 /** One image the article shows: where it lives in public/img and its pixel size. */
 export interface GuideImage {
@@ -89,10 +95,9 @@ function guideBody(html: string, source: string): { body: string; images: GuideI
   const images: GuideImage[] = [];
   const body = html
     .replace(/<p><img src="\/img\/([^"]+)" alt="([^"]*)"><\/p>/g, (_, file: string, alt: string) => {
-      const size = IMG_SIZE[/-([a-z]+)\.jpg$/.exec(file)?.[1] ?? ''];
-      if (!size) throw new Error(`${source}: unknown image suffix in /img/${file}`);
       if (!alt || alt.length < 20) throw new Error(`${source}: /img/${file} needs a descriptive alt text`);
       if (!existsSync(`public/img/${file}`)) throw new Error(`${source}: public/img/${file} does not exist (npm run render:shapes)`);
+      const size = jpegSize(`public/img/${file}`);
       images.push({ src: `/img/${file}`, w: size[0], h: size[1], alt });
       return `<figure class="guide-fig"><img src="/img/${file}" alt="${escape(alt)}" width="${size[0]}" height="${size[1]}" loading="lazy" decoding="async"></figure>`;
     })
@@ -101,7 +106,26 @@ function guideBody(html: string, source: string): { body: string; images: GuideI
       return `<p class="guide-cta"><a class="btn primary guide-make" href="${href}">${text}</a></p>`;
     });
   if (!images.length) throw new Error(`${source}: the article shows no image`);
-  return { body, images };
+  return { body: steps(body), images };
+}
+
+/**
+ * Each h2 section is one step: a numbered card with its text beside (on a phone,
+ * above) its picture. What comes before the first h2 is the intro; the "make one"
+ * button leaves its step and closes the article.
+ */
+function steps(html: string): string {
+  const parts = html.split(/(?=<h2[\s>])/);
+  const intro = parts[0].startsWith('<h2') ? '' : parts.shift()!;
+  if (!parts.length) return html;
+  let cta = '';
+  const items = parts.map((part) => {
+    part = part.replace(/<p class="guide-cta">[\s\S]*?<\/p>\n?/, (m) => ((cta = m), ''));
+    const figures = part.match(/<figure[\s\S]*?<\/figure>/g) ?? [];
+    const text = figures.reduce((rest, fig) => rest.replace(fig, ''), part).trim();
+    return `<li class="guide-step"><div class="guide-step-text">${text}</div>${figures.join('')}</li>`;
+  });
+  return `${intro}<ol class="guide-steps">\n${items.join('\n')}\n</ol>\n${cta}`;
 }
 
 /** Every guide in every language that has one. */

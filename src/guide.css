@@ -25,6 +25,15 @@ body[data-guide] .breadcrumb { max-width: 760px; }
 .guide-fig { margin: 8px 0 20px; }
 .guide-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--stage); }
 .guide-fig figcaption { margin-top: 6px; color: var(--muted); font-size: 12.5px; }
+/* the steps: one numbered card each, its text beside its picture (stacked on a phone) */
+.guide-steps { margin: 20px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 14px; }
+.guide-step { counter-increment: step; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: center; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.guide-step:not(:has(figure)) { grid-template-columns: minmax(0, 1fr); }
+.guide .guide-step h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 19px; }
+.guide-step h2::before { content: counter(step); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-size: 15px; }
+.guide .guide-step p:last-child, .guide .guide-step ul:last-child { margin-bottom: 0; }
+.guide-step .guide-fig { margin: 0; }
+.guide-step .guide-fig img { border-radius: 10px; }
 /* the "make one" link into the app: the guide's one big button */
 .guide-cta { margin: 30px 0 6px; }
 .guide-cta a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; font-weight: 600; }
@@ -57,4 +66,6 @@ body[data-guide] .breadcrumb { max-width: 760px; }
   .guide { padding: 22px 16px 40px; }
   .guide-lead { font-size: 16px; }
   .guide article h2 { font-size: 20px; }
+  .guide-step { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+  .guide .guide-step h2 { font-size: 18px; }
 }

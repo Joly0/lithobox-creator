@@ -8,11 +8,18 @@
 | `-gallery.jpg` | 1600 x 1200 (4:3) | the gallery: the finished lit object, no UI |
 | `-card.jpg` | 320 x 320 | the square card in the shape picker |
 
-Shapes with a `print` entry in the `SHAPES` table also get one more:
+For the guides, shapes with a `print` or `ui` entry in the `SHAPES` table also get:
 
 | Suffix | Size | Use |
 | --- | --- | --- |
-| `-print.jpg` | 1600 x 1200 (4:3) | the guides: every part on its own plate in the position it prints in (the app's print preview), lamp off, on the app's light stage grey |
+| `-print.jpg` | 1600 x 1200 (4:3) | every part on its own plate in the position it prints in (the app's print preview), lamp off, on the app's light stage grey |
+| `-ui-shape.jpg` | 340 x 460 | the desktop sidebar on the Shape step: the shape cards |
+| `-ui-photos.jpg` | 340 x 444 | the desktop sidebar on the Photos step, the sample pictures loaded |
+| `-ui-download.jpg` | 390 wide | the phone's Print step: size, parts, bed check and the download button |
+
+The `ui` images are screenshots of the app's own interface, the only ones that
+show UI and text. The guides read each image's pixel size from the file, so a
+new kind needs no size table.
 
 Every image shows the shape with the sample pictures loaded and the lamp light
 on, against the app's own neutral lamp-view background, with no UI and no
@@ -49,6 +56,8 @@ view does not please.
 ## Notes
 
 - The script needs the build in `dist/` first; it refuses to run without it.
+- `RENDER_KINDS=print,ui npm run render:shapes -- box` renders only those kinds,
+  so adding one view does not re-render (and churn) the checked-in others.
 - `RENDER_DEBUG=1 npm run render:shapes` keeps a suspect shot on disk (marked
   `SUSPECT` in the log) instead of failing, which makes tuning angles cheap.
 - `RENDER_PORT` (default 4187) picks the preview port.

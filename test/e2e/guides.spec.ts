@@ -45,7 +45,9 @@ test('the guide renders its heading and pictures and loads no three.js', async (
   await expect(page.locator('h1')).toHaveCount(1);
   await expect(page.locator('h1')).toHaveText('How to print a lithophane');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('main img')).toHaveCount(2);
+  // six numbered steps, five with a picture
+  await expect(page.locator('ol.guide-steps > li.guide-step')).toHaveCount(6);
+  await expect(page.locator('main img')).toHaveCount(5);
   await allImagesLoaded(page);
   for (const img of await page.locator('main img').all()) {
     expect((await img.getAttribute('alt'))!.length).toBeGreaterThan(20);

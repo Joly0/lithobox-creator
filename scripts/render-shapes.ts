@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, type BrowserContext, type ElementHandle, type Page } from '@playwright/test';
+import { chromium, type Browser, type BrowserContext, type ElementHandle, type Page } from '@playwright/test';
 
 type Handle = ElementHandle<Node>;
 
@@ -30,10 +30,12 @@ interface ShapeShot {
   minGlow?: number;
   /** The print view shot (every part on its plate in print position, unlit), with its own camera angle. */
   print?: { az: number; el: number; zoom: number };
+  /** The app's own steps as UI screenshots (guides): Shape, Photos, and Print with the download button. */
+  ui?: boolean;
 }
 
 const SHAPES: ShapeShot[] = [
-  { id: 'box', slug: 'lithophane-box', az: 0.35, el: 0.12, zoom: 0, print: { az: 0.4, el: 0.95, zoom: -2 } },
+  { id: 'box', slug: 'lithophane-box', az: 0.35, el: 0.12, zoom: 0, print: { az: 0.4, el: 0.95, zoom: -2 }, ui: true },
   { id: 'panel', slug: 'lithophane-frame', az: 0.18, el: 0.1, zoom: 0 },
   { id: 'cylinder', slug: 'lithophane-cylinder-lamp', az: 3.0, el: 0.16, zoom: 1 },
   { id: 'arc', slug: 'lithophane-arc', az: 0.4, el: 0.22, zoom: 0 },
@@ -322,6 +324,98 @@ async function capture(
   await cdp.detach();
 }
 
+/** Turn off the sample pictures' slot labels: the images show no text (see main). */
+async function noSampleLabels(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    CanvasRenderingContext2D.prototype.fillText = () => {};
+    OffscreenCanvasRenderingContext2D.prototype.fillText = () => {};
+  });
+}
+
+/**
+ * Hide the 3D canvas: the UI shots crop it out anyway, and SwiftShader drawing it slows
+ * the page down enough to stall clicks. Builds still run.
+ */
+async function hideCanvas(page: Page): Promise<void> {
+  await page.addStyleTag({ content: '#viewport canvas { display: none !important; }' });
+}
+
+/**
+ * One UI screenshot, cut to a CSS-pixel box, as a JPEG. SwiftShader leaves each capture
+ * path stalled in one case: Playwright's own screenshot on the desktop page (it waits
+ * for a stable frame), DevTools' capture on the phone page.
+ */
+async function uiShot(page: Page, name: string, clip: { x: number; y: number; width: number; height: number }, via: 'cdp' | 'playwright'): Promise<void> {
+  let shot: Buffer;
+  if (via === 'cdp') {
+    const cdp = await page.context().newCDPSession(page);
+    const { data } = (await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90, clip: { ...clip, scale: 1 } })) as { data: string };
+    await cdp.detach();
+    shot = Buffer.from(data, 'base64');
+  } else {
+    shot = await page.screenshot({ type: 'jpeg', quality: 90, clip, timeout: 60_000 });
+  }
+  writeFileSync(resolve(outDir, name), shot);
+  process.stdout.write(`${name} ${shot.byteLength} B  `);
+}
+
+/**
+ * The app's three steps as the guides show them, real screenshots of the real UI. Shape
+ * and Photos are the desktop sidebar (the shape cards, then the sample pictures loaded);
+ * the download is the phone's Print step, where the facts and the download button sit
+ * together.
+ */
+async function uiShots(shape: ShapeShot): Promise<void> {
+  // a fresh browser for each: after a page with the photos loaded, SwiftShader leaves
+  // the next capture in the same browser stalled
+  const open = async (options: Parameters<Browser['newContext']>[0]) => {
+    const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    const context = await browser.newContext(options);
+    await context.route(/api\.lithobox\.app/, (route) => route.abort());
+    await context.route(/feedback\.lithobox\.app/, (route) => route.abort());
+    const page = await context.newPage();
+    await page.goto(`${appUrl}${shape.slug}/`);
+    await built(page);
+    await noSampleLabels(page);
+    return { browser, page };
+  };
+  const samples = async (page: Page) => {
+    await page.locator('#tab-pictures').click();
+    await armBuild(page);
+    await page.locator('.pic-demo').click();
+    await built(page);
+  };
+
+  const desktop = await open({ viewport: { width: 1280, height: 800 } });
+  try {
+    const page = desktop.page;
+    await hideCanvas(page);
+    const side = (await page.locator('.side').boundingBox())!;
+    // two rows of shape cards; then the photo library down to its last thumbnail
+    await uiShot(page, `${shape.slug}-ui-shape.jpg`, { x: side.x, y: side.y, width: side.width, height: 460 }, 'cdp');
+    await samples(page);
+    await builtFine(page);
+    await uiShot(page, `${shape.slug}-ui-photos.jpg`, { x: side.x, y: side.y, width: side.width, height: 444 }, 'cdp');
+  } finally {
+    await desktop.browser.close();
+  }
+
+  const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = phone.page;
+    await samples(page);
+    await page.locator('#tab-print').click();
+    await page.waitForTimeout(500);
+    // from the step tabs down to the bottom of the download bar
+    const tabs = (await page.locator('#tab-design').boundingBox())!;
+    const bar = (await page.locator('.outbar').boundingBox())!;
+    const top = Math.max(0, tabs.y - 12);
+    await uiShot(page, `${shape.slug}-ui-download.jpg`, { x: 0, y: top, width: 390, height: bar.y + bar.height - top }, 'playwright');
+  } finally {
+    await phone.browser.close();
+  }
+}
+
 async function main(): Promise<void> {
   if (!existsSync(resolve(root, 'dist/index.html')))
     throw new Error('no build found in dist/: run npm run build first');
@@ -383,10 +477,7 @@ async function main(): Promise<void> {
           // but the images must show no text: drop just the fillText calls, and the
           // same sky, sun and hills load without the word. Nothing else is affected,
           // and every shape gets a fresh context.
-          await page.evaluate(() => {
-            CanvasRenderingContext2D.prototype.fillText = () => {};
-            OffscreenCanvasRenderingContext2D.prototype.fillText = () => {};
-          });
+          await noSampleLabels(page);
           await page.locator('#tab-pictures').click();
           await armBuild(page);
           await page.locator('.pic-demo').click();
@@ -442,11 +533,13 @@ async function main(): Promise<void> {
             await capture(page, context, shot, `${shape.slug}-print.jpg`, { bg: STAGE_BACKGROUND, glowFloor: 0 });
             await hidden.evaluate((el) => (el as HTMLElement).remove());
           }
-          process.stdout.write('\n');
         } finally {
           await page.close();
           await context.close();
         }
+        // after the lamp page is closed: its continuously drawn canvas slows a second page down
+        if (shape.ui && kindWanted('ui')) await uiShots(shape);
+        process.stdout.write('\n');
       }
     } finally {
       await browser.close();
