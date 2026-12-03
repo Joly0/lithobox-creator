@@ -10,7 +10,7 @@ updated: 2026-12-03
 
 ## Scegli una forma
 
-Scegli una delle nove forme e una misura pronta per il tuo piano di stampa.
+Scegli una delle nove forme e una misura pronta per il tuo piatto di stampa.
 
 ![Il passaggio Forma di Lithobox Creator con le schede delle forme: scatola, immagine piatta, lampada cilindrica, arco, lampada poligonale e paralume](/img/lithophane-box-ui-shape.jpg)
 
@@ -32,7 +32,7 @@ come verrà stampato.
 Usa il pulsante «Scarica il 3MF per Bambu / Orca» per Bambu Studio o Orca: riempimento e brim sono già impostati.
 Per altri slicer prendi l'STL e impostali a mano.
 
-![Il passaggio Stampa di Lithobox Creator su un telefono, con la misura, i pezzi, il controllo del piano di stampa e il pulsante per scaricare il 3MF](/img/lithophane-box-ui-download.jpg)
+![Il passaggio Stampa di Lithobox Creator su un telefono, con la misura, i pezzi, il controllo del piatto di stampa e il pulsante per scaricare il 3MF](/img/lithophane-box-ui-download.jpg)
 
 ## Slicing e stampa
 
