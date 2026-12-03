@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { languageFromPath, languages } from '../src/i18n';
@@ -522,6 +523,40 @@ describe('guide pages', () => {
   const sitemap = sitemapXml('2026-12-03', languages, guidesSitemapEntries(guides, languages));
   const link = (page: string, rel: string) => [...page.matchAll(new RegExp(`<link rel="${rel}"[^>]*>`, 'g'))].map((m) => m[0]);
 
+  it('has all four English guides at their addresses, listed on the index', () => {
+    for (const slug of ['how-to-print-a-lithophane', 'best-filament-for-lithophanes', 'lithophane-blurry', 'lithophane-light']) {
+      expect(pages.map((p) => p.url), slug).toContain(`${SITE}guides/${slug}/`);
+      expect(indexes.find((i) => i.lang === 'en')!.html, slug).toContain(`<a href="${SITE}guides/${slug}/">`);
+    }
+  });
+
+  it('takes datePublished from published and dateModified from updated, and falls back to updated', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'guides-'));
+    try {
+      const write = (slug: string, extra: string) => {
+        mkdirSync(join(dir, slug));
+        writeFileSync(
+          join(dir, slug, 'en.md'),
+          `---\ntitle: T ${slug}\ndescription: D\nslug: ${slug}\nimage: lithophane-box\nupdated: 2027-02-01\n${extra}---\n\n## Step\n\n![A finished lithophane light box, glowing with a sun and hills photo lit from inside](/img/lithophane-box-gallery.jpg)\n`,
+        );
+      };
+      write('with-published', 'published: 2026-12-03\n');
+      write('without-published', '');
+      const loaded = loadGuides(dir);
+      const dates = (slug: string) => {
+        const g = loaded.find((x) => x.slug === slug)!;
+        const article = jsonLd(guidePage(template, g, loaded, languages))[0];
+        return [article.datePublished, article.dateModified];
+      };
+      expect(dates('with-published')).toEqual(['2026-12-03', '2027-02-01']);
+      expect(dates('without-published')).toEqual(['2027-02-01', '2027-02-01']);
+      write('bad-published', 'published: yesterday\n');
+      expect(() => loadGuides(dir)).toThrow(/published is not YYYY-MM-DD/);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   it('has guide 1 in English at its address', () => {
     expect(pages.map((p) => p.url)).toContain(`${SITE}guides/how-to-print-a-lithophane/`);
     expect(indexes.map((p) => p.url)).toContain(`${SITE}guides/`);
@@ -586,7 +621,8 @@ describe('guide pages', () => {
       const article = graph[0];
       expect(article.headline, url).toBe(guide.title);
       expect(article.description, url).toBe(guide.description);
-      expect(article.datePublished, url).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(article.datePublished, url).toBe(guide.published);
+      expect(guide.published <= guide.updated, `${url}: published is after updated`).toBe(true);
       expect(article.dateModified, url).toBe(guide.updated);
       expect(article.author, url).toEqual({ '@type': 'Organization', name: 'Lithobox', url: SITE });
       expect((article.image as string[])[0], url).toBe(`${SITE}img/${guide.image}-share.jpg`);

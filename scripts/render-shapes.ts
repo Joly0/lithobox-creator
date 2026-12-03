@@ -30,7 +30,7 @@ interface ShapeShot {
   minGlow?: number;
   /** The print view shot (every part on its plate in print position, unlit), with its own camera angle. */
   print?: { az: number; el: number; zoom: number };
-  /** The app's own steps as UI screenshots (guides): Shape, Photos, and Print with the download button. */
+  /** The app's own steps as UI screenshots (guides): Shape, Photos, the relief settings (Detail and thickness), and Print with the download button. */
   ui?: boolean;
 }
 
@@ -396,6 +396,18 @@ async function uiShots(shape: ShapeShot): Promise<void> {
     await samples(page);
     await builtFine(page);
     await uiShot(page, `${shape.slug}-ui-photos.jpg`, { x: side.x, y: side.y, width: side.width, height: 444 }, 'cdp');
+    // the "Lithophane relief" group with the advanced settings on: Detail, Thinnest point, Brightness curve
+    await page.evaluate(() => {
+      const adv = document.getElementById('advanced') as HTMLInputElement;
+      adv.checked = true;
+      adv.dispatchEvent(new Event('change', { bubbles: true }));
+      (document.querySelector('details.group[data-group="litho"]') as HTMLDetailsElement).open = true;
+    });
+    await page.waitForTimeout(500);
+    const group = page.locator('details.group[data-group="litho"]');
+    await group.scrollIntoViewIfNeeded();
+    const box = (await group.boundingBox())!;
+    await uiShot(page, `${shape.slug}-ui-detail.jpg`, { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 300) }, 'cdp');
   } finally {
     await desktop.browser.close();
   }

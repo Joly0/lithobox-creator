@@ -110,7 +110,7 @@ test('the make-one link opens the app with the light box selected', async ({ pag
 for (const width of [375, 1280]) {
   test(`the guide and its index have no sideways scroll at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of [GUIDE, '/guides/']) {
+    for (const path of [...GUIDES.map((g) => g.path), '/guides/']) {
       await open(page, path);
       await allImagesLoaded(page);
       await expectNoSideScroll(page);
@@ -125,21 +125,68 @@ for (const width of [375, 1280]) {
   });
 }
 
-// The look of the guide is the user's call, not a test result: these screenshots are
-// taken for review, and only after the same layout assertions as above have passed.
-test('screenshots of the guide on a phone and a desktop, after the layout checks', async ({ page }, testInfo) => {
-  for (const [name, width, height] of [
-    ['phone', 390, 844],
-    ['desktop', 1280, 900],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await open(page, GUIDE);
-    await expect(page.locator('h1')).toHaveText('How to print a lithophane');
-    await allImagesLoaded(page);
-    await expectNoSideScroll(page);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const path = testInfo.outputPath(`guide-${name}-${width}x${height}.png`);
-    await page.screenshot({ path, fullPage: true });
-    await testInfo.attach(`guide-${name}`, { path, contentType: 'image/png' });
+/** The four English guides: address, heading, number of steps and pictures, and the app shape the make-one link opens. */
+const GUIDES = [
+  { path: GUIDE, h1: 'How to print a lithophane', steps: 6, imgs: 5, make: '/lithophane-box/', shape: 'box' },
+  { path: '/guides/best-filament-for-lithophanes/', h1: 'Best filament for lithophanes', steps: 4, imgs: 2, make: '/lithophane-box/', shape: 'box' },
+  { path: '/guides/lithophane-blurry/', h1: 'Why is my lithophane blurry or flat?', steps: 4, imgs: 3, make: '/lithophane-box/', shape: 'box' },
+  { path: '/guides/lithophane-light/', h1: 'Which light for a lithophane?', steps: 5, imgs: 3, make: '/lithophane-lampshade/', shape: 'shade' },
+] as const;
+
+test('the guides index lists all four guides', async ({ page }) => {
+  await open(page, '/guides/');
+  await expect(page.locator('.guide-list li')).toHaveCount(GUIDES.length);
+  for (const g of GUIDES) {
+    const link = page.locator('.guide-list a', { hasText: g.h1 });
+    await expect(link).toHaveCount(1);
+    expect(local((await link.getAttribute('href'))!)).toBe(g.path);
   }
 });
+
+for (const g of GUIDES) {
+  test(`${g.path}: heading, steps, pictures and the make-one link`, async ({ page }) => {
+    await open(page, g.path);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toHaveText(g.h1);
+    await expect(page.locator('ol.guide-steps > li.guide-step')).toHaveCount(g.steps);
+    await expect(page.locator('main img')).toHaveCount(g.imgs);
+    await allImagesLoaded(page);
+    for (const img of await page.locator('main img').all()) {
+      expect((await img.getAttribute('alt'))!.length).toBeGreaterThan(20);
+      await expect(img).toHaveAttribute('loading', 'lazy');
+    }
+    await expect(page.locator('canvas')).toHaveCount(0);
+    const make = page.locator('a.guide-make');
+    await expect(make).toHaveCount(1);
+    expect(local((await make.getAttribute('href'))!)).toBe(g.make);
+    await open(page, g.make);
+    await built(page);
+    await expect(page.locator(`#shapes .shape[data-shape="${g.shape}"]`)).toHaveAttribute('aria-checked', 'true');
+  });
+}
+
+// The look of the guide is the user's call, not a test result: these screenshots are
+// taken for review, and only after the same layout assertions as above have passed.
+// The full-page height at 390 x 844 is logged and attached, to keep every guide at or
+// under guide 1's.
+for (const g of GUIDES) {
+  test(`screenshots of ${g.path} on a phone and a desktop, after the layout checks`, async ({ page }, testInfo) => {
+    for (const [name, width, height] of [
+      ['phone', 390, 844],
+      ['desktop', 1280, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await open(page, g.path);
+      await expect(page.locator('h1')).toHaveText(g.h1);
+      await allImagesLoaded(page);
+      await expectNoSideScroll(page);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+      const slug = g.path.split('/').filter(Boolean).pop();
+      const file = testInfo.outputPath(`${slug}-${name}-${width}x${height}.png`);
+      await page.screenshot({ path: file, fullPage: true });
+      await testInfo.attach(`${slug}-${name}-${pageHeight}px`, { path: file, contentType: 'image/png' });
+      console.log(`HEIGHT ${slug} ${width}x${height}: ${pageHeight} px`);
+    }
+  });
+}

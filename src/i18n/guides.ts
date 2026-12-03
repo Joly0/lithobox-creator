@@ -1,7 +1,7 @@
 // The guide pages: plain content pages at /guides/<slug>/ (English) and
 // /<lang>/guides/<slug>/ (de, fr, es, it), built next to the language and shape
 // pages. Each guide's text is Markdown in content/guides/<slug>/<lang>.md with a
-// small front matter (title, description, slug, image, updated date); this
+// small front matter (title, description, slug, image, updated date, and an optional published date); this
 // module reads it, renders it and fills the guide.html template. It runs in the
 // build (vite.config.ts) and in the page tests only: nothing in the browser
 // bundle imports it, so the Markdown dependency stays build time only.
@@ -42,8 +42,10 @@ export interface Guide {
   /** The public/img/ base name of the share image (front matter `image`). */
   image: string;
   imageAlt: string;
-  /** YYYY-MM-DD from the front matter: the page's published and modified date. */
+  /** YYYY-MM-DD from the front matter: the page's modified date. */
   updated: string;
+  /** YYYY-MM-DD from the optional front matter `published`: the first publication date; `updated` when missing. */
+  published: string;
   /** The rendered article body: no h1 (the page adds it), figures instead of bare img. */
   body: string;
   images: GuideImage[];
@@ -69,6 +71,7 @@ function parseGuide(source: string, markdown: string): Guide {
   for (const key of FRONT_KEYS) if (!front[key]) throw new Error(`${source}: front matter has no ${key}`);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(front.slug)) throw new Error(`${source}: slug "${front.slug}" is not ASCII lower-case hyphens`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(front.updated)) throw new Error(`${source}: updated is not YYYY-MM-DD: ${front.updated}`);
+  if (front.published !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(front.published)) throw new Error(`${source}: published is not YYYY-MM-DD: ${front.published}`);
   const raw = marked.parse(markdown.slice(match[0].length), { async: false }) as string;
   const { body, images } = guideBody(raw, source);
   return {
@@ -79,6 +82,7 @@ function parseGuide(source: string, markdown: string): Guide {
     image: front.image,
     imageAlt: front.imageAlt ?? `A lit lithophane made with Lithobox Creator`,
     updated: front.updated,
+    published: front.published ?? front.updated,
     body,
     images,
     source,
@@ -318,7 +322,7 @@ function headHtml(guide: Guide, all: Guide[], languages: string[]): string {
       headline: guide.title,
       description: guide.description,
       image: [share, ...guide.images.map((i) => `${SITE}${i.src.slice(1)}`)],
-      datePublished: guide.updated,
+      datePublished: guide.published,
       dateModified: guide.updated,
       inLanguage: guide.lang,
       mainEntityOfPage: { '@type': 'WebPage', '@id': url },

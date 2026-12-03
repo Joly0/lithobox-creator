@@ -15,6 +15,7 @@ For the guides, shapes with a `print` or `ui` entry in the `SHAPES` table also g
 | `-print.jpg` | 1600 x 1200 (4:3) | every part on its own plate in the position it prints in (the app's print preview), lamp off, on the app's light stage grey |
 | `-ui-shape.jpg` | 340 x 460 | the desktop sidebar on the Shape step: the shape cards |
 | `-ui-photos.jpg` | 340 x 444 | the desktop sidebar on the Photos step, the sample pictures loaded |
+| `-ui-detail.jpg` | 340 wide | the desktop sidebar's "Lithophane relief" group with the advanced settings on: Detail, Thinnest point, Brightness curve |
 | `-ui-download.jpg` | 390 wide | the phone's Print step: size, parts, bed check and the download button |
 
 The `ui` images are screenshots of the app's own interface, the only ones that

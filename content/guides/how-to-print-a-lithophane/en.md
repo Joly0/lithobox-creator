@@ -4,6 +4,7 @@ description: From photo to glowing lithophane in six steps with Lithobox Creator
 slug: how-to-print-a-lithophane
 image: lithophane-box
 imageAlt: A 3D printed lithophane light box with a sun and hills photo glowing on its sides from the light inside
+published: 2026-12-03
 updated: 2026-12-03
 ---
 
