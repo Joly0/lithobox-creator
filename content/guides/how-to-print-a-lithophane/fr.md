@@ -34,7 +34,7 @@ Pour un autre slicer, prenez le STL et réglez-les à la main.
 
 ![L'étape Imprimer de Lithobox Creator sur un téléphone, avec la taille, les pièces, la vérification du plateau et le bouton de téléchargement du 3MF](/img/lithophane-box-ui-download.jpg)
 
-## Trancher et imprimer
+## Slicer et imprimer
 
 - PLA blanc ou naturel.
 - Remplissage 100 % (déjà réglé dans le 3MF).
