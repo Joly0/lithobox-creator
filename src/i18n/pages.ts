@@ -108,9 +108,10 @@ export function shapeFromPath(path: string): string | null {
  * The sitemap for the built pages: one entry per language home page and one per shape page in every
  * language, each with the last commit date as its lastmod, the full hreflang set the page's HTML
  * carries and the page's share and gallery images as image entries for Google Images. The language
- * list is the same one that builds the pages, so the two cannot drift.
+ * list is the same one that builds the pages, so the two cannot drift. The guides pass their own
+ * ready-made entries (src/i18n/guides.ts): the same list that writes their pages.
  */
-export function sitemapXml(lastmod: string, languages: string[]): string {
+export function sitemapXml(lastmod: string, languages: string[], extraUrls: string[] = []): string {
   const homeUrl = (lang: string) => `${SITE}${lang === 'en' ? '' : `${lang}/`}`;
   const homeAlternates = languages
     .map((lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${homeUrl(lang)}"/>`)
@@ -131,6 +132,7 @@ export function sitemapXml(lastmod: string, languages: string[]): string {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
     ...languages.map(home),
     ...languages.flatMap((lang) => SHAPE_PAGES.map((page) => shape(page, lang))),
+    ...extraUrls,
     '</urlset>',
     '',
   ].join('\n');

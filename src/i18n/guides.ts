@@ -1,0 +1,455 @@
+// The guide pages: plain content pages at /guides/<slug>/ (English) and
+// /<lang>/guides/<slug>/ (de, fr, es, it), built next to the language and shape
+// pages. Each guide's text is Markdown in content/guides/<slug>/<lang>.md with a
+// small front matter (title, description, slug, image, updated date); this
+// module reads it, renders it and fills the guide.html template. It runs in the
+// build (vite.config.ts) and in the page tests only: nothing in the browser
+// bundle imports it, so the Markdown dependency stays build time only.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { marked } from 'marked';
+import { SITE } from './pages';
+
+/** The checked-in render sizes in public/img, by file suffix (scripts/RENDER.md). */
+const IMG_SIZE: Record<string, [number, number]> = {
+  share: [1200, 630],
+  gallery: [1600, 1200],
+  print: [1600, 1200],
+  card: [320, 320],
+};
+
+/** One image the article shows: where it lives in public/img and its pixel size. */
+export interface GuideImage {
+  /** Site-root path, e.g. "/img/lithophane-box-gallery.jpg". */
+  src: string;
+  w: number;
+  h: number;
+  alt: string;
+}
+
+/** One guide in one language, rendered and ready to become a page. */
+export interface Guide {
+  slug: string;
+  lang: string;
+  title: string;
+  description: string;
+  /** The public/img/ base name of the share image (front matter `image`). */
+  image: string;
+  imageAlt: string;
+  /** YYYY-MM-DD from the front matter: the page's published and modified date. */
+  updated: string;
+  /** The rendered article body: no h1 (the page adds it), figures instead of bare img. */
+  body: string;
+  images: GuideImage[];
+  /** The source file, for error messages. */
+  source: string;
+}
+
+/** The front matter keys every guide file must carry. */
+const FRONT_KEYS = ['title', 'description', 'slug', 'image', 'updated'] as const;
+
+const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/** Parse a guide file: front matter between --- markers, then Markdown. */
+function parseGuide(source: string, markdown: string): Guide {
+  const match = /^---\n([\s\S]*?)\n---\n?/.exec(markdown);
+  if (!match) throw new Error(`${source}: no front matter`);
+  const front: Record<string, string> = {};
+  for (const line of match[1].split('\n')) {
+    const kv = /^(\w+):\s*(.+)$/.exec(line);
+    if (!kv) throw new Error(`${source}: front matter line is not "key: value": ${line}`);
+    front[kv[1]] = kv[2].trim();
+  }
+  for (const key of FRONT_KEYS) if (!front[key]) throw new Error(`${source}: front matter has no ${key}`);
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(front.slug)) throw new Error(`${source}: slug "${front.slug}" is not ASCII lower-case hyphens`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(front.updated)) throw new Error(`${source}: updated is not YYYY-MM-DD: ${front.updated}`);
+  const raw = marked.parse(markdown.slice(match[0].length), { async: false }) as string;
+  const { body, images } = guideBody(raw, source);
+  return {
+    slug: front.slug,
+    lang: '',
+    title: front.title,
+    description: front.description,
+    image: front.image,
+    imageAlt: front.imageAlt ?? `A lit lithophane made with Lithobox Creator`,
+    updated: front.updated,
+    body,
+    images,
+    source,
+  };
+}
+
+/**
+ * Turn rendered Markdown into article HTML: each image becomes a lazy figure
+ * with its true checked-in size, and a paragraph that is only a link becomes
+ * the call-to-action button. Returns the body and the images it uses (for the
+ * sitemap and the tests).
+ */
+function guideBody(html: string, source: string): { body: string; images: GuideImage[] } {
+  const images: GuideImage[] = [];
+  const body = html
+    .replace(/<p><img src="\/img\/([^"]+)" alt="([^"]*)"><\/p>/g, (_, file: string, alt: string) => {
+      const size = IMG_SIZE[/-([a-z]+)\.jpg$/.exec(file)?.[1] ?? ''];
+      if (!size) throw new Error(`${source}: unknown image suffix in /img/${file}`);
+      if (!alt || alt.length < 20) throw new Error(`${source}: /img/${file} needs a descriptive alt text`);
+      if (!existsSync(`public/img/${file}`)) throw new Error(`${source}: public/img/${file} does not exist (npm run render:shapes)`);
+      images.push({ src: `/img/${file}`, w: size[0], h: size[1], alt });
+      return `<figure class="guide-fig"><img src="/img/${file}" alt="${escape(alt)}" width="${size[0]}" height="${size[1]}" loading="lazy" decoding="async"></figure>`;
+    })
+    .replace(/<p><a href="(https:\/\/lithobox\.app\/[^"]*)">([^<]+)<\/a><\/p>/g, (_, href: string, text: string) => {
+      // the "make one" link into the app: the guide's one big button
+      return `<p class="guide-cta"><a class="btn primary guide-make" href="${href}">${text}</a></p>`;
+    });
+  if (!images.length) throw new Error(`${source}: the article shows no image`);
+  return { body, images };
+}
+
+/** Every guide in every language that has one. */
+export function loadGuides(dir = 'content/guides'): Guide[] {
+  const guides: Guide[] = [];
+  for (const slug of readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)) {
+    for (const file of readdirSync(join(dir, slug))) {
+      const lang = /^([\w-]+)\.md$/.exec(file)?.[1];
+      if (!lang) continue;
+      const source = join(dir, slug, file);
+      const guide = parseGuide(source, readFileSync(source, 'utf8'));
+      if (guide.slug !== slug) throw new Error(`${source}: slug "${guide.slug}" does not match the folder "${slug}"`);
+      guide.lang = lang;
+      guides.push(guide);
+    }
+  }
+  return guides;
+}
+
+/** The address of a guide in one language: /guides/<slug>/ in English, /<lang>/guides/<slug>/ otherwise. */
+export function guideUrl(lang: string, slug: string): string {
+  return `${SITE}${lang === 'en' ? '' : `${lang}/`}guides/${slug}/`;
+}
+
+/** The address of a language's guides index. */
+export function guidesIndexUrl(lang: string): string {
+  return `${SITE}${lang === 'en' ? '' : `${lang}/`}guides/`;
+}
+
+/** The languages a guide exists in, in the site's language order. */
+export function guideLanguages(guides: Guide[], slug: string, languages: string[]): string[] {
+  return languages.filter((lang) => guides.some((g) => g.slug === slug && g.lang === lang));
+}
+
+/** The languages that have at least one guide, in the order the guide files were found. */
+export function languagesWithGuides(guides: Guide[]): string[] {
+  return [...new Set(guides.map((g) => g.lang))];
+}
+
+/** The site's language names, each written in that language. */
+const LANG_NAME: Record<string, string> = { en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano' };
+
+/** The words around a guide (breadcrumb, date line, index page, footer), per language. */
+interface GuideLabels {
+  home: string;
+  guides: string;
+  updated: string;
+  indexTitle: string;
+  indexDescription: string;
+  footerNote: string;
+}
+
+/**
+ * The guide pages' own texts. A language gets its row together with its first
+ * guide; building a guide in a language without one fails, so no page ships
+ * half in English.
+ */
+const LABELS: Record<string, GuideLabels> = {
+  en: {
+    home: 'Home',
+    guides: 'Guides',
+    updated: 'Updated',
+    indexTitle: 'Lithophane guides',
+    indexDescription: 'How-to guides for printing the lithophanes you make with Lithobox Creator.',
+    footerNote: 'Free and open source. Your photos stay on your device.',
+  },
+};
+
+function labels(lang: string): GuideLabels {
+  const row = LABELS[lang];
+  if (!row) throw new Error(`src/i18n/guides.ts has no LABELS row for ${lang}`);
+  return row;
+}
+
+/** A language's home page: the site root in English, /<lang>/ otherwise. */
+const homeUrlOf = (lang: string) => (lang === 'en' ? SITE : `${SITE}${lang}/`);
+
+/**
+ * The language switch of a guide or index page: a plain details popover with
+ * one link per site language. Each points at the same guide in that language
+ * when it exists, at that language's guides index when it has guides, and at
+ * its home page otherwise, so the switch never dead-ends.
+ */
+function langSwitch(slug: string | null, lang: string, all: Guide[], languages: string[]): string {
+  const target = (l: string) => {
+    if (slug && all.some((g) => g.slug === slug && g.lang === l)) return guideUrl(l, slug);
+    if (languagesWithGuides(all).includes(l)) return guidesIndexUrl(l);
+    return homeUrlOf(l);
+  };
+  const items = languages
+    .map((l) => {
+      const current = l === lang ? ' aria-current="true"' : '';
+      return `<a class="menu-item" lang="${l}"${current} href="${target(l)}">${LANG_NAME[l] ?? l.toUpperCase()}</a>`;
+    })
+    .join('\n      ');
+  return `<details id="langSwitch" class="lang-switch">
+      <summary class="btn small lang-button" aria-haspopup="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" /></svg><span class="lang-code">${lang.toUpperCase()}</span></summary>
+      <div class="header-menu lang-pop" role="group" aria-label="Language">
+      ${items}
+      </div>
+    </details>`;
+}
+
+/** Replace one template slot; a missing slot means the template changed under us. */
+function fill(template: string, slot: string, value: string): string {
+  const token = `<!-- ${slot} -->`;
+  if (!template.includes(token)) throw new Error(`guide template has no ${token}`);
+  return template.replace(token, value);
+}
+
+/** Asset paths climb from the page to the site root, one ../ per folder below it. */
+function rewriteAssets(html: string, url: string): string {
+  const up = '../'.repeat(url.slice(SITE.length).split('/').filter(Boolean).length);
+  return html
+    .replace(/(src|href)="\.\//g, `$1="${up}`)
+    .replace(/(src|href)="\/img\//g, `$1="${up}img/`);
+}
+
+/** The visible breadcrumb: Home, Guides, then this guide; the current page is plain text. */
+function breadcrumbHtml(homeUrl: string, lang: string, title: string, l: { home: string; guides: string }): string {
+  const sep = '<span aria-hidden="true">/</span>';
+  const guides = title ? `<a href="${guidesIndexUrl(lang)}">${escape(l.guides)}</a>` : `<span aria-current="page">${escape(l.guides)}</span>`;
+  const current = title ? `${sep}<span aria-current="page">${escape(title)}</span>` : '';
+  return `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${homeUrl}">${escape(l.home)}</a>${sep}${guides}${current}</nav>\n    `;
+}
+
+/** The shared footer of the guide pages: the app, the guides and the source repository. */
+function footerHtml(lang: string): string {
+  const l = labels(lang);
+  return `      <nav class="learn-links" aria-label="Lithobox Creator">
+        <a href="${homeUrlOf(lang)}">Lithobox Creator</a>
+        <a href="${guidesIndexUrl(lang)}">${escape(l.guides)}</a>
+        <a href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <p class="learn-note">${escape(l.footerNote)}</p>`;
+}
+
+/**
+ * What every guide page and index shares: the html lang, the brand link to the
+ * language's own home, the language switch, the breadcrumb and the footer.
+ */
+function frame(template: string, lang: string, slug: string | null, crumb: string, all: Guide[], languages: string[]): string {
+  const l = labels(lang);
+  let out = template;
+  if (!out.includes('<html lang="en">')) throw new Error('guide template has no <html lang="en">');
+  out = out.replace('<html lang="en">', `<html lang="${lang}">`);
+  if (!out.includes('class="brand-link" href="./"')) throw new Error('guide template has no brand link');
+  out = out.replace('class="brand-link" href="./"', `class="brand-link" href="${homeUrlOf(lang)}"`);
+  out = fill(out, 'guide:lang', langSwitch(slug, lang, all, languages));
+  out = fill(out, 'guide:breadcrumb', breadcrumbHtml(homeUrlOf(lang), lang, crumb, l));
+  out = fill(out, 'guide:footer', footerHtml(lang));
+  return out;
+}
+
+/** The BreadcrumbList that matches the visible breadcrumb. */
+function breadcrumbLd(lang: string, last?: { name: string; item: string }): Record<string, unknown> {
+  const l = labels(lang);
+  const crumbs = [
+    { name: l.home, item: homeUrlOf(lang) },
+    { name: l.guides, item: guidesIndexUrl(lang) },
+    ...(last ? [last] : []),
+  ];
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.item })),
+  };
+}
+
+/** JSON-LD as a script tag, with < escaped so no string can close the tag early. */
+const ldScript = (graph: Record<string, unknown>[]) =>
+  `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+
+/**
+ * The head of a guide page: title, description, self canonical, the hreflang
+ * set over the languages the guide exists in with x-default on English, the
+ * share image in Open Graph and Twitter form, and the Article and
+ * BreadcrumbList JSON-LD. No FAQPage, no HowTo.
+ */
+function headHtml(guide: Guide, all: Guide[], languages: string[]): string {
+  const url = guideUrl(guide.lang, guide.slug);
+  const share = `${SITE}img/${guide.image}-share.jpg`;
+  const alts = guideLanguages(all, guide.slug, languages);
+  const alternates = alts
+    .map((l) => `<link rel="alternate" hreflang="${l}" href="${guideUrl(l, guide.slug)}" />`)
+    .concat(`<link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.slug)}" />`)
+    .join('\n    ');
+  const graph = [
+    {
+      '@type': 'Article',
+      headline: guide.title,
+      description: guide.description,
+      image: [share, ...guide.images.map((i) => `${SITE}${i.src.slice(1)}`)],
+      datePublished: guide.updated,
+      dateModified: guide.updated,
+      inLanguage: guide.lang,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+      author: { '@type': 'Organization', name: 'Lithobox', url: SITE },
+    },
+    breadcrumbLd(guide.lang, { name: guide.title, item: url }),
+  ];
+  return `<title>${escape(guide.title)} | Lithobox Creator</title>
+    <meta name="description" content="${escape(guide.description)}" />
+    <link rel="canonical" href="${url}" />
+    ${alternates}
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:site_name" content="Lithobox Creator" />
+    <meta property="og:title" content="${escape(guide.title)}" />
+    <meta property="og:description" content="${escape(guide.description)}" />
+    <meta property="og:image" content="${share}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${escape(guide.imageAlt)}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="${share}" />
+    <meta name="twitter:image:alt" content="${escape(guide.imageAlt)}" />
+    ${ldScript(graph)}`;
+}
+
+/** The guide's article: its own h1, lead, updated date and rendered Markdown body. */
+function articleHtml(guide: Guide): string {
+  const when = new Intl.DateTimeFormat(guide.lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${guide.updated}T00:00:00Z`));
+  return `      <article>
+        <header class="guide-head">
+          <h1>${escape(guide.title)}</h1>
+          <p class="guide-lead">${escape(guide.description)}</p>
+          <p class="guide-meta">${escape(labels(guide.lang).updated)} <time datetime="${guide.updated}">${when}</time></p>
+        </header>
+${guide.body}
+      </article>`;
+}
+
+/** One guide's page from the built guide.html template. */
+export function guidePage(template: string, guide: Guide, all: Guide[], languages: string[]): string {
+  const url = guideUrl(guide.lang, guide.slug);
+  let out = frame(template, guide.lang, guide.slug, guide.title, all, languages);
+  out = fill(out, 'guide:head', headHtml(guide, all, languages));
+  out = fill(out, 'guide:article', articleHtml(guide));
+  out = out.replace('<body data-guide="">', `<body data-guide="${guide.slug}">`);
+  if (!out.includes(`data-guide="${guide.slug}"`)) throw new Error('guide template has no data-guide body attribute');
+  return rewriteAssets(out, url);
+}
+
+/** The guides index page of one language: its guides as a list of links. */
+export function guidesIndex(template: string, lang: string, all: Guide[], languages: string[]): string {
+  const url = guidesIndexUrl(lang);
+  const l = labels(lang);
+  const own = all.filter((g) => g.lang === lang);
+  if (!own.length) throw new Error(`${lang} has no guides, so it gets no guides index`);
+  const alternates = languagesWithGuides(all)
+    .filter((x) => languages.includes(x))
+    .map((x) => `<link rel="alternate" hreflang="${x}" href="${guidesIndexUrl(x)}" />`)
+    .concat(`<link rel="alternate" hreflang="x-default" href="${guidesIndexUrl('en')}" />`)
+    .join('\n    ');
+  const share = `${SITE}img/${own[0].image}-share.jpg`;
+  const title = `${l.indexTitle} | Lithobox Creator`;
+  // each guide with its card picture: the share image's square sibling in public/img
+  const list = own
+    .map(
+      (g) =>
+        `          <li><img src="/img/${g.image}-card.jpg" alt="" width="320" height="320" loading="lazy" decoding="async">` +
+        `<div><a href="${guideUrl(lang, g.slug)}">${escape(g.title)}</a><p>${escape(g.description)}</p></div></li>`,
+    )
+    .join('\n');
+  const graph = [
+    {
+      '@type': 'CollectionPage',
+      name: l.indexTitle,
+      description: l.indexDescription,
+      url,
+      inLanguage: lang,
+      hasPart: own.map((g) => ({ '@type': 'Article', headline: g.title, url: guideUrl(lang, g.slug) })),
+    },
+    breadcrumbLd(lang),
+  ];
+  let out = frame(template, lang, null, '', all, languages);
+  out = fill(
+    out,
+    'guide:head',
+    `<title>${escape(title)}</title>
+    <meta name="description" content="${escape(l.indexDescription)}" />
+    <link rel="canonical" href="${url}" />
+    ${alternates}
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="${url}" />
+    <meta property="og:site_name" content="Lithobox Creator" />
+    <meta property="og:title" content="${escape(title)}" />
+    <meta property="og:description" content="${escape(l.indexDescription)}" />
+    <meta property="og:image" content="${share}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="${share}" />
+    ${ldScript(graph)}`,
+  );
+  out = fill(
+    out,
+    'guide:article',
+    `      <article>
+        <header class="guide-head">
+          <h1>${escape(l.indexTitle)}</h1>
+          <p class="guide-lead">${escape(l.indexDescription)}</p>
+        </header>
+        <ul class="guide-list">
+${list}
+        </ul>
+      </article>`,
+  );
+  out = out.replace('<body data-guide="">', '<body data-guide="guides-index">');
+  if (!out.includes('data-guide="guides-index"')) throw new Error('guide template has no data-guide body attribute');
+  return rewriteAssets(out, url);
+}
+
+/**
+ * The guides' sitemap entries: the index page of every language that has
+ * guides, and every guide page in every language it exists in, each with the
+ * guide's updated date as its lastmod, the hreflang set its HTML carries and
+ * its images as image entries. The same lists that build the pages feed this,
+ * so pages and sitemap cannot drift.
+ */
+export function guidesSitemapEntries(guides: Guide[], languages: string[]): string[] {
+  const entry = (loc: string, lastmod: string, alternates: string, images: string) =>
+    `  <url><loc>${loc}</loc><lastmod>${lastmod}</lastmod>${alternates}${images}</url>`;
+  const img = (src: string) => `<image:image><image:loc>${src.startsWith('http') ? src : `${SITE}${src.slice(1)}`}</image:loc></image:image>`;
+  const out: string[] = [];
+  for (const lang of languagesWithGuides(guides).filter((l) => languages.includes(l))) {
+    const own = guides.filter((g) => g.lang === lang);
+    const lastmod = own.map((g) => g.updated).sort().at(-1)!;
+    const alternates = languagesWithGuides(guides)
+      .map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${guidesIndexUrl(l)}"/>`)
+      .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${guidesIndexUrl('en')}"/>`)
+      .join('');
+    out.push(entry(guidesIndexUrl(lang), lastmod, alternates, img(`${SITE}img/${own[0].image}-share.jpg`) + img(`${SITE}img/${own[0].image}-gallery.jpg`)));
+  }
+  for (const guide of guides) {
+    const alts = guideLanguages(guides, guide.slug, languages)
+      .map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${guideUrl(l, guide.slug)}"/>`)
+      .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.slug)}"/>`)
+      .join('');
+    const images = img(`${SITE}img/${guide.image}-share.jpg`) + guide.images.map((i) => img(i.src)).join('');
+    out.push(entry(guideUrl(guide.lang, guide.slug), guide.updated, alts, images));
+  }
+  return out;
+}
+
+/** The 404 page's links to the English guides index and every English guide. */
+export function notFoundGuideLinks(guides: Guide[]): { slug: string; heading: string }[] {
+  const en = guides.filter((g) => g.lang === 'en');
+  if (!en.length) return [];
+  return [{ slug: 'guides', heading: labels('en').indexTitle }, ...en.map((g) => ({ slug: `guides/${g.slug}`, heading: g.title }))];
+}

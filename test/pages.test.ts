@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { languageFromPath, languages } from '../src/i18n';
 import { getShape } from '../src/shapes';
 import { shapeTexts } from '../src/i18n/shapepages';
+import { guideLanguages, guidePage, guidesIndex, guidesIndexUrl, guidesSitemapEntries, guideUrl, loadGuides, notFoundGuideLinks } from '../src/i18n/guides';
 import { HOME_IMAGE, localizePage, notFoundPage, pageSlug, SHAPE_PAGES, shapeFromPath, shapePage, shapePagePath, shapePageUrl, SITE, sitemapXml } from '../src/i18n/pages';
 
 const html = readFileSync('index.html', 'utf8');
@@ -510,3 +511,142 @@ describe('share images and the image sitemap', () => {
     expect(boxEntry.match(/<image:image>/g)!.length).toBe(2);
   });
 });
+
+describe('guide pages', () => {
+  const template = readFileSync('guide.html', 'utf8');
+  const guides = loadGuides();
+  /** Every guide in every language that has it, built the way the vite plugin builds them. */
+  const pages = guides.map((guide) => ({ guide, url: guideUrl(guide.lang, guide.slug), html: guidePage(template, guide, guides, languages) }));
+  const guideLangs = languages.filter((lang) => guides.some((g) => g.lang === lang));
+  const indexes = guideLangs.map((lang) => ({ lang, url: guidesIndexUrl(lang), html: guidesIndex(template, lang, guides, languages) }));
+  const sitemap = sitemapXml('2026-12-03', languages, guidesSitemapEntries(guides, languages));
+  const link = (page: string, rel: string) => [...page.matchAll(new RegExp(`<link rel="${rel}"[^>]*>`, 'g'))].map((m) => m[0]);
+
+  it('has guide 1 in English at its address', () => {
+    expect(pages.map((p) => p.url)).toContain(`${SITE}guides/how-to-print-a-lithophane/`);
+    expect(indexes.map((p) => p.url)).toContain(`${SITE}guides/`);
+  });
+
+  it('gives every guide one h1, its language and a self canonical', () => {
+    for (const { guide, url, html: page } of pages) {
+      expect(page.match(/<h1[\s>]/g)?.length, url).toBe(1);
+      expect(page, url).toContain(`<h1>${guide.title}</h1>`);
+      expect(page, url).toContain(`<html lang="${guide.lang}">`);
+      expect(link(page, 'canonical'), url).toEqual([`<link rel="canonical" href="${url}" />`]);
+      expect(page, url).toContain(`<meta property="og:url" content="${url}" />`);
+      // no template slot is left unfilled
+      expect(page, url).not.toMatch(/<!-- guide:/);
+    }
+  });
+
+  it('carries the complete hreflang set: every language the guide exists in, and x-default on English', () => {
+    for (const { guide, url, html: page } of pages) {
+      const langs = guideLanguages(guides, guide.slug, languages);
+      expect(langs, url).toContain('en');
+      const expected = [
+        ...langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${guideUrl(l, guide.slug)}" />`),
+        `<link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.slug)}" />`,
+      ];
+      expect(link(page, 'alternate'), url).toEqual(expected);
+    }
+  });
+
+  it('points og:image and twitter:image at a share image that exists', () => {
+    for (const { guide, url, html: page } of pages) {
+      const share = `${SITE}img/${guide.image}-share.jpg`;
+      expect(page, url).toContain(`<meta property="og:image" content="${share}" />`);
+      expect(page, url).toContain(`<meta name="twitter:image" content="${share}" />`);
+      expect(page, url).toContain('<meta name="twitter:card" content="summary_large_image" />');
+      expect(existsSync(join('public/img', `${guide.image}-share.jpg`)), url).toBe(true);
+      expect(guide.imageAlt.length, url).toBeGreaterThan(20);
+    }
+  });
+
+  it('shows real, sized, lazy images with a descriptive alt, all checked in', () => {
+    for (const { guide, url, html: page } of pages) {
+      const imgs = [...page.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+      expect(imgs.length, url).toBe(guide.images.length);
+      for (const img of imgs) {
+        expect(img, url).toMatch(/ width="\d+" height="\d+"/);
+        expect(img, url).toContain('loading="lazy"');
+        expect(/ alt="([^"]{20,})"/.exec(img), `${url} ${img}`).toBeTruthy();
+        // two folders up from /guides/<slug>/ (three from /<lang>/guides/<slug>/) to the checked-in file
+        const src = / src="((?:\.\.\/)+)img\/([^"]+)"/.exec(img);
+        expect(src, img).toBeTruthy();
+        expect(src![1], img).toBe('../'.repeat(guide.lang === 'en' ? 2 : 3));
+        expect(existsSync(join('public/img', src![2])), img).toBe(true);
+      }
+    }
+  });
+
+  it('writes valid Article and BreadcrumbList JSON-LD that matches the visible breadcrumb', () => {
+    for (const { guide, url, html: page } of pages) {
+      const graph = jsonLd(page);
+      expect(graph.map((n) => n['@type']), url).toEqual(['Article', 'BreadcrumbList']);
+      const article = graph[0];
+      expect(article.headline, url).toBe(guide.title);
+      expect(article.description, url).toBe(guide.description);
+      expect(article.datePublished, url).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(article.dateModified, url).toBe(guide.updated);
+      expect(article.author, url).toEqual({ '@type': 'Organization', name: 'Lithobox', url: SITE });
+      expect((article.image as string[])[0], url).toBe(`${SITE}img/${guide.image}-share.jpg`);
+      // the breadcrumb data and the breadcrumb on the page name the same three steps
+      const crumbs = (graph[1].itemListElement as { position: number; name: string; item: string }[]).map((c) => [c.name, c.item]);
+      const home = guide.lang === 'en' ? SITE : `${SITE}${guide.lang}/`;
+      expect(crumbs[0][1], url).toBe(home);
+      expect(crumbs[1][1], url).toBe(guidesIndexUrl(guide.lang));
+      expect(crumbs[2], url).toEqual([guide.title, url]);
+      const nav = /<nav class="breadcrumb"[^>]*>([\s\S]*?)<\/nav>/.exec(page)![1];
+      const visible = [...nav.matchAll(/<(?:a href="([^"]+)"|span aria-current="page")>([^<]+)</g)].map((m) => [m[2], m[1] ?? url]);
+      expect(visible, url).toEqual(crumbs);
+      // dead rich result types stay out
+      expect(page, url).not.toMatch(/FAQPage|HowTo/);
+    }
+  });
+
+  it('lists every guide of a language on its index, which has its own canonical and hreflang set', () => {
+    for (const { lang, url, html: page } of indexes) {
+      expect(page.match(/<h1[\s>]/g)?.length, url).toBe(1);
+      expect(link(page, 'canonical'), url).toEqual([`<link rel="canonical" href="${url}" />`]);
+      expect(link(page, 'alternate'), url).toEqual([
+        ...guideLangs.map((l) => `<link rel="alternate" hreflang="${l}" href="${guidesIndexUrl(l)}" />`),
+        `<link rel="alternate" hreflang="x-default" href="${guidesIndexUrl('en')}" />`,
+      ]);
+      for (const guide of guides.filter((g) => g.lang === lang)) expect(page, url).toContain(`<a href="${guideUrl(lang, guide.slug)}">${guide.title}</a>`);
+      expect(jsonLd(page).map((n) => n['@type']), url).toEqual(['CollectionPage', 'BreadcrumbList']);
+    }
+  });
+
+  it('puts every guide and index into the sitemap with lastmod, alternates and images that exist', () => {
+    for (const { guide, url } of pages) {
+      const start = sitemap.indexOf(`<loc>${url}</loc>`);
+      expect(start, url).toBeGreaterThan(0);
+      const entry = sitemap.slice(start, sitemap.indexOf('</url>', start));
+      expect(entry, url).toContain(`<lastmod>${guide.updated}</lastmod>`);
+      for (const l of guideLanguages(guides, guide.slug, languages))
+        expect(entry, url).toContain(`<xhtml:link rel="alternate" hreflang="${l}" href="${guideUrl(l, guide.slug)}"/>`);
+      expect(entry, url).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.slug)}"/>`);
+      const images = [...entry.matchAll(/<image:loc>https:\/\/lithobox\.app\/img\/([^<]+)<\/image:loc>/g)].map((m) => m[1]);
+      expect(images, url).toEqual([`${guide.image}-share.jpg`, ...guide.images.map((i) => i.src.slice('/img/'.length))]);
+      for (const file of images) expect(existsSync(join('public/img', file)), file).toBe(true);
+    }
+    for (const { url } of indexes) expect(sitemap, url).toContain(`<loc>${url}</loc>`);
+    // the sitemap stays well formed: one <url> per page, closed
+    expect(sitemap.match(/<url>/g)!.length).toBe(sitemap.match(/<\/url>/g)!.length);
+  });
+
+  it('links the English guides and their index from the 404 page', () => {
+    const page = notFoundPage('/assets/x.css', notFoundGuideLinks(guides));
+    expect(page).toContain(`<a href="${SITE}guides/">`);
+    for (const guide of guides.filter((g) => g.lang === 'en')) expect(page).toContain(`<a href="${guideUrl('en', guide.slug)}">${guide.title}</a>`);
+  });
+
+  it('loads no app bundle on a guide page: only the guide entry', () => {
+    const scripts = [...template.matchAll(/<script type="module" src="([^"]+)"/g)].map((m) => m[1]);
+    expect(scripts).toEqual(['/src/guide.ts']);
+    // the entry imports the translations, the feedback module and its stylesheet, nothing else
+    const imports = [...readFileSync('src/guide.ts', 'utf8').matchAll(/^import .*'([^']+)';$/gm)].map((m) => m[1]);
+    expect(imports).toEqual(['./i18n', './ui/feedback', './guide.css']);
+  });
+});
+
