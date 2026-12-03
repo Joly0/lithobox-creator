@@ -28,7 +28,7 @@ the way it will print.
 
 ## Download the 3MF
 
-Use "Download 3MF for Bambu Studio / Orca": infill and brim are already set.
+Use the "Download 3MF" button for Bambu Studio or Orca: infill and brim are already set.
 For other slicers, take the STL and set them by hand.
 
 ![The Print step of Lithobox Creator on a phone, with the size, the parts, the print bed check and the Download 3MF button](/img/lithophane-box-ui-download.jpg)
@@ -39,7 +39,7 @@ For other slicers, take the STL and set them by hand.
 - Infill 100 % (already set in the 3MF).
 - Layer height 0.1 or 0.12 mm and 30 to 45 mm/s, as [QIDI recommends](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - Don't rotate the parts: they come in print position.
-- Afterwards, break off the thin support fins.
+- Afterwards, break off the thin support fins (they come off cleanly only from the Bambu / Orca 3MF).
 
 ## Light it up
 
