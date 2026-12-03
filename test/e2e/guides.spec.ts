@@ -197,10 +197,15 @@ test('Read the guide under the filament question on /de/ opens the German filame
   const origin = new URL(page.url()).origin;
   await page.route(/^https:\/\/lithobox\.app\//, async (route) => route.fulfill({ response: await route.fetch({ url: route.request().url().replace(SITE, `${origin}/`) }) }));
   const link = page.locator('.learn-faq a[data-guide="best-filament-for-lithophanes"]');
-  await link.scrollIntoViewIfNeeded();
-  await expect(link).toHaveText('Zur Anleitung');
-  await link.click();
-  await expect(page).toHaveURL(/\/de\/guides\/bestes-filament-fuer-lithophanien\/$/);
-  await expect(page.locator('h1')).toHaveText(/Filament/);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  try {
+    await link.scrollIntoViewIfNeeded();
+    await expect(link).toHaveText('Zur Anleitung');
+    await link.click();
+    await expect(page).toHaveURL(/\/de\/guides\/bestes-filament-fuer-lithophanien\/$/);
+    await expect(page.locator('h1')).toHaveText(/Filament/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  } finally {
+    // the route handler fetches from the test server: stop it before the test ends, so a late image request cannot throw outside the test
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
 });
