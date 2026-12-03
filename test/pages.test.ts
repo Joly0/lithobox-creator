@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { languageFromPath, languages } from '../src/i18n';
 import { getShape } from '../src/shapes';
 import { shapeTexts } from '../src/i18n/shapepages';
-import { guideLanguages, guidePage, guidesIndex, guidesIndexUrl, guidesSitemapEntries, guideUrl, loadGuides, notFoundGuideLinks } from '../src/i18n/guides';
+import { guideLanguages, guidePage, guidesIndex, guidesIndexUrl, guidesSitemapEntries, guideTopicUrl, guideUrl, loadGuides, notFoundGuideLinks } from '../src/i18n/guides';
 import { HOME_IMAGE, localizePage, notFoundPage, pageSlug, SHAPE_PAGES, shapeFromPath, shapePage, shapePagePath, shapePageUrl, SITE, sitemapXml } from '../src/i18n/pages';
 
 const html = readFileSync('index.html', 'utf8');
@@ -530,6 +530,29 @@ describe('guide pages', () => {
     }
   });
 
+  it('has every guide in all five languages with its own ASCII slug, the same pictures and links as English', () => {
+    const topics = ['how-to-print-a-lithophane', 'best-filament-for-lithophanes', 'lithophane-blurry', 'lithophane-light'];
+    for (const topic of topics) {
+      const en = guides.find((g) => g.topic === topic && g.lang === 'en')!;
+      const hrefs = (g: (typeof guides)[number]) => [...g.body.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+      // numbers as written in a text (decimal comma or point, thousands none), compared by value
+      const numbers = (g: (typeof guides)[number]) => (g.body.replace(/<[^>]+>/g, ' ').replace(/&#?\w+;/g, ' ').match(/\d+(?:[.,]\d+)?/g) ?? []).map((n) => n.replace(',', '.')).sort();
+      for (const lang of languages) {
+        const g = guides.find((x) => x.topic === topic && x.lang === lang);
+        expect(g, `${topic} ${lang}`).toBeDefined();
+        expect(g!.slug, `${topic} ${lang}`).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+        if (lang !== 'en') expect(g!.slug, `${topic} ${lang}`).not.toBe(en.slug);
+        expect(g!.images.map((i) => i.src), `${topic} ${lang}`).toEqual(en.images.map((i) => i.src));
+        expect(g!.image, `${topic} ${lang}`).toBe(en.image);
+        expect(numbers(g!), `${topic} ${lang}`).toEqual(numbers(en));
+        // outside links are the same; the "make one" button leads to the shape page in this language
+        const outside = (x: (typeof guides)[number]) => hrefs(x).filter((h) => !h.startsWith(SITE));
+        expect(outside(g!), `${topic} ${lang}`).toEqual(outside(en));
+        expect(g!.body.match(/<li class="guide-step">/g)!.length, `${topic} ${lang}`).toBe(en.body.match(/<li class="guide-step">/g)!.length);
+      }
+    }
+  });
+
   it('takes datePublished from published and dateModified from updated, and falls back to updated', () => {
     const dir = mkdtempSync(join(tmpdir(), 'guides-'));
     try {
@@ -576,11 +599,11 @@ describe('guide pages', () => {
 
   it('carries the complete hreflang set: every language the guide exists in, and x-default on English', () => {
     for (const { guide, url, html: page } of pages) {
-      const langs = guideLanguages(guides, guide.slug, languages);
-      expect(langs, url).toContain('en');
+      const langs = guideLanguages(guides, guide.topic, languages);
+      expect(langs, url).toEqual(languages);
       const expected = [
-        ...langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${guideUrl(l, guide.slug)}" />`),
-        `<link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.slug)}" />`,
+        ...langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${guideTopicUrl(guides, guide.topic, l)}" />`),
+        `<link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.topic)}" />`,
       ];
       expect(link(page, 'alternate'), url).toEqual(expected);
     }
@@ -659,9 +682,9 @@ describe('guide pages', () => {
       expect(start, url).toBeGreaterThan(0);
       const entry = sitemap.slice(start, sitemap.indexOf('</url>', start));
       expect(entry, url).toContain(`<lastmod>${guide.updated}</lastmod>`);
-      for (const l of guideLanguages(guides, guide.slug, languages))
-        expect(entry, url).toContain(`<xhtml:link rel="alternate" hreflang="${l}" href="${guideUrl(l, guide.slug)}"/>`);
-      expect(entry, url).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.slug)}"/>`);
+      for (const l of guideLanguages(guides, guide.topic, languages))
+        expect(entry, url).toContain(`<xhtml:link rel="alternate" hreflang="${l}" href="${guideTopicUrl(guides, guide.topic, l)}"/>`);
+      expect(entry, url).toContain(`<xhtml:link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.topic)}"/>`);
       const images = [...entry.matchAll(/<image:loc>https:\/\/lithobox\.app\/img\/([^<]+)<\/image:loc>/g)].map((m) => m[1]);
       expect(images, url).toEqual([`${guide.image}-share.jpg`, ...guide.images.map((i) => i.src.slice('/img/'.length))]);
       for (const file of images) expect(existsSync(join('public/img', file)), file).toBe(true);

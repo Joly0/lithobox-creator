@@ -35,6 +35,9 @@ export interface GuideImage {
 
 /** One guide in one language, rendered and ready to become a page. */
 export interface Guide {
+  /** The topic: the folder name under content/guides, the same in every language, and the English slug. */
+  topic: string;
+  /** This language's own address slug (front matter `slug`): the topic itself in English, localized elsewhere. */
   slug: string;
   lang: string;
   title: string;
@@ -75,6 +78,7 @@ function parseGuide(source: string, markdown: string): Guide {
   const raw = marked.parse(markdown.slice(match[0].length), { async: false }) as string;
   const { body, images } = guideBody(raw, source);
   return {
+    topic: '',
     slug: front.slug,
     lang: '',
     title: front.title,
@@ -141,10 +145,16 @@ export function loadGuides(dir = 'content/guides'): Guide[] {
       if (!lang) continue;
       const source = join(dir, slug, file);
       const guide = parseGuide(source, readFileSync(source, 'utf8'));
-      if (guide.slug !== slug) throw new Error(`${source}: slug "${guide.slug}" does not match the folder "${slug}"`);
+      // English keeps the topic as its slug (its live address); the other languages localize it
+      if (lang === 'en' && guide.slug !== slug) throw new Error(`${source}: slug "${guide.slug}" does not match the folder "${slug}"`);
+      guide.topic = slug;
       guide.lang = lang;
       guides.push(guide);
     }
+  }
+  for (const guide of guides) {
+    const twin = guides.find((g) => g !== guide && g.lang === guide.lang && g.slug === guide.slug);
+    if (twin) throw new Error(`${guide.source}: slug "${guide.slug}" is also used by ${twin.source}`);
   }
   return guides;
 }
@@ -160,8 +170,15 @@ export function guidesIndexUrl(lang: string): string {
 }
 
 /** The languages a guide exists in, in the site's language order. */
-export function guideLanguages(guides: Guide[], slug: string, languages: string[]): string[] {
-  return languages.filter((lang) => guides.some((g) => g.slug === slug && g.lang === lang));
+export function guideLanguages(guides: Guide[], topic: string, languages: string[]): string[] {
+  return languages.filter((lang) => guides.some((g) => g.topic === topic && g.lang === lang));
+}
+
+/** The address of a guide topic in one language (its localized slug); throws when that language has no such guide. */
+export function guideTopicUrl(guides: Guide[], topic: string, lang: string): string {
+  const guide = guides.find((g) => g.topic === topic && g.lang === lang);
+  if (!guide) throw new Error(`no ${lang} guide for ${topic}`);
+  return guideUrl(lang, guide.slug);
 }
 
 /** The languages that have at least one guide, in the order the guide files were found. */
@@ -172,7 +189,7 @@ export function languagesWithGuides(guides: Guide[]): string[] {
 /** The site's language names, each written in that language. */
 const LANG_NAME: Record<string, string> = { en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano' };
 
-/** The words around a guide (breadcrumb, date line, index page, footer), per language. */
+/** The words around a guide (breadcrumb, date line, index page, footer, language switch), per language. */
 interface GuideLabels {
   home: string;
   guides: string;
@@ -180,28 +197,34 @@ interface GuideLabels {
   indexTitle: string;
   indexDescription: string;
   footerNote: string;
+  breadcrumb: string;
+  language: string;
 }
 
 /**
- * The guide pages' own texts. A language gets its row together with its first
- * guide; building a guide in a language without one fails, so no page ships
- * half in English.
+ * The guide pages' own texts come from the locale files (guides.* keys, and
+ * content.footer.note for the footer), so every language reads them from the
+ * same place as the app. A missing key fails the build: no page ships half in
+ * English.
  */
-const LABELS: Record<string, GuideLabels> = {
-  en: {
-    home: 'Home',
-    guides: 'Guides',
-    updated: 'Updated',
-    indexTitle: 'Lithophane guides',
-    indexDescription: 'How-to guides for printing the lithophanes you make with Lithobox Creator.',
-    footerNote: 'Free and open source. Your photos stay on your device.',
-  },
-};
-
 function labels(lang: string): GuideLabels {
-  const row = LABELS[lang];
-  if (!row) throw new Error(`src/i18n/guides.ts has no LABELS row for ${lang}`);
-  return row;
+  const file = `src/i18n/locales/${lang}.json`;
+  if (!existsSync(file)) throw new Error(`${file} does not exist`);
+  const dict = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>;
+  const get = (key: string) => {
+    if (!dict[key]) throw new Error(`${file} has no "${key}"`);
+    return dict[key];
+  };
+  return {
+    home: get('guides.home'),
+    guides: get('guides.title'),
+    updated: get('guides.updated'),
+    indexTitle: get('guides.indexTitle'),
+    indexDescription: get('guides.indexDescription'),
+    footerNote: get('content.footer.note'),
+    breadcrumb: get('guides.breadcrumb'),
+    language: get('guides.language'),
+  };
 }
 
 /** A language's home page: the site root in English, /<lang>/ otherwise. */
@@ -213,9 +236,10 @@ const homeUrlOf = (lang: string) => (lang === 'en' ? SITE : `${SITE}${lang}/`);
  * when it exists, at that language's guides index when it has guides, and at
  * its home page otherwise, so the switch never dead-ends.
  */
-function langSwitch(slug: string | null, lang: string, all: Guide[], languages: string[]): string {
+function langSwitch(topic: string | null, lang: string, all: Guide[], languages: string[]): string {
+  const l10n = labels(lang);
   const target = (l: string) => {
-    if (slug && all.some((g) => g.slug === slug && g.lang === l)) return guideUrl(l, slug);
+    if (topic && all.some((g) => g.topic === topic && g.lang === l)) return guideTopicUrl(all, topic, l);
     if (languagesWithGuides(all).includes(l)) return guidesIndexUrl(l);
     return homeUrlOf(l);
   };
@@ -227,7 +251,7 @@ function langSwitch(slug: string | null, lang: string, all: Guide[], languages: 
     .join('\n      ');
   return `<details id="langSwitch" class="lang-switch">
       <summary class="btn small lang-button" aria-haspopup="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" /></svg><span class="lang-code">${lang.toUpperCase()}</span></summary>
-      <div class="header-menu lang-pop" role="group" aria-label="Language">
+      <div class="header-menu lang-pop" role="group" aria-label="${escape(l10n.language)}">
       ${items}
       </div>
     </details>`;
@@ -249,11 +273,11 @@ function rewriteAssets(html: string, url: string): string {
 }
 
 /** The visible breadcrumb: Home, Guides, then this guide; the current page is plain text. */
-function breadcrumbHtml(homeUrl: string, lang: string, title: string, l: { home: string; guides: string }): string {
+function breadcrumbHtml(homeUrl: string, lang: string, title: string, l: { home: string; guides: string; breadcrumb: string }): string {
   const sep = '<span aria-hidden="true">/</span>';
   const guides = title ? `<a href="${guidesIndexUrl(lang)}">${escape(l.guides)}</a>` : `<span aria-current="page">${escape(l.guides)}</span>`;
   const current = title ? `${sep}<span aria-current="page">${escape(title)}</span>` : '';
-  return `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="${homeUrl}">${escape(l.home)}</a>${sep}${guides}${current}</nav>\n    `;
+  return `<nav class="breadcrumb" aria-label="${escape(l.breadcrumb)}"><a href="${homeUrl}">${escape(l.home)}</a>${sep}${guides}${current}</nav>\n    `;
 }
 
 /** The shared footer of the guide pages: the app, the guides and the source repository. */
@@ -271,14 +295,14 @@ function footerHtml(lang: string): string {
  * What every guide page and index shares: the html lang, the brand link to the
  * language's own home, the language switch, the breadcrumb and the footer.
  */
-function frame(template: string, lang: string, slug: string | null, crumb: string, all: Guide[], languages: string[]): string {
+function frame(template: string, lang: string, topic: string | null, crumb: string, all: Guide[], languages: string[]): string {
   const l = labels(lang);
   let out = template;
   if (!out.includes('<html lang="en">')) throw new Error('guide template has no <html lang="en">');
   out = out.replace('<html lang="en">', `<html lang="${lang}">`);
   if (!out.includes('class="brand-link" href="./"')) throw new Error('guide template has no brand link');
   out = out.replace('class="brand-link" href="./"', `class="brand-link" href="${homeUrlOf(lang)}"`);
-  out = fill(out, 'guide:lang', langSwitch(slug, lang, all, languages));
+  out = fill(out, 'guide:lang', langSwitch(topic, lang, all, languages));
   out = fill(out, 'guide:breadcrumb', breadcrumbHtml(homeUrlOf(lang), lang, crumb, l));
   out = fill(out, 'guide:footer', footerHtml(lang));
   return out;
@@ -311,10 +335,10 @@ const ldScript = (graph: Record<string, unknown>[]) =>
 function headHtml(guide: Guide, all: Guide[], languages: string[]): string {
   const url = guideUrl(guide.lang, guide.slug);
   const share = `${SITE}img/${guide.image}-share.jpg`;
-  const alts = guideLanguages(all, guide.slug, languages);
+  const alts = guideLanguages(all, guide.topic, languages);
   const alternates = alts
-    .map((l) => `<link rel="alternate" hreflang="${l}" href="${guideUrl(l, guide.slug)}" />`)
-    .concat(`<link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.slug)}" />`)
+    .map((l) => `<link rel="alternate" hreflang="${l}" href="${guideTopicUrl(all, guide.topic, l)}" />`)
+    .concat(`<link rel="alternate" hreflang="x-default" href="${guideTopicUrl(all, guide.topic, 'en')}" />`)
     .join('\n    ');
   const graph = [
     {
@@ -365,11 +389,11 @@ ${guide.body}
 /** One guide's page from the built guide.html template. */
 export function guidePage(template: string, guide: Guide, all: Guide[], languages: string[]): string {
   const url = guideUrl(guide.lang, guide.slug);
-  let out = frame(template, guide.lang, guide.slug, guide.title, all, languages);
+  let out = frame(template, guide.lang, guide.topic, guide.title, all, languages);
   out = fill(out, 'guide:head', headHtml(guide, all, languages));
   out = fill(out, 'guide:article', articleHtml(guide));
-  out = out.replace('<body data-guide="">', `<body data-guide="${guide.slug}">`);
-  if (!out.includes(`data-guide="${guide.slug}"`)) throw new Error('guide template has no data-guide body attribute');
+  out = out.replace('<body data-guide="">', `<body data-guide="${guide.topic}">`);
+  if (!out.includes(`data-guide="${guide.topic}"`)) throw new Error('guide template has no data-guide body attribute');
   return rewriteAssets(out, url);
 }
 
@@ -465,9 +489,9 @@ export function guidesSitemapEntries(guides: Guide[], languages: string[]): stri
     out.push(entry(guidesIndexUrl(lang), lastmod, alternates, img(`${SITE}img/${own[0].image}-share.jpg`) + img(`${SITE}img/${own[0].image}-gallery.jpg`)));
   }
   for (const guide of guides) {
-    const alts = guideLanguages(guides, guide.slug, languages)
-      .map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${guideUrl(l, guide.slug)}"/>`)
-      .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${guideUrl('en', guide.slug)}"/>`)
+    const alts = guideLanguages(guides, guide.topic, languages)
+      .map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${guideTopicUrl(guides, guide.topic, l)}"/>`)
+      .concat(`<xhtml:link rel="alternate" hreflang="x-default" href="${guideTopicUrl(guides, guide.topic, 'en')}"/>`)
       .join('');
     const images = img(`${SITE}img/${guide.image}-share.jpg`) + guide.images.map((i) => img(i.src)).join('');
     out.push(entry(guideUrl(guide.lang, guide.slug), guide.updated, alts, images));
