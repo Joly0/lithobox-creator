@@ -190,3 +190,17 @@ for (const g of GUIDES) {
     }
   });
 }
+
+test('Read the guide under the filament question on /de/ opens the German filament guide', async ({ page }) => {
+  await open(page, '/de/');
+  // the built links are absolute on the live site: serve that origin from the test server, so the click is a real click
+  const origin = new URL(page.url()).origin;
+  await page.route(/^https:\/\/lithobox\.app\//, async (route) => route.fulfill({ response: await route.fetch({ url: route.request().url().replace(SITE, `${origin}/`) }) }));
+  const link = page.locator('.learn-faq a[data-guide="best-filament-for-lithophanes"]');
+  await link.scrollIntoViewIfNeeded();
+  await expect(link).toHaveText('Zur Anleitung');
+  await link.click();
+  await expect(page).toHaveURL(/\/de\/guides\/bestes-filament-fuer-lithophanien\/$/);
+  await expect(page.locator('h1')).toHaveText(/Filament/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+});

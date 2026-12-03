@@ -65,6 +65,7 @@
   "content.faq.filament.a": "El PLA natural o blanco funciona mejor porque deja pasar más luz y muestra el relieve con claridad. Evita los colores oscuros o translúcidos: bloquean la luz o difuminan la imagen.",
   "content.faq.light.q": "¿Qué luz va dentro?",
   "content.faq.light.a": "Una luz LED redonda de blanco cálido o una bombilla LED pequeña E14 o E27, de unos 2700 a 3000 K. La luz cálida mantiene naturales los tonos de piel y las puestas de sol. Nunca uses una bombilla halógena o incandescente: se calientan demasiado para el PLA.",
+  "content.faq.guide": "Leer la guía",
   "content.faq.colour.q": "¿Puedo imprimir litofanías en color?",
   "content.faq.colour.a": "Sí, las imágenes planas se pueden imprimir en color con capas cian, magenta y amarilla detrás de un relieve blanco. Hace falta una impresora con cuatro filamentos: blanco, cian, magenta y amarillo. La aplicación crea las piezas de color y el 3MF las pone en el filamento correcto.",
   "content.footer.note": "Gratis y de código abierto. Tus fotos se quedan en tu dispositivo.",

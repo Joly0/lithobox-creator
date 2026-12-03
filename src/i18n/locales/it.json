@@ -65,6 +65,7 @@
   "content.faq.filament.a": "Il PLA naturale o bianco è il migliore perché lascia passare più luce e mostra il rilievo con chiarezza. Evita i colori scuri o traslucidi: bloccano la luce o sfocano l'immagine.",
   "content.faq.light.q": "Quale luce va dentro?",
   "content.faq.light.a": "Una luce LED tonda a bianco caldo o una piccola lampadina LED E14 o E27, da 2700 a 3000 K. La luce calda mantiene naturali gli incarnati e i tramonti. Non usare mai una lampada alogena o a incandescenza: si surriscaldano per il PLA.",
+  "content.faq.guide": "Leggi la guida",
   "content.faq.colour.q": "Posso stampare litofanie a colori?",
   "content.faq.colour.a": "Sì, le immagini piatte si possono stampare a colori con strati ciano, magenta e giallo dietro un rilievo bianco. Serve una stampante con quattro filamenti: bianco, ciano, magenta e giallo. L'app crea le parti colorate e il 3MF le assegna al filamento giusto.",
   "content.footer.note": "Gratuito e open source. Le tue foto restano sul tuo dispositivo.",

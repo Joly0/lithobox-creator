@@ -65,6 +65,7 @@
   "content.faq.filament.a": "Le PLA naturel ou blanc convient le mieux, car il laisse passer le plus de lumière et montre le relief nettement. Évitez les couleurs foncées ou translucides : elles bloquent la lumière ou brouillent l'image.",
   "content.faq.light.q": "Quelle lumière mettre à l'intérieur ?",
   "content.faq.light.a": "Une lampe LED ronde à lumière blanche chaude ou une petite ampoule LED E14 ou E27, d'environ 2700 à 3000 K. La lumière chaude garde les teintes de peau et les couchers de soleil naturels. N'utilisez jamais une lampe halogène ou à incandescence : elles chauffent trop pour le PLA.",
+  "content.faq.guide": "Lire le guide",
   "content.faq.colour.q": "Peut-on imprimer des lithophanies en couleur ?",
   "content.faq.colour.a": "Oui, les images plates peuvent être imprimées en couleur avec des couches cyan, magenta et jaune derrière un relief blanc. Il faut une imprimante à quatre filaments : blanc, cyan, magenta et jaune. L'application crée les pièces de couleur et le 3MF les place sur le bon filament.",
   "content.footer.note": "Gratuit et open source. Vos photos restent sur votre appareil.",

@@ -3,6 +3,9 @@
 // its own title, description and intro. The seven live English shape pages keep their addresses.
 export const SITE = 'https://lithobox.app/';
 
+/** What the page builder needs to know of a guide to link it: the type only, so the browser bundle never loads the guide code. */
+export type GuideRef = { topic: string; lang: string; slug: string };
+
 // The public/img/ base name of the home pages' share image (the light box brand image):
 // the build swaps it for the shape's own share and gallery image on each shape page.
 export const HOME_IMAGE = 'lithophane-box';
@@ -185,9 +188,26 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').r
  * visitor never lands on an English shape page from the gallery, the footer or the noscript list.
  * It runs before a shape page's alternates are rewritten, whose x-default keeps the English URL.
  */
-function localizeShapeLinks(html: string, lang: string): string {
+function localizeShapeLinks(html: string, lang: string, guides: GuideRef[]): string {
   if (lang === 'en') return html;
-  return SHAPE_PAGES.reduce((acc, page) => acc.replaceAll(`${SITE}${page.slug}/`, shapePageUrl(page, lang)), html);
+  const shapes = SHAPE_PAGES.reduce((acc, page) => acc.replaceAll(`${SITE}${page.slug}/`, shapePageUrl(page, lang)), html);
+  return localizeGuideLinks(shapes, lang, guides);
+}
+
+/**
+ * The guide links of a localized page (the "Read the guide" links under the FAQ answers and the
+ * "Guides" link in the footer) point at the same guide in the page's language, by that language's
+ * own slug, and at its guides index. A language without the guide fails the build.
+ */
+function localizeGuideLinks(html: string, lang: string, guides: GuideRef[]): string {
+  const url = (l: string, slug: string) => `${SITE}${l}/guides/${slug}/`;
+  let out = html;
+  for (const en of guides.filter((g) => g.lang === 'en')) {
+    const own = guides.find((g) => g.topic === en.topic && g.lang === lang);
+    if (!own) throw new Error(`no ${lang} guide for ${en.topic}`);
+    out = out.replaceAll(`href="${SITE}guides/${en.slug}/"`, `href="${url(lang, own.slug)}"`);
+  }
+  return guides.length ? out.replaceAll(`href="${SITE}guides/"`, `href="${SITE}${lang}/guides/"`) : out;
 }
 
 /**
@@ -272,8 +292,8 @@ function pageAt(
 }
 
 /** The page at /<lang>/: the main page in that language. */
-export function localizePage(html: string, lang: string, dict: Record<string, string>): string {
-  return pageAt(localizeShapeLinks(html, lang), `${SITE}${lang}/`, lang, dict);
+export function localizePage(html: string, lang: string, dict: Record<string, string>, guides: GuideRef[] = []): string {
+  return pageAt(localizeShapeLinks(html, lang, guides), `${SITE}${lang}/`, lang, dict);
 }
 
 /** Move this shape's gallery card to the front, so a shape page does not repeat the home gallery order. */
@@ -307,6 +327,7 @@ export function shapePage(
   dict: Record<string, string>,
   texts: ShapeTexts,
   languages: string[],
+  guides: GuideRef[] = [],
 ): string {
   const url = shapePageUrl(page, lang);
   const name = texts['seo.heading'];
@@ -316,7 +337,7 @@ export function shapePage(
   const homeUrl = lang === 'en' ? SITE : `${SITE}${lang}/`;
   // the shape links follow the language first; only then do this page's own alternates land,
   // so their x-default (the English shape page) is not rewritten to this language's URL
-  let out = localizeShapeLinks(html, lang);
+  let out = localizeShapeLinks(html, lang, guides);
   out = shapeCardFirst(out, page.slug);
   out = out.replace('<!-- shape breadcrumb -->', breadcrumbHtml(homeUrl, home, name));
   // the home cluster's alternates become this shape's cluster: every language's own page,

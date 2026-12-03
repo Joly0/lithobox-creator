@@ -66,6 +66,8 @@ button, input, select { font: inherit; color: inherit; }
 .learn-faq section { padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .learn-faq h3 { margin: 0 0 6px; font-size: 16px; }
 .learn-faq p { max-width: 70ch; margin: 0; color: var(--muted); font-size: 14.5px; }
+.learn-faq .faq-guide { margin-top: 8px; }
+.learn-faq .faq-guide a { color: var(--accent-strong); font-weight: 600; }
 .learn-footer { display: flex; flex-wrap: wrap; gap: 14px 28px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .learn-links { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
 .learn-links span { color: var(--fg); font-weight: 600; }

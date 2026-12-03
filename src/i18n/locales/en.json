@@ -65,6 +65,7 @@
   "content.faq.filament.a": "Natural or white PLA works best because it lets the most light through and shows the relief cleanly. Avoid dark or translucent colours: they block the light or blur the picture.",
   "content.faq.light.q": "Which light goes inside?",
   "content.faq.light.a": "A warm white LED puck light or a small E14 or E27 LED bulb, about 2700 to 3000 K. Warm light keeps skin tones and sunsets natural. Never use a halogen or an incandescent bulb: they get too hot for PLA.",
+  "content.faq.guide": "Read the guide",
   "content.faq.colour.q": "Can I print colour lithophanes?",
   "content.faq.colour.a": "Yes, flat pictures can be printed in colour with cyan, magenta and yellow layers behind a white relief. This needs a printer with four filaments: white, cyan, magenta and yellow. The app makes the extra colour parts and the 3MF puts them on the right filament.",
   "content.footer.note": "Free and open source. Your photos stay on your device.",

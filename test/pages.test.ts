@@ -709,3 +709,46 @@ describe('guide pages', () => {
   });
 });
 
+
+describe('guide links on the app pages', () => {
+  const guides = loadGuides();
+  const topics = ['how-to-print-a-lithophane', 'best-filament-for-lithophanes', 'lithophane-light'];
+  /** Every home and shape page in every language, built with the guides like the vite plugin builds them. */
+  const apps = languages.flatMap((lang) => [
+    { name: `${lang} home`, lang, html: lang === 'en' ? html : localizePage(html, lang, dict(lang), guides) },
+    ...SHAPE_PAGES.map((page) => ({
+      name: `${lang} ${page.slug}`,
+      lang,
+      html: shapePage(html, page, lang, dict(lang), shapeTexts(lang, page.shape), languages, guides),
+    })),
+  ]);
+  /** The addresses of the guide pages and guide indexes the build generates, by language. */
+  const generated = (lang: string) => new Set([...guides.filter((g) => g.lang === lang).map((g) => guideUrl(lang, g.slug)), guidesIndexUrl(lang)]);
+  const guideHrefs = (page: string) => [...page.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]).filter((h) => /^https:\/\/lithobox\.app\/(?:[a-z]{2}\/)?guides\//.test(h));
+
+  it('links the print, filament and light answers and the footer, and nothing else, to the guides', () => {
+    for (const { name, lang, html: page } of apps) {
+      const hrefs = guideHrefs(page);
+      expect(hrefs, name).toEqual([...topics.map((topic) => guideTopicUrl(guides, topic, lang)), guidesIndexUrl(lang)]);
+      // the colour answer has no guide
+      const colour = /data-seo="content\.faq\.colour\.a"[\s\S]*?<\/section>/.exec(page)![0];
+      expect(colour, name).not.toContain('guides/');
+    }
+  });
+
+  it('resolves every guide link on every home and shape page to a generated guide page in the same language', () => {
+    for (const { name, lang, html: page } of apps) {
+      for (const href of guideHrefs(page)) expect(generated(lang).has(href), `${name}: ${href}`).toBe(true);
+    }
+  });
+
+  it('puts each link under its own question, with the language\'s own link text', () => {
+    for (const { name, lang, html: page } of apps) {
+      for (const topic of topics) {
+        const url = guideTopicUrl(guides, topic, lang);
+        expect(page, name).toContain(`<a href="${url}" data-guide="${topic}" data-seo="content.faq.guide">${dict(lang)['content.faq.guide']}</a>`);
+      }
+      expect(page, name).toContain(`<a href="${guidesIndexUrl(lang)}" data-guides-index data-seo="guides.title">${dict(lang)['guides.title']}</a>`);
+    }
+  });
+});

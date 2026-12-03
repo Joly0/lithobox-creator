@@ -34,10 +34,11 @@ function languagePages(): Plugin {
       if (!fileLangs.includes('en')) throw new Error('src/i18n/locales has no en.json');
       const languages = ['en', ...fileLangs.filter((lang) => lang !== 'en')];
       const dicts = Object.fromEntries(languages.map((lang) => [lang, JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'))]));
+      const guides = loadGuides();
       for (const lang of languages) {
         if (lang === 'en') continue;
         mkdirSync(`dist/${lang}`, { recursive: true });
-        writeFileSync(`dist/${lang}/index.html`, localizePage(html, lang, dicts[lang]));
+        writeFileSync(`dist/${lang}/index.html`, localizePage(html, lang, dicts[lang], guides));
       }
       // every shape's page in every language: English keeps its live root address, the others
       // live under their language folder with their localized slug, two folders deep
@@ -45,12 +46,11 @@ function languagePages(): Plugin {
         for (const lang of languages) {
           const dir = lang === 'en' ? `dist/${page.slug}` : `dist/${lang}/${pageSlug(page, lang)}`;
           mkdirSync(dir, { recursive: true });
-          writeFileSync(`${dir}/index.html`, shapePage(html, page, lang, dicts[lang], shapeTexts(lang, page.shape), languages));
+          writeFileSync(`${dir}/index.html`, shapePage(html, page, lang, dicts[lang], shapeTexts(lang, page.shape), languages, guides));
         }
       }
       // the guide pages: the Markdown in content/guides/<slug>/<lang>.md, rendered into the
       // built guide.html template, next to the language and shape pages
-      const guides = loadGuides();
       for (const guide of guides)
         if (!languages.includes(guide.lang)) throw new Error(`${guide.source}: language ${guide.lang} has no locale file`);
       // the template itself is not a page: only its filled-in copies are
