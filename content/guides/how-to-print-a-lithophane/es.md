@@ -12,17 +12,17 @@ updated: 2026-12-03
 
 Elige una de las nueve formas y un tamaño listo para tu cama de impresión.
 
-![El paso Forma de Lithobox Creator con las tarjetas de formas: caja, imagen plana, lámpara cilíndrica, arco, lámpara poligonal y pantalla de lámpara](/img/lithophane-box-ui-shape.jpg)
+![El paso «Forma» de Lithobox Creator con las tarjetas de formas: caja, imagen plana, lámpara cilíndrica, arco, lámpara poligonal y pantalla de lámpara](/img/lithophane-box-ui-shape.jpg)
 
 ## Añade tus fotos
 
 Añade una foto para cada lado, o prueba primero las imágenes de ejemplo.
 
-![El paso Fotos de Lithobox Creator con cinco imágenes de ejemplo cargadas, una para cada lado de la caja](/img/lithophane-box-ui-photos.jpg)
+![El paso «Fotos» de Lithobox Creator con cinco imágenes de ejemplo cargadas, una para cada lado de la caja](/img/lithophane-box-ui-photos.jpg)
 
 ## Revisa la vista previa de impresión
 
-Activa «Vista previa de impresión» en el menú Vista: cada pieza aparece en su propia placa,
+Activa «Vista previa de impresión» en el menú «Vista»: cada pieza aparece en su propia placa,
 tal como se imprimirá.
 
 ![Las piezas de la caja de luz en la vista previa de impresión de la app, cada una en su placa, con las litofanías de pie sobre sus pies de apoyo](/img/lithophane-box-print.jpg)
@@ -32,7 +32,7 @@ tal como se imprimirá.
 Usa el botón «Descargar 3MF para Bambu / Orca» para Bambu Studio u Orca: el relleno y el brim ya están ajustados.
 Para otros slicers, toma el STL y ajústalos a mano.
 
-![El paso Imprimir de Lithobox Creator en un móvil, con el tamaño, las piezas, la comprobación de la cama y el botón para descargar el 3MF](/img/lithophane-box-ui-download.jpg)
+![El paso «Imprimir» de Lithobox Creator en un móvil, con el tamaño, las piezas, la comprobación de la cama y el botón para descargar el 3MF](/img/lithophane-box-ui-download.jpg)
 
 ## Lamina e imprime
 

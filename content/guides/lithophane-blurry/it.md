@@ -13,7 +13,7 @@ updated: 2026-12-03
 [Le foto con molto contrasto e un soggetto chiaro funzionano meglio](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 Usa Contrasto, Esposizione, Alte luci e Ombre nell'app per ravvivare un'immagine spenta.
 
-![Il passaggio Foto di Lithobox Creator con cinque immagini di esempio caricate, una per ogni lato della scatola](/img/lithophane-box-ui-photos.jpg)
+![Il passaggio «Foto» di Lithobox Creator con cinque immagini di esempio caricate, una per ogni lato della scatola](/img/lithophane-box-ui-photos.jpg)
 
 ## Controlla lo spessore
 
@@ -25,7 +25,7 @@ I valori predefiniti dell'app: «Spessore litofanie» 3,2 mm e «Punto più sott
 
 «Normale (0,3 mm)» basta per la maggior parte delle immagini. «Fine (0,2 mm, file grandi)» aiuta solo con testo piccolo, e solo se la foto ha abbastanza pixel.
 
-![Il gruppo Rilievo litofanie di Lithobox Creator con Punto più sottile a 1 mm, la curva di luminosità e Dettaglio su Normale (0,3 mm)](/img/lithophane-box-ui-detail.jpg)
+![Il gruppo «Rilievo litofanie» di Lithobox Creator con «Punto più sottile (bianco)» a 1 mm, la curva di luminosità e «Dettaglio» su «Normale (0,3 mm)»](/img/lithophane-box-ui-detail.jpg)
 
 ## Controlla la stampa
 

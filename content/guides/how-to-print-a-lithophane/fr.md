@@ -12,17 +12,17 @@ updated: 2026-12-03
 
 Choisissez l'une des neuf formes et une taille prête pour votre plateau d'impression.
 
-![L'étape Forme de Lithobox Creator avec les cartes de formes : boîte, image plate, lampe cylindrique, arc, lampe polygonale et abat-jour](/img/lithophane-box-ui-shape.jpg)
+![L'étape « Forme » de Lithobox Creator avec les cartes de formes : boîte, image plate, lampe cylindrique, arc, lampe polygonale et abat-jour](/img/lithophane-box-ui-shape.jpg)
 
 ## Ajouter vos photos
 
 Ajoutez une photo pour chaque côté, ou essayez d'abord les images d'exemple.
 
-![L'étape Photos de Lithobox Creator avec cinq images d'exemple chargées, une pour chaque côté de la boîte](/img/lithophane-box-ui-photos.jpg)
+![L'étape « Photos » de Lithobox Creator avec cinq images d'exemple chargées, une pour chaque côté de la boîte](/img/lithophane-box-ui-photos.jpg)
 
 ## Vérifier l'aperçu avant impression
 
-Activez « Aperçu avant impression » dans le menu Affichage : chaque pièce apparaît sur sa propre plaque,
+Activez « Aperçu avant impression » dans le menu « Affichage » : chaque pièce apparaît sur sa propre plaque,
 comme elle sera imprimée.
 
 ![Les pièces de la boîte lumineuse dans l'aperçu avant impression de l'appli, chacune sur sa plaque, avec les lithophanies debout sur leurs pieds de support](/img/lithophane-box-print.jpg)
@@ -32,7 +32,7 @@ comme elle sera imprimée.
 Utilisez le bouton « Télécharger le 3MF Bambu / Orca » pour Bambu Studio ou Orca : le remplissage et le brim sont déjà réglés.
 Pour un autre slicer, prenez le STL et réglez-les à la main.
 
-![L'étape Imprimer de Lithobox Creator sur un téléphone, avec la taille, les pièces, la vérification du plateau et le bouton de téléchargement du 3MF](/img/lithophane-box-ui-download.jpg)
+![L'étape « Imprimer » de Lithobox Creator sur un téléphone, avec la taille, les pièces, la vérification du plateau et le bouton de téléchargement du 3MF](/img/lithophane-box-ui-download.jpg)
 
 ## Slicer et imprimer
 

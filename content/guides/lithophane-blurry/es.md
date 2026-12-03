@@ -13,7 +13,7 @@ updated: 2026-12-03
 [Las fotos con mucho contraste y un sujeto claro funcionan mejor](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 Usa Contraste, Exposición, Luces y Sombras en la app para animar una imagen apagada.
 
-![El paso Fotos de Lithobox Creator con cinco imágenes de ejemplo cargadas, una para cada lado de la caja](/img/lithophane-box-ui-photos.jpg)
+![El paso «Fotos» de Lithobox Creator con cinco imágenes de ejemplo cargadas, una para cada lado de la caja](/img/lithophane-box-ui-photos.jpg)
 
 ## Comprueba el grosor
 
@@ -25,7 +25,7 @@ Los valores por defecto de la app: «Grosor de la litofanía» 3,2 mm y «Punto 
 
 «Normal (0,3 mm)» basta para la mayoría de las imágenes. «Fina (0,2 mm, archivos grandes)» solo ayuda con texto pequeño, y solo si la foto tiene suficientes píxeles.
 
-![El grupo Relieve de la litofanía de Lithobox Creator con Punto más fino en 1 mm, la curva de brillo y Detalle en Normal (0,3 mm)](/img/lithophane-box-ui-detail.jpg)
+![El grupo «Relieve de la litofanía» de Lithobox Creator con «Punto más fino (blanco)» en 1 mm, la curva de brillo y «Detalle» en «Normal (0,3 mm)»](/img/lithophane-box-ui-detail.jpg)
 
 ## Comprueba la impresión
 

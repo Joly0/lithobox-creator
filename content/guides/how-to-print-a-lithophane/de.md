@@ -12,17 +12,17 @@ updated: 2026-12-03
 
 Wähle eine von neun Formen und eine fertige Größe für dein Druckbett.
 
-![Der Schritt Form in Lithobox Creator mit den Formkarten: Box, flaches Bild, Zylinderlampe, Bogen, Vieleck-Lampe und Lampenschirm](/img/lithophane-box-ui-shape.jpg)
+![Der Schritt „Form“ in Lithobox Creator mit den Formkarten: Box, flaches Bild, Zylinderlampe, Bogen, Vieleck-Lampe und Lampenschirm](/img/lithophane-box-ui-shape.jpg)
 
 ## Fotos hinzufügen
 
 Füge für jede Seite ein Foto hinzu, oder probiere zuerst die Beispielbilder aus.
 
-![Der Schritt Fotos in Lithobox Creator mit fünf geladenen Beispielbildern, eines für jede Seite der Box](/img/lithophane-box-ui-photos.jpg)
+![Der Schritt „Fotos“ in Lithobox Creator mit fünf geladenen Beispielbildern, eines für jede Seite der Box](/img/lithophane-box-ui-photos.jpg)
 
 ## Druckvorschau prüfen
 
-Schalte im Menü Ansicht die „Druckvorschau“ ein: Jedes Teil liegt auf seiner eigenen Platte,
+Schalte im Menü „Ansicht“ die „Druckvorschau“ ein: Jedes Teil liegt auf seiner eigenen Platte,
 so wie es gedruckt wird.
 
 ![Die Teile der Leuchtbox in der Druckvorschau der App, jedes auf seiner eigenen Platte, mit den aufrecht stehenden Lithophanien auf ihren Stützfüßen](/img/lithophane-box-print.jpg)
@@ -32,7 +32,7 @@ so wie es gedruckt wird.
 Nimm die Schaltfläche „3MF für Bambu / Orca laden“ für Bambu Studio oder Orca: Füllung und Brim sind schon eingestellt.
 Für andere Slicer nimm die STL und stelle beides von Hand ein.
 
-![Der Schritt Drucken in Lithobox Creator auf einem Handy, mit Größe, Teilen, Druckbett-Prüfung und der Schaltfläche zum Laden des 3MF](/img/lithophane-box-ui-download.jpg)
+![Der Schritt „Drucken“ in Lithobox Creator auf einem Handy, mit Größe, Teilen, Druckbett-Prüfung und der Schaltfläche zum Laden des 3MF](/img/lithophane-box-ui-download.jpg)
 
 ## Slicen und drucken
 

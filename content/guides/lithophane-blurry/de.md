@@ -13,7 +13,7 @@ updated: 2026-12-03
 [Kontrastreiche Fotos mit klarem Motiv wirken am besten](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 Hole ein flaues Bild mit Kontrast, Belichtung, Lichtern und Schatten in der App heraus.
 
-![Der Schritt Fotos in Lithobox Creator mit fünf geladenen Beispielbildern, eines für jede Seite der Box](/img/lithophane-box-ui-photos.jpg)
+![Der Schritt „Fotos“ in Lithobox Creator mit fünf geladenen Beispielbildern, eines für jede Seite der Box](/img/lithophane-box-ui-photos.jpg)
 
 ## Prüfe die Dicke
 
@@ -25,7 +25,7 @@ Die Standardwerte der App: „Lithophaniedicke“ 3,2 mm und „Dünnste Stelle 
 
 „Normal (0,3 mm)“ reicht für die meisten Bilder. „Fein (0,2 mm, große Dateien)“ hilft nur bei kleiner Schrift, und nur wenn das Foto genug Pixel hat.
 
-![Die Gruppe Lithophanierelief in Lithobox Creator mit Dünnste Stelle bei 1 mm, der Helligkeitskurve und Detail auf Normal (0,3 mm)](/img/lithophane-box-ui-detail.jpg)
+![Die Gruppe „Lithophanierelief“ in Lithobox Creator mit „Dünnste Stelle (weiß)“ bei 1 mm, der Helligkeitskurve und „Detail“ auf „Normal (0,3 mm)“](/img/lithophane-box-ui-detail.jpg)
 
 ## Prüfe den Druck
 

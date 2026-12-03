@@ -13,7 +13,7 @@ updated: 2026-12-03
 [Les photos contrastées avec un sujet net donnent les meilleurs résultats](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 Utilisez Contraste, Exposition, Hautes lumières et Ombres dans l'appli pour réveiller une image terne.
 
-![L'étape Photos de Lithobox Creator avec cinq images d'exemple chargées, une pour chaque côté de la boîte](/img/lithophane-box-ui-photos.jpg)
+![L'étape « Photos » de Lithobox Creator avec cinq images d'exemple chargées, une pour chaque côté de la boîte](/img/lithophane-box-ui-photos.jpg)
 
 ## Vérifiez l'épaisseur
 
@@ -25,7 +25,7 @@ Les valeurs par défaut de l'appli : « Épaisseur des lithophanes » 3,2 mm et 
 
 « Normal (0,3 mm) » suffit pour la plupart des images. « Fin (0,2 mm, gros fichiers) » n'aide que pour du petit texte, et seulement si la photo a assez de pixels.
 
-![Le groupe Relief des lithophanies de Lithobox Creator avec Point le plus fin à 1 mm, la courbe de luminosité et Détail sur Normal (0,3 mm)](/img/lithophane-box-ui-detail.jpg)
+![Le groupe « Relief des lithophanes » de Lithobox Creator avec « Point le plus fin (blanc) » à 1 mm, la courbe de luminosité et « Détail » sur « Normal (0,3 mm) »](/img/lithophane-box-ui-detail.jpg)
 
 ## Vérifiez l'impression
 
