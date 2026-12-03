@@ -6,16 +6,16 @@
     "intro": "Mach aus deinen Fotos eine Lithophanie-Leuchtbox für den 3D-Drucker. Vier Bilder kommen auf die Seiten und ein optionales fünftes in den Deckel, und eine Pucklampe oder ein Teelicht im Sockel lässt sie leuchten. Wähle eine Größe von der 7-cm-Minibox bis zur 21-cm-Box für ein 256-mm-Druckbett oder leg deine eigene fest, dann wähle einen von fünf Deckelverschlüssen, einen Kabelauslass, ein Batteriefach und Text auf dem Sockel. Lade sie als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
     "shapes": "Box-Formen: eine vierseitige Leuchtbox mit optionalem fünftem Bild im Deckel, von der 7-cm-Minibox bis zur 21-cm-XL-Box.",
     "features": "Funktionen: bis zu fünf Fotos, fünf Deckelverschlüsse, ein Kabelauslass, ein Batteriefach und Text auf dem Sockel, mit einer Live-Lampenvorschau vor dem Export.",
-    "imageAlt": "Eine 3D-gedruckte Lithophan-Leuchtbox, auf deren Seiten ein Foto von einer Sonne über Hügeln vom Licht im Inneren leuchtet"
+    "imageAlt": "Eine 3D-gedruckte Lithophanie-Leuchtbox, auf deren Seiten ein Foto von einer Sonne über Hügeln vom Licht im Inneren leuchtet"
   },
   "panel": {
-    "title": "Flaches Lithophan erstellen: Rahmen und Leuchtbox (STL/3MF) | Lithobox Creator",
-    "heading": "Flaches Lithophan erstellen: Rahmen und Leuchtbox",
-    "description": "Kostenloser Generator für flache Lithophanien im Browser: Mach aus einem Foto ein 3D-druckbares Lithophan, einzeln, in einer Leuchtbox, auf einem Ständer oder in einem schmalen LED-Rahmen. STL oder 3MF herunterladen, nichts wird hochgeladen.",
-    "intro": "Mach aus einem Foto ein flaches Lithophan für den 3D-Drucker und wähle, wie es leuchtet: eine Leuchtbox hinter dem Bild, ein offener Ständer mit Halterung für eine Pucklampe, ein schmaler Rahmen mit Nut für ein LED-Band oder nur das Lithophan allein. Quadratische, Quer- und Hochformate sind fertig vorbereitet, oder leg deine eigenen fest. Flache Bilder lassen sich auch als farbige Lithophanien drucken, mit Cyan-, Magenta- und Gelbschichten auf Druckern mit vier Filamenten. Lade es als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
-    "shapes": "Rahmen-Formen: ein flaches Lithophan allein, in einer Leuchtbox, auf einem offenen Ständer oder in einem schmalen LED-Rahmen, in Quadrat, Quer- und Hochformat.",
+    "title": "Flache Lithophanie erstellen: Rahmen und Leuchtbox (STL/3MF) | Lithobox Creator",
+    "heading": "Flache Lithophanie erstellen: Rahmen und Leuchtbox",
+    "description": "Kostenloser Generator für flache Lithophanien im Browser: Mach aus einem Foto eine 3D-druckbare Lithophanie, einzeln, in einer Leuchtbox, auf einem Ständer oder in einem schmalen LED-Rahmen. STL oder 3MF herunterladen, nichts wird hochgeladen.",
+    "intro": "Mach aus einem Foto eine flache Lithophanie für den 3D-Drucker und wähle, wie sie leuchtet: eine Leuchtbox hinter dem Bild, ein offener Ständer mit Halterung für eine Pucklampe, ein schmaler Rahmen mit Nut für ein LED-Band oder nur die Lithophanie allein. Quadratische, Quer- und Hochformate sind fertig vorbereitet, oder leg deine eigenen fest. Flache Bilder lassen sich auch als farbige Lithophanien drucken, mit Cyan-, Magenta- und Gelbschichten auf Druckern mit vier Filamenten. Lade sie als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
+    "shapes": "Rahmen-Formen: eine flache Lithophanie allein, in einer Leuchtbox, auf einem offenen Ständer oder in einem schmalen LED-Rahmen, in Quadrat, Quer- und Hochformat.",
     "features": "Funktionen: quadratische, Quer- und Hochformate, eine Nut für ein LED-Band, eine Halterung für eine Pucklampe und farbige Lithophanien in Cyan, Magenta und Gelb.",
-    "imageAlt": "Ein gerahmtes flaches Lithophan, das von hinten beleuchtet mit einem Foto mit Sonne und Hügeln leuchtet"
+    "imageAlt": "Eine gerahmte flache Lithophanie, die von hinten beleuchtet mit einem Foto mit Sonne und Hügeln leuchtet"
   },
   "sphere": {
     "title": "Lithophanie-Kugellampe erstellen (STL/3MF) | Lithobox Creator",
@@ -24,7 +24,7 @@
     "intro": "Mach aus deinen Fotos eine Lithophanie-Kugellampe für den 3D-Drucker. Ein Fotoband läuft um die Kugel, mit einem optionalen zweiten Foto auf der Rückseite. Nutze sie als Ersatz für die Glaskugel einer vorhandenen Lampe oder stell sie auf einen gedruckten Sockel mit E27-Fassung oder Pucklampe, von 16 bis 25 cm Durchmesser. Lade sie als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
     "shapes": "Kugellampen-Formen: ein Fotoband um eine Kugel, die eine Glaslampe ersetzt, oder auf einem Sockel mit E27-Fassung oder Pucklampe.",
     "features": "Funktionen: ein zweites Foto auf der Rückseite, ein Sockel mit E27-Fassung oder Pucklampe, eine Auswahl an Durchmessern und eine Lampenvorschau, die das Leuchten zeigt.",
-    "imageAlt": "Eine 3D-gedruckte Lithophan-Kugellampe, die mit einem um sie gewickelten Foto mit Sonne und Hügeln von innen leuchtet"
+    "imageAlt": "Eine 3D-gedruckte Lithophanie-Kugellampe, die mit einem um sie gewickelten Foto mit Sonne und Hügeln von innen leuchtet"
   },
   "shade": {
     "title": "Lithophanie-Lampenschirm erstellen (STL/3MF) | Lithobox Creator",
@@ -33,7 +33,7 @@
     "intro": "Mach aus deinen Fotos einen Lithophanie-Lampenschirm für den 3D-Drucker. Ein bis vier Bilder laufen um einen Kegel- oder Zylinderschirm, der auf eine E14- oder E27-Lampenfassung passt. Häng ihn an eine Deckenfassung, stell ihn als Tischlampe auf einen gedruckten Sockel oder setz ihn auf einen Lampenfuß. Lade ihn als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
     "shapes": "Lampenschirm-Formen: ein Kegel- oder Zylinderschirm mit einem bis vier Bildern, für eine E14- oder E27-Fassung, hängend oder auf einem Sockel.",
     "features": "Funktionen: ein bis vier Fotos um den Schirm, Kegel- und Zylinderprofile, E14- und E27-Fassungen sowie Halterungen für Decke, Tischlampe und Lampenfuß.",
-    "imageAlt": "Ein 3D-gedruckter Lithophan-Lampenschirm, der mit einem Foto mit Sonne und Hügeln von der Lampe im Inneren beleuchtet leuchtet"
+    "imageAlt": "Ein 3D-gedruckter Lithophanie-Lampenschirm, der mit einem Foto mit Sonne und Hügeln von der Lampe im Inneren beleuchtet leuchtet"
   },
   "ornament": {
     "title": "Lithophanie-Anhänger erstellen (STL/3MF) | Lithobox Creator",
@@ -42,42 +42,42 @@
     "intro": "Mach aus einem Foto einen kleinen Lithophanie-Anhänger für den 3D-Drucker, für den Weihnachtsbaum, ein Fenster oder als Geschenk. Wähle eine Kreis-, Stern-, Sechseck- oder Herzform, von der 6-cm-Kugel bis zum 8-cm-Stern, füge eine Aufhängung hinzu und druck ihn flach liegend. Lade ihn als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
     "shapes": "Anhänger-Formen: eine Kreis-, Stern-, Sechseck- oder Herzform mit Aufhängung, von der 6-cm-Kugel bis zum 8-cm-Stern.",
     "features": "Funktionen: vier Formen, eine Aufhängung, Größen von 6 bis 8 cm, eine flache Druckausrichtung und eine Lampenvorschau des Leuchtens.",
-    "imageAlt": "Ein runder 3D-gedruckter Lithophan-Anhänger mit Aufhängung, der mit einem Foto mit Sonne und Hügeln leuchtet"
+    "imageAlt": "Ein runder 3D-gedruckter Lithophanie-Anhänger mit Aufhängung, der mit einem Foto mit Sonne und Hügeln leuchtet"
   },
   "heart": {
-    "title": "Herz-Lithophan erstellen (STL/3MF) | Lithobox Creator",
-    "heading": "Herz-Lithophan erstellen",
-    "description": "Kostenloser Herz-Lithophan-Generator im Browser: Mach aus einem Foto ein 3D-druckbares Herz-Lithophan zum Aufhängen, beleuchtet mit Leuchtbox, Ständer oder Sockel. STL oder 3MF herunterladen, nichts wird hochgeladen.",
-    "intro": "Mach aus einem Foto ein herzförmiges Lithophan für den 3D-Drucker, ein persönliches Geschenk für den Valentinstag, eine Hochzeit oder einen Jahrestag. Häng das Herz allein auf oder beleuchte es von hinten mit einer Leuchtbox, einem offenen Ständer mit Halterung für eine Pucklampe oder einem Sockel, in dem das Licht dahinter liegt. Größen von 9 bis 16 cm, oder leg deine eigenen fest. Lade es als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
-    "shapes": "Herz-Formen: ein Herz-Lithophan zum allein Aufhängen oder von hinten beleuchtet durch eine Leuchtbox, einen offenen Ständer oder einen Sockel.",
+    "title": "Herz-Lithophanie erstellen (STL/3MF) | Lithobox Creator",
+    "heading": "Herz-Lithophanie erstellen",
+    "description": "Kostenloser Herz-Lithophanie-Generator im Browser: Mach aus einem Foto eine 3D-druckbare Herz-Lithophanie zum Aufhängen, beleuchtet mit Leuchtbox, Ständer oder Sockel. STL oder 3MF herunterladen, nichts wird hochgeladen.",
+    "intro": "Mach aus einem Foto eine herzförmige Lithophanie für den 3D-Drucker, ein persönliches Geschenk für den Valentinstag, eine Hochzeit oder einen Jahrestag. Häng das Herz allein auf oder beleuchte es von hinten mit einer Leuchtbox, einem offenen Ständer mit Halterung für eine Pucklampe oder einem Sockel, in dem das Licht dahinter liegt. Größen von 9 bis 16 cm, oder leg deine eigenen fest. Lade es als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
+    "shapes": "Herz-Formen: eine Herz-Lithophanie zum allein Aufhängen oder von hinten beleuchtet durch eine Leuchtbox, einen offenen Ständer oder einen Sockel.",
     "features": "Funktionen: ein Aufhängeloch, Leuchtbox-, Ständer- und Sockel-Optionen, Größen von 9 bis 16 cm und eine Lampenvorschau, die das Leuchten zeigt.",
-    "imageAlt": "Ein 3D-gedrucktes Herz-Lithophan auf seinem Sockel, das mit einem von hinten beleuchteten Foto mit Sonne und Hügeln leuchtet"
+    "imageAlt": "Eine 3D-gedruckte Herz-Lithophanie auf ihrem Sockel, die mit einem von hinten beleuchteten Foto mit Sonne und Hügeln leuchtet"
   },
   "cylinder": {
     "title": "Zylinderlampe aus Lithophanien erstellen (STL/3MF) | Lithobox Creator",
     "heading": "Zylinderlampe aus Lithophanien erstellen",
     "description": "Kostenloser Zylinderlampen-Generator im Browser: Wickle ein Foto um eine Zylinderlampe mit Sockel für eine USB-Pucklampe, optional mit einem zweiten Bild oben. STL oder 3MF herunterladen, nichts wird hochgeladen.",
-    "intro": "Mach aus deinen Fotos eine Zylinder-Lithophanlampe für den 3D-Drucker. Ein Bild läuft komplett um den Zylinder, oder mehrere sitzen nebeneinander, und sie leuchten, wenn die Pucklampe im Sockel durchscheint. Wähle eine Größe (8 cm oder 10 cm Durchmesser, oder 18 cm hoch) oder leg deine eigenen fest, füge oben ein zweites Lithophan hinzu und lade die Lampe als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
-    "shapes": "Zylinder-Formen: eine Lampe mit einem Bild komplett um den Zylinder oder mehreren nebeneinander, mit optionalem zweiten Lithophan oben.",
-    "features": "Funktionen: ein umlaufendes Foto oder mehrere nebeneinander, ein optionales Lithophan oben, ein Sockel für eine Pucklampe, eigene Größen und eine Live-Lampenvorschau.",
-    "imageAlt": "Eine 3D-gedruckte Zylinder-Lithophanlampe, die mit einem um sie gewickelten Foto mit Sonne und Hügeln vom Licht in ihrem Sockel leuchtet"
+    "intro": "Mach aus deinen Fotos eine Zylinderlampe aus Lithophanien für den 3D-Drucker. Ein Bild läuft komplett um den Zylinder, oder mehrere sitzen nebeneinander, und sie leuchten, wenn die Pucklampe im Sockel durchscheint. Wähle eine Größe (8 cm oder 10 cm Durchmesser, oder 18 cm hoch) oder leg deine eigenen fest, füge oben eine zweite Lithophanie hinzu und lade die Lampe als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
+    "shapes": "Zylinder-Formen: eine Lampe mit einem Bild komplett um den Zylinder oder mehreren nebeneinander, mit optionaler zweiter Lithophanie oben.",
+    "features": "Funktionen: ein umlaufendes Foto oder mehrere nebeneinander, eine optionale Lithophanie oben, ein Sockel für eine Pucklampe, eigene Größen und eine Live-Lampenvorschau.",
+    "imageAlt": "Eine 3D-gedruckte Lithophanie-Zylinderlampe, die mit einem um sie gewickelten Foto mit Sonne und Hügeln vom Licht in ihrem Sockel leuchtet"
   },
   "arc": {
-    "title": "Lithophan-Bogen erstellen (STL/3MF) | Lithobox Creator",
-    "heading": "Lithophan-Bogen erstellen",
-    "description": "Kostenloser Bogen-Generator im Browser: Biege ein Foto in ein gebogenes Lithophan auf einem Sockel mit Lampensitz, einem offenen Ständer mit Pucklampe oder zwei Füßen. STL oder 3MF herunterladen, nichts wird hochgeladen.",
-    "intro": "Mach aus einem Foto ein gebogenes Lithophan für den 3D-Drucker. Ein Bild biegt sich um einen flachen Bogen, und der Biegeradius bestimmt, wie stark es sich krümmt und wie fest es steht. Setz es in einen Sockel mit Lampensitz hinter dem Bild, auf einen offenen Ständer mit Halterung für eine Pucklampe oder auf zwei kleine Füße, wenn du es anders beleuchtest. Die Voreinstellungen sind 10, 15 und 20 cm breit, oder leg deine eigenen fest. Lade es als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
+    "title": "Lithophanie-Bogen erstellen (STL/3MF) | Lithobox Creator",
+    "heading": "Lithophanie-Bogen erstellen",
+    "description": "Kostenloser Bogen-Generator im Browser: Biege ein Foto in eine gebogene Lithophanie auf einem Sockel mit Lampensitz, einem offenen Ständer mit Pucklampe oder zwei Füßen. STL oder 3MF herunterladen, nichts wird hochgeladen.",
+    "intro": "Mach aus einem Foto eine gebogene Lithophanie für den 3D-Drucker. Ein Bild biegt sich um einen flachen Bogen, und der Biegeradius bestimmt, wie stark es sich krümmt und wie fest es steht. Setz es in einen Sockel mit Lampensitz hinter dem Bild, auf einen offenen Ständer mit Halterung für eine Pucklampe oder auf zwei kleine Füße, wenn du es anders beleuchtest. Die Voreinstellungen sind 10, 15 und 20 cm breit, oder leg deine eigenen fest. Lade es als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
     "shapes": "Bogen-Formen: ein Bild in einer flachen Krümmung, auf einem Sockel mit Lampensitz, einem offenen Ständer mit Halterung für eine Pucklampe oder auf zwei schlichten Füßen.",
     "features": "Funktionen: ein einstellbarer Biegeradius, drei Beleuchtungsoptionen, Rand- und Wandstärken, voreingestellte Breiten von 10 bis 20 cm und eine Live-Lampenvorschau.",
-    "imageAlt": "Ein gebogenes Lithophan auf seinem Sockel, das mit einem Foto mit Sonne und Hügeln leuchtet"
+    "imageAlt": "Eine gebogene Lithophanie auf ihrem Sockel, die mit einem Foto mit Sonne und Hügeln leuchtet"
   },
   "polygon": {
     "title": "Vieleck-Lampe aus Lithophanien erstellen (STL/3MF) | Lithobox Creator",
     "heading": "Vieleck-Lampe aus Lithophanien erstellen",
     "description": "Kostenloser Vielecklampen-Generator im Browser: Baue eine Lampe mit 3, 5, 6 oder 8 Seiten, einem Foto pro Seite, einem Deckel und einer Lampe im Inneren. STL oder 3MF herunterladen, nichts wird hochgeladen.",
-    "intro": "Mach aus deinen Fotos eine Vieleck-Lithophanlampe für den 3D-Drucker. Wähle 3, 5, 6 oder 8 flache Seiten, und in jede Seite kommt ein Bild, mit einem Vieleck-Deckel oben, der ihre oberen Kanten hält und mit Magneten schließen kann. Eine Pucklampe oder Lampe im Inneren lässt die Bilder leuchten. Die Voreinstellungen bauen ein kleines oder mittleres Sechseck oder eine 8-seitige Laterne, und Seitenbreite, Höhe und Deckel stellst du selbst ein. Lade sie als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
-    "shapes": "Vieleck-Formen: eine Lampe mit 3, 5, 6 oder 8 flachen Seiten, einem Lithophan pro Seite, einem Vieleck-Deckel und einer Laternen-Voreinstellung für die 8-seitige Version.",
-    "features": "Funktionen: 3, 5, 6 oder 8 Seiten, ein Lithophan pro Seite, ein Deckel mit optionalen Magneten, eine Laternen-Voreinstellung und eine Live-Lampenvorschau vor dem Export.",
-    "imageAlt": "Eine 3D-gedruckte sechseckige Lithophanlampe, die mit Fotos mit Sonne und Hügeln auf ihren Seiten von innen leuchtet"
+    "intro": "Mach aus deinen Fotos eine Vieleck-Lampe aus Lithophanien für den 3D-Drucker. Wähle 3, 5, 6 oder 8 flache Seiten, und in jede Seite kommt ein Bild, mit einem Vieleck-Deckel oben, der ihre oberen Kanten hält und mit Magneten schließen kann. Eine Pucklampe oder Lampe im Inneren lässt die Bilder leuchten. Die Voreinstellungen bauen ein kleines oder mittleres Sechseck oder eine 8-seitige Laterne, und Seitenbreite, Höhe und Deckel stellst du selbst ein. Lade sie als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
+    "shapes": "Vieleck-Formen: eine Lampe mit 3, 5, 6 oder 8 flachen Seiten, einer Lithophanie pro Seite, einem Vieleck-Deckel und einer Laternen-Voreinstellung für die 8-seitige Version.",
+    "features": "Funktionen: 3, 5, 6 oder 8 Seiten, eine Lithophanie pro Seite, ein Deckel mit optionalen Magneten, eine Laternen-Voreinstellung und eine Live-Lampenvorschau vor dem Export.",
+    "imageAlt": "Eine 3D-gedruckte sechseckige Lithophanie-Lampe, die mit Fotos mit Sonne und Hügeln auf ihren Seiten von innen leuchtet"
   }
 }
