@@ -19,7 +19,7 @@ Utilisez Contraste, Exposition, Hautes lumières et Ombres dans l'appli pour ré
 
 Les zones sombres sont épaisses, les zones claires fines. Une plage d'environ 0,8 à 3,2 mm est
 [habituelle](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
-Les valeurs par défaut de l'appli : « Épaisseur des lithophanies » 3,2 mm et « Point le plus fin (blanc) » 1 mm.
+Les valeurs par défaut de l'appli : « Épaisseur des lithophanes » 3,2 mm et « Point le plus fin (blanc) » 1 mm.
 
 ## Vérifiez le détail
 

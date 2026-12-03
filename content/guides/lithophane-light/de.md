@@ -10,7 +10,7 @@ updated: 2026-12-03
 
 ## Nimm eine warmweiße LED
 
-Etwa 2700 bis 3000 K lässt Hauttöne und Sonnenuntergänge natürlich wirken.
+Etwa 2700 bis 3000 K lassen Hauttöne und Sonnenuntergänge natürlich wirken.
 
 ![Eine Lithophanie-Zylinderlampe, die in warmem Licht mit einem Foto aus Sonne und Hügeln leuchtet](/img/lithophane-cylinder-lamp-gallery.jpg)
 
