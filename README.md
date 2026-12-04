@@ -18,7 +18,7 @@ download print ready STL or 3MF files. Any size works, from a small ornament to 
 ## How it works
 
 1. **Pick a shape and size.** Nine shapes from a 6 cm ornament to a 21 cm light box,
-   with ready sizes for common print beds.
+   with preset sizes for common print beds.
 2. **Add your photos.** Crop, tone and place each photo. The preview lights them from
    inside, so you see the result before printing.
 3. **Download and print.** 3MF with print settings for Bambu Studio and OrcaSlicer, or
