@@ -10,7 +10,7 @@ updated: 2026-12-03
 
 ## Elige una forma
 
-Elige una de las nueve formas y un tamaño listo para tu cama de impresión.
+Elige una de las nueve formas y un tamaño predefinido para tu cama de impresión.
 
 ![El paso «Forma» de Lithobox Creator con las tarjetas de formas: caja, imagen plana, lámpara cilíndrica, arco, lámpara poligonal y pantalla de lámpara](/img/lithophane-box-ui-shape.jpg)
 
@@ -25,7 +25,7 @@ Añade una foto para cada lado, o prueba primero las imágenes de ejemplo.
 Activa «Vista previa de impresión» en el menú «Vista»: cada pieza aparece en su propia placa,
 tal como se imprimirá.
 
-![Las piezas de la caja de luz en la vista previa de impresión de la app, cada una en su placa, con las litofanías de pie sobre sus pies de apoyo](/img/lithophane-box-print.jpg)
+![Las piezas de la caja de luz en la vista previa de impresión de la app, cada una en su placa, con las litofanías de pie sobre sus soportes](/img/lithophane-box-print.jpg)
 
 ## Descarga el 3MF
 
@@ -40,7 +40,7 @@ Para otros slicers, toma el STL y ajústalos a mano.
 - Relleno 100 % (ya ajustado en el 3MF).
 - Altura de capa 0,1 o 0,12 mm y 30 a 45 mm/s, como [se suele recomendar](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - No gires las piezas: ya vienen en posición de impresión.
-- Después, rompe las aletas finas de apoyo (solo se sueltan limpias del 3MF para Bambu / Orca).
+- Después, rompe los soportes finos (solo se sueltan limpios del 3MF para Bambu / Orca).
 
 ## Enciéndela
 

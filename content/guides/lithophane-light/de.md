@@ -1,9 +1,9 @@
 ---
 title: Welches Licht für eine Lithophanie?
-description: Eine warmweiße LED-Pucklampe, ein LED-Streifen oder eine kleine E14- oder E27-LED-Lampe: Welches Licht gehört in eine gedruckte Lithophanie, und warum nie eine heiße Lampe.
+description: Eine warmweiße LED-Puck-Lampe, ein LED-Streifen oder eine kleine E14- oder E27-LED-Lampe: Welches Licht gehört in eine gedruckte Lithophanie, und warum nie eine heiße Lampe.
 slug: welches-licht-fuer-lithophanien
 image: lithophane-cylinder-lamp
-imageAlt: Eine 3D-gedruckte zylindrische Lithophanie-Lampe, auf der ein Foto mit Sonne und Hügeln vom Licht im Inneren leuchtet
+imageAlt: Eine 3D-gedruckte Lithophanie-Zylinderlampe, auf der ein Foto mit Sonne und Hügeln vom Licht im Inneren leuchtet
 published: 2026-12-03
 updated: 2026-12-03
 ---
@@ -14,10 +14,10 @@ Etwa 2700 bis 3000 K lassen Hauttöne und Sonnenuntergänge natürlich wirken.
 
 ![Eine Lithophanie-Zylinderlampe, die in warmem Licht mit einem Foto aus Sonne und Hügeln leuchtet](/img/lithophane-cylinder-lamp-gallery.jpg)
 
-## Pucklampe
+## Puck-Lampe
 
-Eine runde USB-Pucklampe sitzt im Lampensitz von Box, Zylinder oder anderem Sockel.
-Der Standardwert „Durchmesser des Lampensitzes“ von 64 mm passt zu den meisten Pucks bis 60 mm.
+Eine runde USB-Puck-Lampe sitzt im Lampensitz von Box, Zylinder oder anderem Sockel.
+Der Standardwert „Durchmesser des Lampensitzes“ von 64 mm passt zu den meisten Puck-Lampen bis 60 mm.
 
 ## LED-Streifen
 
@@ -32,7 +32,7 @@ Der Lampenschirm nimmt eine kleine LED-Lampe auf: Stelle „Fassung“ auf E14 o
 
 ![Ein Lithophanie-Lampenschirm, der mit einem Foto aus Sonne und Hügeln von der Lampe darin leuchtet](/img/lithophane-lampshade-gallery.jpg)
 
-## Halte es kühl
+## Nicht zu heiß
 
 Nur LED, höchstens etwa 10 W. PLA wird ab etwa 55 °C weich.
 Nimm nie eine Halogen- oder Glühlampe.

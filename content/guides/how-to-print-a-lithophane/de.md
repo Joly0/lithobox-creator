@@ -10,7 +10,7 @@ updated: 2026-12-03
 
 ## Form wählen
 
-Wähle eine von neun Formen und eine fertige Größe für dein Druckbett.
+Wähle eine von neun Formen und eine Standardgröße für dein Druckbett.
 
 ![Der Schritt „Form“ in Lithobox Creator mit den Formkarten: Box, flaches Bild, Zylinderlampe, Bogen, Vieleck-Lampe und Lampenschirm](/img/lithophane-box-ui-shape.jpg)
 
@@ -25,11 +25,11 @@ Füge für jede Seite ein Foto hinzu, oder probiere zuerst die Beispielbilder au
 Schalte im Menü „Ansicht“ die „Druckvorschau“ ein: Jedes Teil liegt auf seiner eigenen Platte,
 so wie es gedruckt wird.
 
-![Die Teile der Leuchtbox in der Druckvorschau der App, jedes auf seiner eigenen Platte, mit den aufrecht stehenden Lithophanien auf ihren Stützfüßen](/img/lithophane-box-print.jpg)
+![Die Teile der Leuchtbox in der Druckvorschau der App, jedes auf seiner eigenen Platte, mit den aufrecht stehenden Lithophanien auf ihren Stützen](/img/lithophane-box-print.jpg)
 
 ## 3MF herunterladen
 
-Nimm die Schaltfläche „3MF für Bambu / Orca laden“ für Bambu Studio oder Orca: Füllung und Brim sind schon eingestellt.
+Nimm die Schaltfläche „3MF für Bambu / Orca laden“ für Bambu Studio oder Orca: Infill und Brim sind schon eingestellt.
 Für andere Slicer nimm die STL und stelle beides von Hand ein.
 
 ![Der Schritt „Drucken“ in Lithobox Creator auf einem Handy, mit Größe, Teilen, Druckbett-Prüfung und der Schaltfläche zum Laden des 3MF](/img/lithophane-box-ui-download.jpg)
@@ -37,12 +37,12 @@ Für andere Slicer nimm die STL und stelle beides von Hand ein.
 ## Slicen und drucken
 
 - Weißes oder naturfarbenes PLA.
-- Füllung 100 % (im 3MF schon eingestellt).
+- Infill 100 % (im 3MF schon eingestellt).
 - Schichthöhe 0,1 oder 0,12 mm und 30 bis 45 mm/s, wie [oft empfohlen](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - Die Teile nicht drehen: Sie liegen schon in Druckposition.
-- Danach die dünnen Stützstege abbrechen (sie lösen sich nur beim 3MF für Bambu / Orca sauber).
+- Danach die dünnen Stützen abbrechen (sie lösen sich nur beim 3MF für Bambu / Orca sauber).
 
-## Licht an
+## Beleuchten
 
 Setze eine warmweiße LED hinein, und das Foto erscheint.
 

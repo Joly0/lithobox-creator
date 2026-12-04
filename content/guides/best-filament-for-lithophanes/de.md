@@ -1,6 +1,6 @@
 ---
 title: Das beste Filament für Lithophanien
-description: Weißes oder naturfarbenes PLA ist die sichere Wahl für eine Lithophanie. Und PETG, farbiges und transluzentes Filament? Eine kurze Antwort in vier Schritten.
+description: Weißes oder naturfarbenes PLA ist die sichere Wahl für eine Lithophanie. Und PETG, farbiges und durchscheinendes Filament? Eine kurze Antwort in vier Schritten.
 slug: bestes-filament-fuer-lithophanien
 image: lithophane-box
 imageAlt: Eine 3D-gedruckte Lithophanie-Leuchtbox, auf deren Seiten ein Foto mit Sonne und Hügeln vom Licht im Inneren leuchtet
@@ -20,14 +20,14 @@ Auch mattes PLA funktioniert, es wird nur [etwas dunkler](https://qidi3d.com/blo
 PETG lässt ebenfalls Licht durch, aber Oberfläche und Leuchten [unterscheiden sich von PLA](https://3dprintgeek.com/blog/best-pla-filament-lithophanes-2025).
 Drucke zuerst in PLA und vergleiche dann.
 
-## Lass dunkles, transluzentes und gefülltes Filament weg
+## Lass dunkles, durchscheinendes und gefülltes Filament weg
 
-Dunkle und transluzente Farben blockieren das Licht oder machen das Bild unscharf.
-Carbonfaser- und Glitzermischungen blockieren es fast vollständig.
+Dunkle und durchscheinende Farben blockieren das Licht oder machen das Bild unscharf.
+Kohlefaser- und Glitzermischungen blockieren es fast vollständig.
 
 ## Du willst Farbe?
 
-Drucke nicht in Farbfilament. Schalte stattdessen in der App „Farbige Lithophanien“ ein:
+Drucke nicht mit buntem Filament. Schalte stattdessen in der App „Farbige Lithophanien“ ein:
 Schichten aus Cyan, Magenta und Gelb hinter einem weißen Relief, auf einem Drucker mit vier Filamenten.
 
 ![Eine Lithophanie-Lampe, die mit einem Foto aus Sonne und Hügeln leuchtet, gedruckt in weißem PLA](/img/lithophane-cylinder-lamp-gallery.jpg)

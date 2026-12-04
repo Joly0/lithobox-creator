@@ -1,7 +1,7 @@
 ---
-title: Pourquoi ma lithophanie est-elle floue ou plate ?
-description: Une lithophanie floue ou plate vient le plus souvent de la photo, de l'épaisseur, du détail ou du remplissage. Quatre vérifications rapides dans Lithobox Creator.
-slug: lithophanie-floue-ou-plate
+title: Pourquoi ma lithophanie est-elle floue ou peu contrastée ?
+description: Une lithophanie floue ou peu contrastée vient le plus souvent de la photo, de l'épaisseur, du détail ou du remplissage. Quatre vérifications rapides dans Lithobox Creator.
+slug: lithophanie-floue-ou-peu-contrastee
 image: lithophane-box
 imageAlt: Une boîte lumineuse lithophane imprimée en 3D, avec une photo de soleil et de collines qui brille sur ses côtés grâce à la lumière intérieure
 published: 2026-12-03
@@ -33,6 +33,6 @@ Les valeurs par défaut de l'appli : « Épaisseur des lithophanes » 3,2 mm et 
 - Hauteur de couche 0,1 ou 0,12 mm.
 - Imprimez debout, comme le montre « Aperçu avant impression », pas [à plat](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 
-![Les pièces de la boîte lumineuse dans l'aperçu avant impression de l'appli, chacune sur sa plaque, avec les lithophanies debout sur leurs pieds de support](/img/lithophane-box-print.jpg)
+![Les pièces de la boîte lumineuse dans l'aperçu avant impression de l'appli, chacune sur sa plaque, avec les lithophanies debout sur leurs supports](/img/lithophane-box-print.jpg)
 
 [Créer une boîte lumineuse lithophane](https://lithobox.app/fr/lithophanie-boite/)

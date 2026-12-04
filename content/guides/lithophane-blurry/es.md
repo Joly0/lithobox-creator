@@ -1,7 +1,7 @@
 ---
-title: ¿Por qué mi litofanía sale borrosa o plana?
-description: Una litofanía borrosa o plana suele deberse a la foto, al grosor, al detalle o al relleno. Cuatro comprobaciones rápidas en Lithobox Creator.
-slug: litofania-borrosa-o-plana
+title: ¿Por qué mi litofanía sale borrosa o con poco contraste?
+description: Una litofanía borrosa o con poco contraste suele deberse a la foto, al grosor, al detalle o al relleno. Cuatro comprobaciones rápidas en Lithobox Creator.
+slug: litofania-borrosa-o-con-poco-contraste
 image: lithophane-box
 imageAlt: Una caja de luz con litofanías impresa en 3D, con una foto de sol y colinas que brilla en sus lados por la luz del interior
 published: 2026-12-03
@@ -33,6 +33,6 @@ Los valores por defecto de la app: «Grosor de la litofanía» 3,2 mm y «Punto 
 - Altura de capa 0,1 o 0,12 mm.
 - Imprímela de pie, como muestra la «Vista previa de impresión», no [plana](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 
-![Las piezas de la caja de luz en la vista previa de impresión de la app, cada una en su placa, con las litofanías de pie sobre sus pies de apoyo](/img/lithophane-box-print.jpg)
+![Las piezas de la caja de luz en la vista previa de impresión de la app, cada una en su placa, con las litofanías de pie sobre sus soportes](/img/lithophane-box-print.jpg)
 
 [Crear una caja de luz con litofanía](https://lithobox.app/es/litofania-caja/)

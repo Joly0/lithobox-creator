@@ -10,7 +10,7 @@ updated: 2026-12-03
 
 ## Scegli una forma
 
-Scegli una delle nove forme e una misura pronta per il tuo piatto di stampa.
+Scegli una delle nove forme e una misura predefinita per il tuo piatto di stampa.
 
 ![Il passaggio «Forma» di Lithobox Creator con le schede delle forme: scatola, immagine piatta, lampada cilindrica, arco, lampada poligonale e paralume](/img/lithophane-box-ui-shape.jpg)
 
@@ -25,7 +25,7 @@ Aggiungi una foto per ogni lato, oppure prova prima le immagini di esempio.
 Attiva «Anteprima di stampa» nel menu «Vista»: ogni pezzo appare sulla sua piastra,
 come verrà stampato.
 
-![I pezzi della scatola luminosa nell'anteprima di stampa dell'app, ognuno sulla sua piastra, con le litofanie in piedi sui loro piedini di supporto](/img/lithophane-box-print.jpg)
+![I pezzi della scatola luminosa nell'anteprima di stampa dell'app, ognuno sulla sua piastra, con le litofanie in piedi sui loro supporti](/img/lithophane-box-print.jpg)
 
 ## Scarica il 3MF
 
@@ -40,7 +40,7 @@ Per altri slicer prendi l'STL e impostali a mano.
 - Riempimento 100 % (già impostato nel 3MF).
 - Altezza dello strato 0,1 o 0,12 mm e 30-45 mm/s, come [spesso consigliato](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - Non ruotare i pezzi: sono già in posizione di stampa.
-- Alla fine, stacca le sottili pinne di supporto (si staccano in modo pulito solo dal 3MF per Bambu / Orca).
+- Alla fine, stacca i sottili supporti (si staccano in modo pulito solo dal 3MF per Bambu / Orca).
 
 ## Accendi la luce
 

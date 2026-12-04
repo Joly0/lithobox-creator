@@ -32,7 +32,7 @@ L'abat-jour accepte une petite ampoule LED : réglez « Douille » sur E14 ou E2
 
 ![Un abat-jour lithophane qui brille avec une photo de soleil et de collines grâce à l'ampoule à l'intérieur](/img/lithophane-lampshade-gallery.jpg)
 
-## Restez au frais
+## Évitez la chaleur
 
 LED uniquement, 10 W environ au maximum. Le PLA ramollit dès 55 °C environ.
 N'utilisez jamais d'ampoule halogène ou à incandescence.

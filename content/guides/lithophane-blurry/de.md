@@ -1,7 +1,7 @@
 ---
-title: Warum ist meine Lithophanie unscharf oder flach?
-description: Eine unscharfe oder flache Lithophanie liegt meist am Foto, an der Dicke, am Detail oder an der Füllung. Vier schnelle Prüfungen in Lithobox Creator.
-slug: lithophanie-unscharf-oder-flach
+title: Warum ist meine Lithophanie unscharf oder kontrastarm?
+description: Eine unscharfe oder kontrastarme Lithophanie liegt meist am Foto, an der Dicke, am Detail oder am Infill. Vier schnelle Prüfungen in Lithobox Creator.
+slug: lithophanie-unscharf-oder-kontrastarm
 image: lithophane-box
 imageAlt: Eine 3D-gedruckte Lithophanie-Leuchtbox, auf deren Seiten ein Foto mit Sonne und Hügeln vom Licht im Inneren leuchtet
 published: 2026-12-03
@@ -29,10 +29,10 @@ Die Standardwerte der App: „Lithophaniedicke“ 3,2 mm und „Dünnste Stelle 
 
 ## Prüfe den Druck
 
-- Füllung 100 %: [weniger hinterlässt ein Streifenmuster](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+- Infill 100 %: [weniger Infill hinterlässt ein Streifenmuster](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - Schichthöhe 0,1 oder 0,12 mm.
 - Drucke stehend, wie die „Druckvorschau“ es zeigt, nicht [liegend](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 
-![Die Teile der Leuchtbox in der Druckvorschau der App, jedes auf seiner eigenen Platte, mit den aufrecht stehenden Lithophanien auf ihren Stützfüßen](/img/lithophane-box-print.jpg)
+![Die Teile der Leuchtbox in der Druckvorschau der App, jedes auf seiner eigenen Platte, mit den aufrecht stehenden Lithophanien auf ihren Stützen](/img/lithophane-box-print.jpg)
 
 [Lithophanie-Leuchtbox erstellen](https://lithobox.app/de/lithophanie-box/)
