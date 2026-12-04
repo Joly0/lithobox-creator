@@ -11,7 +11,7 @@ updated: 2026-12-03
 ## Wähle ein kontrastreiches Foto
 
 [Kontrastreiche Fotos mit klarem Motiv wirken am besten](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
-Hole ein flaues Bild mit Kontrast, Belichtung, Lichtern und Schatten in der App heraus.
+Wirkt ein Foto matt, helfen Kontrast, Belichtung, Lichter und Schatten in der App.
 
 ![Der Schritt „Fotos“ in Lithobox Creator mit fünf geladenen Beispielbildern, eines für jede Seite der Box](/img/lithophane-box-ui-photos.jpg)
 
