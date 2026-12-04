@@ -38,7 +38,7 @@ Für andere Slicer nimm die STL und stelle beides von Hand ein.
 
 - Weißes oder naturfarbenes PLA.
 - Füllung 100 % (im 3MF schon eingestellt).
-- Schichthöhe 0,1 oder 0,12 mm und 30 bis 45 mm/s, wie [QIDI empfiehlt](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+- Schichthöhe 0,1 oder 0,12 mm und 30 bis 45 mm/s, wie [oft empfohlen](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - Die Teile nicht drehen: Sie liegen schon in Druckposition.
 - Danach die dünnen Stützstege abbrechen (sie lösen sich nur beim 3MF für Bambu / Orca sauber).
 

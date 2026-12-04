@@ -38,7 +38,7 @@ Per altri slicer prendi l'STL e impostali a mano.
 
 - PLA bianco o naturale.
 - Riempimento 100 % (già impostato nel 3MF).
-- Altezza dello strato 0,1 o 0,12 mm e 30-45 mm/s, come [consiglia QIDI](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+- Altezza dello strato 0,1 o 0,12 mm e 30-45 mm/s, come [spesso consigliato](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - Non ruotare i pezzi: sono già in posizione di stampa.
 - Alla fine, stacca le sottili pinne di supporto (si staccano in modo pulito solo dal 3MF per Bambu / Orca).
 

@@ -38,7 +38,7 @@ Para otros slicers, toma el STL y ajústalos a mano.
 
 - PLA blanco o natural.
 - Relleno 100 % (ya ajustado en el 3MF).
-- Altura de capa 0,1 o 0,12 mm y 30 a 45 mm/s, como [recomienda QIDI](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+- Altura de capa 0,1 o 0,12 mm y 30 a 45 mm/s, como [se suele recomendar](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - No gires las piezas: ya vienen en posición de impresión.
 - Después, rompe las aletas finas de apoyo (solo se sueltan limpias del 3MF para Bambu / Orca).
 

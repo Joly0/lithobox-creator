@@ -11,7 +11,7 @@ updated: 2026-12-03
 ## Usa PLA bianco o naturale
 
 Lascia passare la luce in modo uniforme e mostra bene il rilievo.
-Anche il PLA opaco va bene, un po' più scuro, come [nota QIDI](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+Anche il PLA opaco va bene, è solo [un po' più scuro](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 
 ![Una scatola luminosa con litofanie stampata in PLA bianco, che brilla in modo uniforme con una foto di sole e colline](/img/lithophane-box-gallery.jpg)
 

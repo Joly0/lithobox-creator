@@ -11,7 +11,7 @@ updated: 2026-12-03
 ## Usa PLA blanco o natural
 
 Deja pasar la luz de forma uniforme y muestra bien el relieve.
-El PLA mate también sirve, algo más oscuro, como [señala QIDI](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+El PLA mate también sirve, solo es [algo más oscuro](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 
 ![Una caja de luz con litofanías impresa en PLA blanco, que brilla de forma uniforme con una foto de sol y colinas](/img/lithophane-box-gallery.jpg)
 

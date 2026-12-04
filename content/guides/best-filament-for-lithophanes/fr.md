@@ -11,7 +11,7 @@ updated: 2026-12-03
 ## Prenez du PLA blanc ou naturel
 
 Il laisse passer la lumière de façon uniforme et montre bien le relief.
-Le PLA mat convient aussi, un peu plus sombre, comme [le note QIDI](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+Le PLA mat convient aussi, il est juste [un peu plus sombre](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 
 ![Une boîte lumineuse lithophane imprimée en PLA blanc, qui brille uniformément avec une photo de soleil et de collines](/img/lithophane-box-gallery.jpg)
 

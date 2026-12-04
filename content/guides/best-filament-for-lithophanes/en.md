@@ -11,7 +11,7 @@ updated: 2026-12-03
 ## Use white or natural PLA
 
 It lets the light through evenly and shows the relief cleanly.
-Matte PLA works too, a little darker, as [QIDI notes](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+Matte PLA works too, it is just [a little darker](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 
 ![A lithophane light box printed in white PLA, glowing evenly with a sun and hills photo](/img/lithophane-box-gallery.jpg)
 

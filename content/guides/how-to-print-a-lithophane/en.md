@@ -38,7 +38,7 @@ For other slicers, take the STL and set them by hand.
 
 - White or natural PLA.
 - Infill 100 % (already set in the 3MF).
-- Layer height 0.1 or 0.12 mm and 30 to 45 mm/s, as [QIDI recommends](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+- Layer height 0.1 or 0.12 mm and 30 to 45 mm/s, as [often recommended](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - Don't rotate the parts: they come in print position.
 - Afterwards, break off the thin support fins (they come off cleanly only from the Bambu / Orca 3MF).
 

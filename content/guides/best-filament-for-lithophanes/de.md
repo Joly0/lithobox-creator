@@ -11,7 +11,7 @@ updated: 2026-12-03
 ## Nimm weißes oder naturfarbenes PLA
 
 Es lässt das Licht gleichmäßig durch und zeigt das Relief sauber.
-Mattes PLA geht auch, etwas dunkler, wie [QIDI anmerkt](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
+Auch mattes PLA funktioniert, es wird nur [etwas dunkler](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 
 ![Eine Lithophanie-Leuchtbox aus weißem PLA, die mit einem Foto aus Sonne und Hügeln gleichmäßig leuchtet](/img/lithophane-box-gallery.jpg)
 
