@@ -63,6 +63,12 @@ and Italian fins or feet (ailettes, aletas, pinne) for the supports; Italian
   „Lithophanie-Dicke“, „Lithophanie-Relief“, „Puck-Lampe“, „Vieleck-Lampe“.
 - **Established everyday words stay one word:** „Zylinderlampe“,
   „Kugellampe“, „Lampenschirm“, „Leuchtbox“, „Druckbett“.
+- **No compound with two hyphens.** Say „Generator für Vieleck-Lampen“, not
+  „Vieleck-Lampen-Generator“.
+- **Downloads are „herunterladen“**, never „laden“: „3MF für Bambu / Orca
+  herunterladen“.
+- The flat plates under the supports are „Standfüße“ (not „Platten“, which
+  is the print plate).
 - **Informal „du“** with imperatives („Wähle“, „Nimm“, „Drucke“), like the app.
 - The owner proofreads German. Agents may fix German by these rules, but list
   every German change with its old wording so the owner can check it.

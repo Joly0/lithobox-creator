@@ -74,7 +74,7 @@
   "polygon": {
     "title": "Vieleck-Lampe aus Lithophanien erstellen (STL/3MF) | Lithobox Creator",
     "heading": "Vieleck-Lampe aus Lithophanien erstellen",
-    "description": "Kostenloser Vieleck-Lampen-Generator im Browser: Baue eine Lampe mit 3, 5, 6 oder 8 Seiten, einem Foto pro Seite, einem Deckel und einer Lampe im Inneren. STL oder 3MF herunterladen, nichts wird hochgeladen.",
+    "description": "Kostenloser Generator für Vieleck-Lampen im Browser: Baue eine Lampe mit 3, 5, 6 oder 8 Seiten, einem Foto pro Seite, einem Deckel und einer Lampe im Inneren. STL oder 3MF herunterladen, nichts wird hochgeladen.",
     "intro": "Mach aus deinen Fotos eine Vieleck-Lampe aus Lithophanien für den 3D-Drucker. Wähle 3, 5, 6 oder 8 flache Seiten, und in jede Seite kommt ein Bild, mit einem Vieleck-Deckel oben, der ihre oberen Kanten hält und mit Magneten schließen kann. Eine Puck-Lampe oder Lampe im Inneren lässt die Bilder leuchten. Die Voreinstellungen bauen ein kleines oder mittleres Sechseck oder eine 8-seitige Laterne, und Seitenbreite, Höhe und Deckel stellst du selbst ein. Lade sie als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
     "shapes": "Vieleck-Formen: eine Lampe mit 3, 5, 6 oder 8 flachen Seiten, einer Lithophanie pro Seite, einem Vieleck-Deckel und einer Laternen-Voreinstellung für die 8-seitige Version.",
     "features": "Funktionen: 3, 5, 6 oder 8 Seiten, eine Lithophanie pro Seite, ein Deckel mit optionalen Magneten, eine Laternen-Voreinstellung und eine Live-Lampenvorschau vor dem Export.",

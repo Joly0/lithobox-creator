@@ -29,10 +29,10 @@ so wie es gedruckt wird.
 
 ## 3MF herunterladen
 
-Nimm die Schaltfläche „3MF für Bambu / Orca laden“ für Bambu Studio oder Orca: Infill und Brim sind schon eingestellt.
+Nimm die Schaltfläche „3MF für Bambu / Orca herunterladen“ für Bambu Studio oder Orca: Infill und Brim sind schon eingestellt.
 Für andere Slicer nimm die STL und stelle beides von Hand ein.
 
-![Der Schritt „Drucken“ in Lithobox Creator auf einem Handy, mit Größe, Teilen, Druckbett-Prüfung und der Schaltfläche zum Laden des 3MF](/img/lithophane-box-ui-download.jpg)
+![Der Schritt „Drucken“ in Lithobox Creator auf einem Handy, mit Größe, Teilen, Druckbett-Prüfung und der Schaltfläche zum Herunterladen des 3MF](/img/lithophane-box-ui-download.jpg)
 
 ## Slicen und drucken
 
