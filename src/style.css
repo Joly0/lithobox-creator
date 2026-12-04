@@ -534,9 +534,10 @@ a.btn { color: var(--fg); text-decoration: none; }
   .facts { display: none; }
   .split { margin-left: 0; width: 100%; }
   .split-main { flex: 1; min-width: 0; }
-  #export3mf { flex: 1; min-width: 0; white-space: nowrap; }
+  #export3mf { flex: 1; min-width: 0; }
   #export3mf .long { display: none; }
-  #export3mf .short { display: inline; }
+  /* on a narrow phone the label wraps onto a second line instead of being cut off */
+  #export3mf .short { display: inline; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
   /* the other formats and the full info list: a bottom sheet on touch */
   .export-menu { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 70dvh; border-width: 1px 0 0; border-radius: 16px 16px 0 0; padding: 14px 14px 18px; z-index: 40; }
   .export-close { display: block; min-height: 44px; text-align: center; }
