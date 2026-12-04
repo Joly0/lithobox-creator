@@ -19,13 +19,13 @@ Hole ein flaues Bild mit Kontrast, Belichtung, Lichtern und Schatten in der App 
 
 Dunkle Stellen sind dick, helle dünn. Ein Bereich von etwa 0,8 bis 3,2 mm ist
 [üblich](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
-Die Standardwerte der App: „Lithophaniedicke“ 3,2 mm und „Dünnste Stelle (weiß)“ 1 mm.
+Die Standardwerte der App: „Lithophanie-Dicke“ 3,2 mm und „Dünnste Stelle (weiß)“ 1 mm.
 
 ## Prüfe das Detail
 
 „Normal (0,3 mm)“ reicht für die meisten Bilder. „Fein (0,2 mm, große Dateien)“ hilft nur bei kleiner Schrift, und nur wenn das Foto genug Pixel hat.
 
-![Die Gruppe „Lithophanierelief“ in Lithobox Creator mit „Dünnste Stelle (weiß)“ bei 1 mm, der Helligkeitskurve und „Detail“ auf „Normal (0,3 mm)“](/img/lithophane-box-ui-detail.jpg)
+![Die Gruppe „Lithophanie-Relief“ in Lithobox Creator mit „Dünnste Stelle (weiß)“ bei 1 mm, der Helligkeitskurve und „Detail“ auf „Normal (0,3 mm)“](/img/lithophane-box-ui-detail.jpg)
 
 ## Prüfe den Druck
 
