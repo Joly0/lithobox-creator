@@ -87,7 +87,7 @@ npm run build    # static site in dist/
 | `src/litho/` | Relief mesh, brightness curve, colour separation and image sampling |
 | `src/export/` | STL, 3MF and zip writers, and the `.lithobox` project file |
 | `src/ui/` | Settings panel (generated from the schema), picture library and the three.js viewer |
-| `src/i18n/` | Translations. Add a language by dropping `xx.json` next to `locales/en.json` |
+| `src/i18n/` | Translations. Add a language by dropping `xx.json` next to `locales/en.json`, and follow the word and style rules in `src/i18n/TRANSLATING.md` |
 
 ### Adding a shape
 
