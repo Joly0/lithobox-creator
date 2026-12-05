@@ -105,6 +105,7 @@
   "feedback.rate.title": "How do you like Lithobox Creator?",
   "feedback.rate.titleNew": "How do you like the new version?",
   "feedback.rate.star": "{n} of 5 stars",
+  "feedback.rate.starOne": "1 of 5 stars",
   "feedback.rate.thanks": "Thanks for rating!",
   "feedback.rate.low": "What should be better?",
   "feedback.rate.high": "Anything you'd add?",
@@ -427,6 +428,7 @@
   "pictures.samples": "No photo at hand? Try sample pictures",
   "ui.lamp": "Glow",
   "info.lithoSize": "{n} lithophanes: about {tris} million triangles, the download will be about {mb} MB",
+  "info.lithoSizeOne": "1 lithophane: about {tris} million triangles, the download will be about {mb} MB",
   "step.design": "Shape",
   "step.pictures": "Photos",
   "step.next": "Next: add pictures →",
@@ -830,7 +832,7 @@
   "ui.viewMenu": "View options",
   "ui.printViewHint": "full detail, slower",
   "preview.empty.title": "Add photos to see them glow",
-  "preview.empty.samples": "try sample pictures",
+  "preview.empty.samples": "Try sample pictures",
   "preview.empty.add": "Add photos",
   "step.print": "Print",
   "print.title": "Print it",
@@ -852,5 +854,10 @@
   "export.part": "{n} part",
   "export.otherWarning": "Other formats, {n} warning",
   "export.otherWarnings": "Other formats, {n} warnings",
-  "warn.bedPart": "A printed part is {x} × {y} mm, larger than your {bed} mm print bed."
+  "warn.bedPart": "A printed part is {x} × {y} mm, larger than your {bed} mm print bed.",
+  "design.intro.title": "Lithobox Creator has a new design",
+  "design.intro.body": "Fewer clicks from photo to print: pick a shape, add your photos, download. Your saved settings and photos are still here. If you prefer the old layout, you can switch back at any time from the menu.",
+  "design.intro.ok": "Try the new design",
+  "design.intro.classic": "Use the classic design",
+  "design.menu": "Classic design"
 }

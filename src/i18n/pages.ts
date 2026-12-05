@@ -167,7 +167,7 @@ export function notFoundPage(stylesheet: string, links: { slug: string; heading:
   </head>
   <body>
     <header class="top">
-      <div class="brand"><span class="logo"></span><span>Lithobox Creator</span></div>
+      <div class="brand"><img class="logo" src="${SITE}favicon.svg" alt="" width="22" height="22" /><span>Lithobox Creator</span></div>
     </header>
     <main class="not-found">
       <h1>Page not found</h1>
@@ -182,6 +182,21 @@ ${anchors}
 }
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/**
+ * The app's own labels written into the page, as main.ts would set them: the first paint then
+ * shows real text instead of an empty shell that jumps once the script runs. Only empty elements
+ * are filled; a key the language lacks stays empty for the script's English fallback.
+ */
+export function fillUiText(html: string, dict: Record<string, string>): string {
+  return html
+    .replace(/<(\w+)([^>]*) data-i18n="([\w.-]+)"([^>]*)><\/\1>/g, (tag, name, a, key, b) =>
+      dict[key] ? `<${name}${a} data-i18n="${key}"${b}>${escape(dict[key])}</${name}>` : tag,
+    )
+    .replace(/<(\w+)([^>]*) data-i18n-aria-label="([\w.-]+)"([^>]*)>/g, (tag, name, a, key, b) =>
+      dict[key] && !/ aria-label="/.test(tag) ? `<${name}${a} data-i18n-aria-label="${key}" aria-label="${escape(dict[key])}"${b}>` : tag,
+    );
+}
 
 /**
  * A localized page's shape links point at each shape's page in the same language, so a German
@@ -276,7 +291,7 @@ function pageAt(
   swap(jsonLd[0], `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>`);
   const up = '../'.repeat(url.startsWith(SITE) ? url.slice(SITE.length).split('/').filter(Boolean).length : 1);
   return (
-    html
+    fillUiText(html, dict)
       // tags marked data-seo="key": a meta tag's content, or an element's text
       .replace(/<meta([^>]*) data-seo="([\w.-]+)" content="[^"]*"/g, (_, a, key) => `<meta${a} data-seo="${key}" content="${text(key)}"`)
       .replace(/<(\w+)([^>]*) data-seo="([\w.-]+)"([^>]*)>[^<]*<\/\1>/g, (_, tag, a, key, b) => `<${tag}${a} data-seo="${key}"${b}>${text(key)}</${tag}>`)
@@ -288,6 +303,8 @@ function pageAt(
         return / alt="[^"]*"/.test(tag) ? tag.replace(/ alt="[^"]*"/, alt) : tag.replace(/>$/, `${alt} />`);
       })
       .replace(/(src|href)="\.\//g, `$1="${up}`)
+      // every candidate of a srcset, not only the first
+      .replace(/ srcset="([^"]*)"/g, (_, set: string) => ` srcset="${set.replaceAll('./', up)}"`)
   );
 }
 

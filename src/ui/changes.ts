@@ -21,6 +21,7 @@ export function renderChanges(): void {
   date.className = 'version-date';
   date.textContent = day(VERSION.date);
   label.append(text, date);
+  for (const el of document.querySelectorAll('.menu-changes-date')) el.textContent = day(VERSION.date);
   label.title = t('changes.version', { commit: VERSION.commit, date: day(VERSION.date) });
   label.setAttribute('aria-label', t('changes.title'));
   const lang = getLanguage();
@@ -40,8 +41,29 @@ export function renderChanges(): void {
   $('changesVersion').textContent = t('changes.version', { commit: VERSION.commit, date: day(VERSION.date) });
 }
 
+const SEEN_KEY = 'changesSeen';
+
+/** Whether this version's changes were opened before; storage errors count as seen, so no dot sticks. */
+function seen(): boolean {
+  try {
+    return localStorage.getItem(SEEN_KEY) === VERSION.date;
+  } catch {
+    return true;
+  }
+}
+
 export function wireChanges(): void {
   const dialog = $('changes') as HTMLDialogElement;
+  // the phone menu button carries a dot until the newest changes were opened once
+  $('menuToggle').classList.toggle('has-news', !seen());
+  dialog.addEventListener('close', () => {
+    try {
+      localStorage.setItem(SEEN_KEY, VERSION.date);
+    } catch {
+      /* private mode */
+    }
+    $('menuToggle').classList.remove('has-news');
+  });
   $('version').addEventListener('click', () => dialog.showModal());
   $('changesClose').addEventListener('click', () => dialog.close());
   // a click on the backdrop lands on the dialog itself

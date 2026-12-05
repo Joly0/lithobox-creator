@@ -105,6 +105,7 @@
   "feedback.rate.title": "Ti piace Lithobox Creator?",
   "feedback.rate.titleNew": "Ti piace la nuova versione?",
   "feedback.rate.star": "{n} stelle su 5",
+  "feedback.rate.starOne": "1 stella su 5",
   "feedback.rate.thanks": "Grazie per la valutazione!",
   "feedback.rate.low": "Cosa dovrebbe migliorare?",
   "feedback.rate.high": "Vuoi aggiungere qualcosa?",
@@ -427,6 +428,7 @@
   "pictures.samples": "Nessuna foto a portata di mano? Prova le immagini d'esempio",
   "ui.lamp": "Bagliore",
   "info.lithoSize": "{n} litofanie: circa {tris} milioni di triangoli, il download sarà di circa {mb} MB",
+  "info.lithoSizeOne": "1 litofania: circa {tris} milioni di triangoli, il download sarà di circa {mb} MB",
   "step.design": "Forma",
   "step.pictures": "Foto",
   "step.next": "Avanti: aggiungi immagini →",
@@ -830,7 +832,7 @@
   "ui.viewMenu": "Opzioni di visualizzazione",
   "ui.printViewHint": "dettaglio completo, più lento",
   "preview.empty.title": "Aggiungi foto per vederle brillare",
-  "preview.empty.samples": "prova foto di esempio",
+  "preview.empty.samples": "Prova foto di esempio",
   "preview.empty.add": "Aggiungi foto",
   "step.print": "Stampa",
   "print.title": "Stampa",
@@ -852,5 +854,10 @@
   "export.part": "{n} pezzo",
   "export.otherWarning": "Altri formati, {n} avviso",
   "export.otherWarnings": "Altri formati, {n} avvisi",
-  "warn.bedPart": "Un pezzo stampato è {x} × {y} mm, più grande del tuo piatto di stampa da {bed} mm."
+  "warn.bedPart": "Un pezzo stampato è {x} × {y} mm, più grande del tuo piatto di stampa da {bed} mm.",
+  "design.intro.title": "Lithobox Creator ha un nuovo design",
+  "design.intro.body": "Meno clic dalla foto alla stampa: scegli una forma, aggiungi le tue foto, scarica. Le impostazioni e le foto salvate sono ancora qui. Se preferisci il layout precedente, puoi tornare indietro in qualsiasi momento dal menu.",
+  "design.intro.ok": "Prova il nuovo design",
+  "design.intro.classic": "Usa il design classico",
+  "design.menu": "Design classico"
 }

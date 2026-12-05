@@ -465,6 +465,9 @@ export class PicturesPanel {
     name.textContent = this.label(slot.id);
     const sub = document.createElement('span');
     sub.textContent = pl ? pl.photo.name : t('pictures.size', { w: round(slot.width), h: round(slot.height) });
+    // a photo named like its side (the samples on "Picture 1, 2, 3") would say the same thing twice:
+    // keep the text for assistive tech, hide the repeat
+    if (sub.textContent === name.textContent) sub.className = 'visually-hidden';
     text.append(name, sub);
 
     const actions = document.createElement('div');

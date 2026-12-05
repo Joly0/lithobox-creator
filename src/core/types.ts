@@ -60,8 +60,8 @@ export type ParamDef = NumberParam | BoolParam | SelectParam | TextParam | Color
 export interface ParamGroup {
   id: string;
   params: ParamDef[];
-  /** Which step of the sidebar shows it: designing the shape (default) or adding pictures. */
-  step?: 'design' | 'pictures';
+  /** Which step of the sidebar shows it: designing the shape (default), adding pictures or printing. */
+  step?: 'design' | 'pictures' | 'print';
 }
 
 /** Indexed triangle mesh, ready to transfer between threads. */

@@ -50,6 +50,8 @@ test('the file pickers are keyboard buttons over labelled hidden inputs', async 
 
   expect(await enterOpensInput(page, '#projectOpen', '#projectFile')).toBe(1);
 
+  // the slicer profile sits with the printer settings in step 3
+  await page.locator('#tab-print').click();
   await page.locator('#profileBox summary').click();
   expect(await enterOpensInput(page, '#profileLoad', '#profileFile')).toBe(1);
 

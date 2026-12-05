@@ -105,6 +105,7 @@
   "feedback.rate.title": "¿Qué te parece Lithobox Creator?",
   "feedback.rate.titleNew": "¿Qué te parece la nueva versión?",
   "feedback.rate.star": "{n} de 5 estrellas",
+  "feedback.rate.starOne": "1 de 5 estrellas",
   "feedback.rate.thanks": "¡Gracias por tu valoración!",
   "feedback.rate.low": "¿Qué debería mejorar?",
   "feedback.rate.high": "¿Algo que quieras añadir?",
@@ -427,6 +428,7 @@
   "pictures.samples": "¿No tienes ninguna foto a mano? Prueba con imágenes de muestra",
   "ui.lamp": "Brillo",
   "info.lithoSize": "{n} litofanías: unos {tris} millones de triángulos, la descarga pesará unos {mb} MB",
+  "info.lithoSizeOne": "1 litofanía: unos {tris} millones de triángulos, la descarga pesará unos {mb} MB",
   "step.design": "Forma",
   "step.pictures": "Fotos",
   "step.next": "Siguiente: añade imágenes →",
@@ -830,7 +832,7 @@
   "ui.viewMenu": "Opciones de vista",
   "ui.printViewHint": "detalle completo, más lento",
   "preview.empty.title": "Añade fotos para verlas brillar",
-  "preview.empty.samples": "probar fotos de ejemplo",
+  "preview.empty.samples": "Probar fotos de ejemplo",
   "preview.empty.add": "Añadir fotos",
   "step.print": "Imprimir",
   "print.title": "Imprimir",
@@ -852,5 +854,10 @@
   "export.part": "{n} pieza",
   "export.otherWarning": "Otros formatos, {n} aviso",
   "export.otherWarnings": "Otros formatos, {n} avisos",
-  "warn.bedPart": "Una pieza impresa mide {x} × {y} mm, más grande que tu cama de impresión de {bed} mm."
+  "warn.bedPart": "Una pieza impresa mide {x} × {y} mm, más grande que tu cama de impresión de {bed} mm.",
+  "design.intro.title": "Lithobox Creator tiene un nuevo diseño",
+  "design.intro.body": "Menos clics de la foto a la impresión: elige una forma, añade tus fotos y descarga. Tus ajustes y fotos guardados siguen aquí. Si prefieres el diseño anterior, puedes volver en cualquier momento desde el menú.",
+  "design.intro.ok": "Probar el nuevo diseño",
+  "design.intro.classic": "Usar el diseño clásico",
+  "design.menu": "Diseño clásico"
 }

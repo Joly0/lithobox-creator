@@ -77,6 +77,21 @@
         ]
       }
     </script>
+    <!-- The classic design (src/ui/design.ts): a visitor who chose it goes there before anything
+         paints, keeping the language and the share hash. It also notes whether this browser has
+         used the app before (any stored key), so only returning visitors see the new-design popup. -->
+    <script>
+      (function () {
+        try {
+          window.lbReturning = localStorage.length > 0;
+          if (localStorage.getItem('design') !== 'classic') return;
+          var lang = /^\/(de|fr|es|it)\//.exec(location.pathname);
+          location.replace('/classic/' + (lang ? lang[1] + '/' : '') + location.hash);
+        } catch (e) {
+          /* storage blocked: stay on the new design */
+        }
+      })();
+    </script>
     <!-- Anonymous usage counts (self-hosted Umami, no cookies). The hash holds the design, so it is left out. -->
     <script defer src="https://api.lithobox.app/lb.js" data-website-id="5b6ba8ba-2400-4ce2-933d-cbf4b38eb0ec" data-domains="lithobox.app" data-exclude-hash="true"></script>
   </head>
@@ -88,7 +103,7 @@
     </noscript>
     <div id="app" class="app-shell">
     <header class="top">
-      <div class="brand"><span class="logo"></span><span data-i18n="app.title"></span><button type="button" id="version" class="version"></button></div>
+      <div class="brand"><img class="logo" src="/favicon.svg" alt="" width="22" height="22" /><span data-i18n="app.title"></span><button type="button" id="version" class="version"></button></div>
       <div class="top-actions">
         <button type="button" id="saveProject" class="btn small wide-only"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
         <button type="button" class="btn small wide-only" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span></button>
@@ -103,7 +118,10 @@
     <div id="headerMenu" class="header-menu" role="group" data-i18n-aria-label="header.menu" hidden>
       <button type="button" class="menu-item menu-save"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span data-i18n="project.save"></span></button>
       <button type="button" class="menu-item menu-open"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span data-i18n="project.open"></span></button>
-      <a class="menu-item" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener">GitHub</a>
+      <button type="button" class="menu-item menu-changes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" /></svg><span data-i18n="changes.title"></span><span class="menu-changes-date version-date"></span></button>
+      <button type="button" class="menu-item menu-classic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2" /></svg><span data-i18n="design.menu"></span></button>
+      <a class="menu-item menu-learn" href="#learn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 16V5m15 14v2H6" /></svg><span data-i18n="content.how"></span></a>
+      <a class="menu-item" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4M9 18c-4.51 2-5-2-7-2" /></svg><span>GitHub</span></a>
         <!-- what the page is: kept short and closed so the app keeps its layout, but in the page for search engines; the full makers and language lists live in the #learn footer -->
         <details class="about" id="about">
           <summary class="menu-item"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v.01" /></svg><span class="btn-text" data-seo="seo.about">About</span></summary>
@@ -115,6 +133,14 @@
           </div>
         </details>
     </div>
+    <dialog id="designIntro" class="changes design-intro" aria-labelledby="designIntroTitle">
+      <h2 id="designIntroTitle" data-i18n="design.intro.title"></h2>
+      <p data-i18n="design.intro.body"></p>
+      <div class="design-intro-actions">
+        <button type="button" class="btn primary" id="designIntroOk" data-i18n="design.intro.ok"></button>
+        <button type="button" class="btn" id="designClassic" data-i18n="design.intro.classic"></button>
+      </div>
+    </dialog>
     <dialog id="changes" class="changes" aria-labelledby="changesTitle">
       <div class="changes-head"><h2 id="changesTitle" data-i18n="changes.title"></h2><button type="button" id="changesClose" class="link" data-i18n="changes.close"></button></div>
       <div id="changesList"></div>
@@ -168,16 +194,6 @@
             <div id="presets" class="chips" role="radiogroup" data-i18n-aria-label="ui.preset"></div>
           </div>
           <div id="params"></div>
-          <details class="group profile" id="profileBox">
-            <summary data-i18n="profile.title"></summary>
-            <p class="hint" data-i18n="profile.hint"></p>
-            <p id="profileInfo" class="hint"></p>
-            <div class="profile-actions">
-              <button type="button" class="btn small" id="profileLoad" data-i18n="profile.load"></button>
-              <input type="file" id="profileFile" class="visually-hidden" tabindex="-1" accept=".3mf" aria-labelledby="profileLoad" />
-              <button id="profileClear" class="link" data-i18n="profile.clear"></button>
-            </div>
-          </details>
           <button type="button" class="btn primary step-next" data-goto="pictures" data-i18n="step.next"></button>
         </section>
         <section id="step-pictures" class="step-body" role="tabpanel" aria-labelledby="tab-pictures" tabindex="0">
@@ -193,6 +209,17 @@
             <dt id="printBedLabel" data-i18n="print.bed"></dt><dd id="printBed"></dd>
           </dl>
           <p class="hint" data-i18n="print.help"></p>
+          <div id="printParams"></div>
+          <details class="group profile" id="profileBox">
+            <summary data-i18n="profile.title"></summary>
+            <p class="hint" data-i18n="profile.hint"></p>
+            <p id="profileInfo" class="hint"></p>
+            <div class="profile-actions">
+              <button type="button" class="btn small" id="profileLoad" data-i18n="profile.load"></button>
+              <input type="file" id="profileFile" class="visually-hidden" tabindex="-1" accept=".3mf" aria-labelledby="profileLoad" />
+              <button id="profileClear" class="link" data-i18n="profile.clear"></button>
+            </div>
+          </details>
           <button type="button" class="btn step-next" id="printSave" data-i18n="print.save"></button>
         </section>
       </aside>
@@ -311,47 +338,47 @@
         <h2 data-seo="content.shapes">Lithophane makers</h2>
         <div class="learn-gallery" data-gallery>
           <a class="learn-card" data-shape-card="lithophane-box" href="https://lithobox.app/lithophane-box/">
-            <img src="./img/lithophane-box-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-box.alt" alt="A 3D printed lithophane light box with a sun and hills photo glowing on its sides." />
+            <img src="./img/lithophane-box-gallery.jpg" srcset="./img/lithophane-box-gallery-small.jpg 800w, ./img/lithophane-box-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-box.alt" alt="A 3D printed lithophane light box with a sun and hills photo glowing on its sides." />
             <strong data-seo="content.shape.lithophane-box.name">Light box</strong>
             <span data-seo="content.shape.lithophane-box">Up to five photos on a lit box with lid and lamp seat.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-frame" href="https://lithobox.app/lithophane-frame/">
-            <img src="./img/lithophane-frame-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-frame.alt" alt="A framed flat lithophane glowing with a sun and hills photo, lit from behind." />
+            <img src="./img/lithophane-frame-gallery.jpg" srcset="./img/lithophane-frame-gallery-small.jpg 800w, ./img/lithophane-frame-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-frame.alt" alt="A framed flat lithophane glowing with a sun and hills photo, lit from behind." />
             <strong data-seo="content.shape.lithophane-frame.name">Frame</strong>
             <span data-seo="content.shape.lithophane-frame">One photo, flat or in a box, on a stand or in a slim LED frame.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-ball-lamp" href="https://lithobox.app/lithophane-ball-lamp/">
-            <img src="./img/lithophane-ball-lamp-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ball-lamp.alt" alt="A 3D printed lithophane ball lamp glowing with a photo wrapped around it." />
+            <img src="./img/lithophane-ball-lamp-gallery.jpg" srcset="./img/lithophane-ball-lamp-gallery-small.jpg 800w, ./img/lithophane-ball-lamp-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ball-lamp.alt" alt="A 3D printed lithophane ball lamp glowing with a photo wrapped around it." />
             <strong data-seo="content.shape.lithophane-ball-lamp.name">Ball lamp</strong>
             <span data-seo="content.shape.lithophane-ball-lamp">A photo band around a globe that replaces a glass lamp ball.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-lampshade" href="https://lithobox.app/lithophane-lampshade/">
-            <img src="./img/lithophane-lampshade-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lampshade.alt" alt="A 3D printed lithophane lampshade glowing with a photo, lit by the lamp inside." />
+            <img src="./img/lithophane-lampshade-gallery.jpg" srcset="./img/lithophane-lampshade-gallery-small.jpg 800w, ./img/lithophane-lampshade-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lampshade.alt" alt="A 3D printed lithophane lampshade glowing with a photo, lit by the lamp inside." />
             <strong data-seo="content.shape.lithophane-lampshade.name">Lampshade</strong>
             <span data-seo="content.shape.lithophane-lampshade">One to four photos around a cone or cylinder shade.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-ornament" href="https://lithobox.app/lithophane-ornament/">
-            <img src="./img/lithophane-ornament-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ornament.alt" alt="A round 3D printed lithophane ornament with a hanging loop, glowing with a photo." />
+            <img src="./img/lithophane-ornament-gallery.jpg" srcset="./img/lithophane-ornament-gallery-small.jpg 800w, ./img/lithophane-ornament-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ornament.alt" alt="A round 3D printed lithophane ornament with a hanging loop, glowing with a photo." />
             <strong data-seo="content.shape.lithophane-ornament.name">Ornament</strong>
             <span data-seo="content.shape.lithophane-ornament">A small hanging picture as a circle, star, hexagon or heart.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-heart" href="https://lithobox.app/lithophane-heart/">
-            <img src="./img/lithophane-heart-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-heart.alt" alt="A heart shaped lithophane standing on its base, glowing with a photo lit from behind." />
+            <img src="./img/lithophane-heart-gallery.jpg" srcset="./img/lithophane-heart-gallery-small.jpg 800w, ./img/lithophane-heart-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-heart.alt" alt="A heart shaped lithophane standing on its base, glowing with a photo lit from behind." />
             <strong data-seo="content.shape.lithophane-heart.name">Heart</strong>
             <span data-seo="content.shape.lithophane-heart">A heart shaped lithophane to hang or light from behind.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-lamp" href="https://lithobox.app/lithophane-lamp/">
-            <img src="./img/lithophane-cylinder-lamp-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lamp.alt" alt="A 3D printed cylinder lithophane lamp glowing with a photo wrapped around it." />
+            <img src="./img/lithophane-cylinder-lamp-gallery.jpg" srcset="./img/lithophane-cylinder-lamp-gallery-small.jpg 800w, ./img/lithophane-cylinder-lamp-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lamp.alt" alt="A 3D printed cylinder lithophane lamp glowing with a photo wrapped around it." />
             <strong data-seo="content.shape.lithophane-lamp.name">Cylinder lamp</strong>
             <span data-seo="content.shape.lithophane-lamp">One photo wrapped all the way round a cylinder lamp.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-arc" href="https://lithobox.app/lithophane-arc/">
-            <img src="./img/lithophane-arc-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-arc.alt" alt="A curved lithophane standing on its base, glowing with a photo." />
+            <img src="./img/lithophane-arc-gallery.jpg" srcset="./img/lithophane-arc-gallery-small.jpg 800w, ./img/lithophane-arc-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-arc.alt" alt="A curved lithophane standing on its base, glowing with a photo." />
             <strong data-seo="content.shape.lithophane-arc.name">Arc</strong>
             <span data-seo="content.shape.lithophane-arc">One photo bent in a shallow arc on a base or two feet.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-polygon-lamp" href="https://lithobox.app/lithophane-polygon-lamp/">
-            <img src="./img/lithophane-polygon-lamp-gallery.jpg" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-polygon-lamp.alt" alt="A 3D printed hexagon lithophane lamp glowing with photos on its sides." />
+            <img src="./img/lithophane-polygon-lamp-gallery.jpg" srcset="./img/lithophane-polygon-lamp-gallery-small.jpg 800w, ./img/lithophane-polygon-lamp-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-polygon-lamp.alt" alt="A 3D printed hexagon lithophane lamp glowing with photos on its sides." />
             <strong data-seo="content.shape.lithophane-polygon-lamp.name">Polygon lamp</strong>
             <span data-seo="content.shape.lithophane-polygon-lamp">A 3, 5, 6 or 8 sided lamp with one photo per side and a lid.</span>
           </a>

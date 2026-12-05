@@ -21,6 +21,13 @@ async function previewHeight(page: Page): Promise<number> {
   return page.locator('#viewport').evaluate((el) => el.getBoundingClientRect().height);
 }
 
+/** On a phone "How it works" sits in the header menu (the strip under the download bar is gone). */
+async function openLearnFromMenu(page: Page): Promise<void> {
+  await page.locator('#menuToggle').click();
+  await page.locator('.menu-learn').click();
+  await expect(page.locator('#headerMenu')).toBeHidden();
+}
+
 test('a transient zero viewport-unit measurement does not collapse the phone app', async ({ page }) => {
   await page.addInitScript(() => {
     const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
@@ -74,7 +81,7 @@ test('scrolling to the content and back leaves the split phone preview height un
   for (let pass = 0; pass < 3; pass++) {
     const hash = await page.evaluate(() => location.hash);
     expect(hash).toMatch(/^#s=/);
-    await page.locator('.app-learn').click();
+    await openLearnFromMenu(page);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await expect(page.locator('#learn')).toBeInViewport();
     await expect(page.locator('#learn')).toBeFocused();
@@ -161,7 +168,7 @@ test('an off-screen viewport resize is caught up when the app becomes visible', 
   for (let step = 0; step < 3; step++) await page.locator('#splitter').press('ArrowDown');
   const splitHeight = await previewHeight(page);
 
-  await page.locator('.app-learn').click();
+  await openLearnFromMenu(page);
   await expect(page.locator('#learn')).toBeInViewport();
   await expect.poll(() => page.locator('#app').evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
   await expect(page.locator('body')).not.toHaveClass(/busy/);

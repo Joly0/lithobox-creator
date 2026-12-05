@@ -6,7 +6,7 @@ import { languageFromPath, languages } from '../src/i18n';
 import { getShape } from '../src/shapes';
 import { shapeTexts } from '../src/i18n/shapepages';
 import { guideLanguages, guidePage, guidesIndex, guidesIndexUrl, guidesSitemapEntries, guideTopicUrl, guideUrl, loadGuides, notFoundGuideLinks } from '../src/i18n/guides';
-import { HOME_IMAGE, localizePage, notFoundPage, pageSlug, SHAPE_PAGES, shapeFromPath, shapePage, shapePagePath, shapePageUrl, SITE, sitemapXml } from '../src/i18n/pages';
+import { fillUiText, HOME_IMAGE, localizePage, notFoundPage, pageSlug, SHAPE_PAGES, shapeFromPath, shapePage, shapePagePath, shapePageUrl, SITE, sitemapXml } from '../src/i18n/pages';
 
 const html = readFileSync('index.html', 'utf8');
 const dict = (lang: string) => JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'));
@@ -622,7 +622,8 @@ describe('guide pages', () => {
 
   it('shows real, sized, lazy images with a descriptive alt, all checked in', () => {
     for (const { guide, url, html: page } of pages) {
-      const imgs = [...page.matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+      // the header logo is the site's icon, not a guide image
+      const imgs = [...page.matchAll(/<img [^>]*>/g)].map((m) => m[0]).filter((img) => !img.includes('class="logo"'));
       expect(imgs.length, url).toBe(guide.images.length);
       for (const img of imgs) {
         expect(img, url).toMatch(/ width="\d+" height="\d+"/);
@@ -750,5 +751,16 @@ describe('guide links on the app pages', () => {
       }
       expect(page, name).toContain(`<a href="${guidesIndexUrl(lang)}" data-guides-index data-seo="guides.title">${dict(lang)['guides.title']}</a>`);
     }
+  });
+});
+
+describe('fillUiText', () => {
+  const dict = { 'a.b': 'Save & go', 'c': 'Menu "main"' };
+  it('writes labels into empty elements and aria-labels, escaped', () => {
+    expect(fillUiText('<span class="x" data-i18n="a.b"></span>', dict)).toBe('<span class="x" data-i18n="a.b">Save &amp; go</span>');
+    expect(fillUiText('<button data-i18n-aria-label="c" id="m">', dict)).toBe('<button data-i18n-aria-label="c" aria-label="Menu &quot;main&quot;" id="m">');
+  });
+  it('leaves filled elements, existing aria-labels and missing keys alone', () => {
+    for (const html of ['<span data-i18n="a.b">kept</span>', '<span data-i18n="zz"></span>', '<b data-i18n-aria-label="c" aria-label="kept">']) expect(fillUiText(html, dict)).toBe(html);
   });
 });

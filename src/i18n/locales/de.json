@@ -105,6 +105,7 @@
   "feedback.rate.title": "Wie gefällt dir Lithobox Creator?",
   "feedback.rate.titleNew": "Wie gefällt dir die neue Version?",
   "feedback.rate.star": "{n} von 5 Sternen",
+  "feedback.rate.starOne": "1 von 5 Sternen",
   "feedback.rate.thanks": "Danke für deine Bewertung!",
   "feedback.rate.low": "Was sollte besser werden?",
   "feedback.rate.high": "Möchtest du noch etwas ergänzen?",
@@ -427,6 +428,7 @@
   "pictures.samples": "Kein Foto zur Hand? Probier die Beispielbilder",
   "ui.lamp": "Leuchten",
   "info.lithoSize": "{n} Lithophanien: etwa {tris} Millionen Dreiecke, der Download wird etwa {mb} MB groß",
+  "info.lithoSizeOne": "1 Lithophanie: etwa {tris} Millionen Dreiecke, der Download wird etwa {mb} MB groß",
   "step.design": "Form",
   "step.pictures": "Fotos",
   "step.next": "Weiter: Bilder hinzufügen →",
@@ -852,5 +854,10 @@
   "export.part": "{n} Teil",
   "export.otherWarning": "Andere Formate, {n} Warnung",
   "export.otherWarnings": "Andere Formate, {n} Warnungen",
-  "warn.bedPart": "Ein Druckteil ist {x} × {y} mm groß, größer als dein {bed} mm Druckbett."
+  "warn.bedPart": "Ein Druckteil ist {x} × {y} mm groß, größer als dein {bed} mm Druckbett.",
+  "design.intro.title": "Lithobox Creator hat ein neues Design",
+  "design.intro.body": "Weniger Klicks vom Foto zum Druck: Form wählen, Fotos hinzufügen, herunterladen. Deine gespeicherten Einstellungen und Fotos sind noch da. Wenn dir das alte Layout lieber ist, kannst du jederzeit über das Menü zurückwechseln.",
+  "design.intro.ok": "Neues Design ausprobieren",
+  "design.intro.classic": "Klassisches Design nutzen",
+  "design.menu": "Klassisches Design"
 }

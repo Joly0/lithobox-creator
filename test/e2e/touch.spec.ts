@@ -29,11 +29,15 @@ test('on touch the picture delete button sits on its thumbnail and header contro
   expect(delBox!.x).toBeGreaterThanOrEqual(canvasBox!.x);
   expect(delBox!.x + delBox!.width).toBeLessThanOrEqual(canvasBox!.x + canvasBox!.width + 1);
 
-  // the version pill is a header control: 44 px on touch
-  const version = await page.locator('#version').boundingBox();
-  expect(version).toBeTruthy();
-  expect(version!.width).toBeGreaterThanOrEqual(44);
-  expect(version!.height).toBeGreaterThanOrEqual(44);
+  // on a phone "What's new" sits in the header menu: the menu button and the entry are 44 px on touch
+  await expect(page.locator('#version')).toBeHidden();
+  const toggle = await page.locator('#menuToggle').boundingBox();
+  expect(toggle!.width).toBeGreaterThanOrEqual(44);
+  expect(toggle!.height).toBeGreaterThanOrEqual(44);
+  await page.locator('#menuToggle').click();
+  const entry = await page.locator('.menu-changes').boundingBox();
+  expect(entry).toBeTruthy();
+  expect(entry!.height).toBeGreaterThanOrEqual(44);
 });
 
 test('on touch the empty library says Choose photos and the photo step reaches its touch sizes', async ({ page }) => {

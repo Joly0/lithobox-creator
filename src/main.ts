@@ -6,7 +6,7 @@ import type { BuildResult, Message, ParamValues } from './core/types';
 import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from './export/profile';
 import { PROJECT_EXT, ProjectError, readProject, writeProject } from './export/project';
 import { GeometryClient } from './geometry/client';
-import { detectLanguage, languageFromPath, languages, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
+import { detectLanguage, languageFromPath, languages, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
 import { shapeFromPath, shapePagePath } from './i18n/pages';
 import { getShape, shapes } from './shapes';
 import { ParamPanel } from './ui/panel';
@@ -22,6 +22,7 @@ import { replayRestored } from './ui/restore';
 import { printLayout } from './ui/printlayout';
 import { bounds, printMatrix } from './export/transform';
 import { renderChanges, wireChanges } from './ui/changes';
+import { wireDesign } from './ui/design';
 import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
 import { save, wireExports } from './ui/export';
@@ -56,7 +57,12 @@ let last: BuildResult | null = null;
 /** Re-centre the camera after the next build (set when the size jumps). */
 let reframe = false;
 
-setLanguage(detectLanguage());
+{
+  // the page's own language before the first render; a failed fetch leaves English
+  const lang = detectLanguage();
+  await loadLanguage(lang).catch(() => {});
+  setLanguage(lang);
+}
 
 // ------------------------------------------------------------ viewer + worker
 let viewer: ModelViewer;
@@ -200,10 +206,11 @@ const onParam = (k: string, v: ParamValues) => {
   syncPreset();
   rebuild();
 };
-// step 1 shows the shape's design groups, step 2 the groups about pictures
+// step 1 shows the shape's design groups, step 2 the groups about pictures, step 3 the printer
 const panels = [
   new ParamPanel($('params'), shape, values, onParam, (g) => (g.step ?? 'design') === 'design'),
   new ParamPanel($('lithoParams'), shape, values, onParam, (g) => g.step === 'pictures'),
+  new ParamPanel($('printParams'), shape, values, onParam, (g) => g.step === 'print'),
 ];
 
 // ------------------------------------------------------------ steps
@@ -647,8 +654,7 @@ function renderFacts(r: BuildResult, warning: Message | null): void {
 function renderInfo(r: BuildResult): void {
   const list = $('info');
   list.replaceChildren();
-  // support fins only stay a separate part in the slicer 3MF (see supports.ts)
-  const warnings = r.parts.some((p) => p.id.endsWith('-fins')) ? [...r.warnings, { key: 'warn.finsMerged' }] : r.warnings;
+  const warnings = r.warnings;
   // the generic check is against the same bed the download uses; the shape's own warning stays
   const issue = bedIssue(r, warnings);
   const allWarnings = issue && !warnings.some((w) => w.key === 'warn.bed') ? [...warnings, issue] : warnings;
@@ -664,9 +670,12 @@ function renderInfo(r: BuildResult): void {
     li.textContent = t(w.key, w.vars);
     list.append(li);
   }
-  for (const i of r.info) {
+  // support fins only stay a separate part in the slicer 3MF (see supports.ts): a note for the
+  // other formats in this menu, not a warning, since the main download is fine
+  const notes = r.parts.some((p) => p.id.endsWith('-fins')) ? [{ key: 'warn.finsMerged' }, ...r.info] : r.info;
+  for (const i of notes) {
     const li = document.createElement('li');
-    li.textContent = t(i.key, i.vars);
+    li.textContent = t(i.key, 'vars' in i ? i.vars : undefined);
     list.append(li);
   }
   // lithophanes make big files: say how big before the download
@@ -679,7 +688,7 @@ function renderInfo(r: BuildResult): void {
       tris += triangleEstimate({ width: s.width, height: s.height, thickness: s.thickness, margin: 2, minThickness: 0.8, resolution: res, wrapRadius: s.wrap?.radius, wrapOpen: s.wrap?.open });
     const li = document.createElement('li');
     // about 12 bytes per triangle once compressed (measured with photo-like pictures)
-    li.textContent = t('info.lithoSize', { n: reliefs.length, tris: (tris / 1e6).toFixed(1), mb: Math.max(1, Math.round((tris * 12) / 1e6)) });
+    li.textContent = t(reliefs.length === 1 ? 'info.lithoSizeOne' : 'info.lithoSize', { n: reliefs.length, tris: (tris / 1e6).toFixed(1), mb: Math.max(1, Math.round((tris * 12) / 1e6)) });
     list.append(li);
   }
   const parts = $('parts');
@@ -907,6 +916,7 @@ splitter.addEventListener('keydown', (e) => {
 for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#learn"]'))
   link.addEventListener('click', (e) => {
     e.preventDefault();
+    closeMenus(); // the phone reaches it from the header menu
     $('learn').scrollIntoView();
     $('learn').focus({ preventScroll: true });
   });
@@ -1002,8 +1012,13 @@ $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
 const langButton = $<HTMLButtonElement>('langButton');
 const langMenu = $<HTMLDivElement>('langMenu');
 const langNames = new Map<string, string>();
-function chooseLanguage(l: string): void {
+async function chooseLanguage(l: string): Promise<void> {
   closeMenus();
+  try {
+    await loadLanguage(l);
+  } catch {
+    return; // offline: stay in the current language rather than half-switch
+  }
   setLanguage(l);
   try {
     localStorage.setItem('lang', l);
@@ -1044,7 +1059,7 @@ for (const l of languages) {
   b.className = 'menu-item';
   b.lang = l;
   b.textContent = name;
-  b.addEventListener('click', () => chooseLanguage(l));
+  b.addEventListener('click', () => void chooseLanguage(l));
   langMenu.append(b);
 }
 langButton.hidden = languages.length < 2;
@@ -1081,6 +1096,7 @@ document.addEventListener('keydown', (e) => {
 });
 for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-save')) el.addEventListener('click', () => { closeMenus(); $('saveProject').click(); });
 for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-open')) el.addEventListener('click', () => { closeMenus(); $('projectOpen').click(); });
+for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-changes')) el.addEventListener('click', () => { closeMenus(); $('version').click(); });
 headerMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenus));
 
 function translateStatic(): void {
@@ -1138,6 +1154,8 @@ function translateStatic(): void {
   if (last) renderInfo(last);
 }
 wireChanges();
+// set by the inline script in index.html before the app stored anything
+wireDesign((window as { lbReturning?: boolean }).lbReturning === true);
 wireFeedback(() => shape.id);
 wireRating();
 // the empty preview offers the same sample pictures as the photo step

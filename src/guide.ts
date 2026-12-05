@@ -2,13 +2,15 @@
 // (src/ui/feedback.ts) and the language popover's open and close behaviour.
 // No app, no 3D viewer, no three.js: the content is baked into the page by
 // the build, so this stays small on purpose.
-import { setLanguage, t } from './i18n';
+import { loadLanguage, setLanguage, t } from './i18n';
 import { renderFeedback, wireFeedback } from './ui/feedback';
 import './guide.css';
 
 // The built page carries its language in <html lang>: what it says decides,
 // not a saved preference or the browser's locale.
-setLanguage(document.documentElement.lang || 'en');
+const lang = document.documentElement.lang || 'en';
+await loadLanguage(lang).catch(() => {});
+setLanguage(lang);
 
 // the dialog and button texts, translated the same way the app does it
 for (const el of document.querySelectorAll<HTMLElement>('[data-i18n]')) el.textContent = t(el.dataset.i18n!);

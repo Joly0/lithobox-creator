@@ -1,7 +1,7 @@
 // Core feature: exports. Each format downloads a non-empty file, and a changed setting
 // (the picture panel width) is measurable inside the downloaded geometry.
 import { expect, test } from './fixtures';
-import { blockExternals, built, download, modelExtent, open, setNumber, stlExtent, zipEntries, zipText } from './helpers';
+import { blockExternals, built, download, loadSamples, modelExtent, open, setNumber, stlExtent, zipEntries, zipText } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await blockExternals(page);
@@ -108,4 +108,14 @@ test('the default box still says it fits a 256 mm bed', async ({ page }) => {
 
   await expect(page.locator('#factBed')).toHaveText('Fits a 256 mm bed');
   await expect(page.locator('#exportWarn')).toBeHidden();
+});
+
+test('support fins are a note in the formats menu, not a warning on the download button', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await loadSamples(page);
+
+  await expect(page.locator('#exportWarn')).toBeHidden();
+  await expect(page.locator('#info li', { hasText: 'Support fins' })).toHaveCount(1);
+  await expect(page.locator('#info li.warn')).toHaveCount(0);
 });

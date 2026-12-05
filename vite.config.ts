@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
-import { notFoundPage, pageSlug, sitemapXml, localizePage, shapePage, SHAPE_PAGES } from './src/i18n/pages.ts';
+import { fillUiText, notFoundPage, pageSlug, sitemapXml, localizePage, shapePage, SHAPE_PAGES } from './src/i18n/pages.ts';
 import { shapeTexts } from './src/i18n/shapepages.ts';
 import { guidePage, guidesIndex, guidesSitemapEntries, loadGuides, notFoundGuideLinks } from './src/i18n/guides.ts';
 
@@ -35,6 +35,8 @@ function languagePages(): Plugin {
       const languages = ['en', ...fileLangs.filter((lang) => lang !== 'en')];
       const dicts = Object.fromEntries(languages.map((lang) => [lang, JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8'))]));
       const guides = loadGuides();
+      // the English root page gets its labels written in too (the copies below fill their own language)
+      writeFileSync('dist/index.html', fillUiText(html, dicts.en));
       for (const lang of languages) {
         if (lang === 'en') continue;
         mkdirSync(`dist/${lang}`, { recursive: true });

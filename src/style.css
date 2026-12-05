@@ -55,11 +55,13 @@ button, input, select { font: inherit; color: inherit; }
 .learn-steps li::before { counter-increment: learn-step; content: counter(learn-step); display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 10px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-weight: 700; }
 .learn-steps h3 { margin: 0 0 4px; font-size: 16px; }
 .learn-steps p { margin: 0; color: var(--muted); font-size: 14px; }
-.learn-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 0 0 48px; }
-.learn-card { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--fg); text-decoration: none; }
-.learn-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--stage); }
-.learn-card strong { padding: 12px 14px 2px; font-size: 15px; }
-.learn-card span { padding: 0 14px 14px; color: var(--muted); font-size: 13.5px; }
+/* the makers as compact rows (a small lit picture beside the name and one line), so the
+   section reads as a page footer under the app and not as a second, bigger shape picker */
+.learn-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin: 0 0 48px; }
+.learn-card { display: grid; grid-template-columns: 112px 1fr; grid-template-rows: auto 1fr; column-gap: 14px; align-items: start; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; color: var(--fg); text-decoration: none; }
+.learn-card img { grid-row: 1 / 3; display: block; width: 112px; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 9px; background: var(--stage); }
+.learn-card strong { padding: 6px 0 2px; font-size: 15px; }
+.learn-card span { color: var(--muted); font-size: 13.5px; line-height: 1.35; }
 .learn-card:hover { border-color: var(--accent-strong); }
 .learn-card:hover strong { color: var(--accent-strong); }
 .learn-faq { display: grid; gap: 10px; margin: 0 0 48px; }
@@ -79,9 +81,9 @@ button, input, select { font: inherit; color: inherit; }
   .learn { padding: 28px 16px 20px; }
   .learn-lead { font-size: 16px; }
   .learn-steps { grid-template-columns: 1fr; }
-  .learn-gallery { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .learn-card strong { padding: 10px 12px 2px; }
-  .learn-card span { padding: 0 12px 12px; }
+  .learn-gallery { grid-template-columns: 1fr; gap: 8px; }
+  .learn-card { grid-template-columns: 96px 1fr; column-gap: 12px; padding: 8px; }
+  .learn-card img { width: 96px; }
   .breadcrumb { padding-top: 12px; }
 }
 /* one focus ring for every control: a 2 px amber outline, 2 px off the control */
@@ -91,7 +93,7 @@ button, input, select { font: inherit; color: inherit; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .top-actions .btn { white-space: nowrap; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
-.brand .logo { flex: none; }
+.brand .logo { flex: none; display: block; width: 22px; height: 22px; }
 .version { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 999px; padding: 3px 10px 3px 8px; font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; }
 .about summary { list-style: none; }
 .about summary::-webkit-details-marker { display: none; }
@@ -119,6 +121,20 @@ button, input, select { font: inherit; color: inherit; }
 .lang-button #langCode { font-variant-numeric: tabular-nums; }
 /* Save and Open sit in the menu wherever the sidebar layout is not in use yet */
 .menu-save, .menu-open { display: none; }
+/* "What's new" moves into the menu on narrow headers, where the pill would be a bare star */
+.menu-changes { display: none; }
+/* the one-time new-design popup (src/ui/design.ts): the changes dialog's frame, two buttons */
+.design-intro { max-width: 440px; }
+.design-intro h2 { margin: 0 0 8px; font-size: 18px; }
+.design-intro p { margin: 0; color: var(--muted); }
+.design-intro-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+/* on a phone "How it works" moves from the strip under the download bar into the menu */
+.menu-learn { display: none; }
+.menu-changes .ico { fill: var(--accent-strong); stroke: none; }
+.menu-changes-date { margin-left: auto; font-size: 12px; }
+/* a dot on the menu button until the newest version has been looked at */
+.menu-toggle { position: relative; }
+.menu-toggle.has-news::after { content: ''; display: none; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-strong); box-shadow: 0 0 0 2px var(--panel); }
 
 /* one line of size facts beside the split download button */
 .outbar { position: relative; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -213,7 +229,6 @@ button, input, select { font: inherit; color: inherit; }
 .rate-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rate-foot .link { font-size: 12.5px; text-align: left; }
 .rate-thanks { margin: 8px 0 0; color: var(--muted); }
-.logo { width: 22px; height: 22px; border-radius: 5px; background: var(--accent); box-shadow: inset 0 0 0 5px var(--accent), inset 0 0 0 11px #fff3d6; }
 
 .layout { flex: 1; display: grid; grid-template-columns: 340px 1fr; grid-template-rows: 1fr auto; min-height: 0; }
 .layout > .side { grid-row: 1 / 3; }
@@ -281,6 +296,19 @@ button, input, select { font: inherit; color: inherit; }
 .shape small { font-weight: 500; font-size: 11.5px; color: var(--muted); }
 .shape[aria-checked='true'] { border-color: var(--accent-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The shape cards and size chips are built by the script: until then hold about their final
+   height (measured per layout: three-column sidebar, five-column tablet, phone grid), so
+   the settings below do not jump down when they arrive. */
+#shapes:empty { min-height: 444px; }
+#presets:empty { min-height: 76px; }
+@media (600px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait) {
+  #shapes:empty { min-height: 260px; }
+  #presets:empty { min-height: 44px; }
+}
+@media (width < 600px), (any-pointer: coarse) and (height <= 500px) {
+  #shapes:empty { min-height: 265px; }
+  #presets:empty { min-height: 96px; }
+}
 .chip { min-height: 34px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--panel); font-weight: 600; font-size: 13.5px; cursor: pointer; }
 .chip[aria-checked='true'] { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
 .chip[aria-disabled='true'] { cursor: default; }
@@ -460,8 +488,9 @@ a.btn { color: var(--fg); text-decoration: none; }
 @media (width < 768px) {
   .top { flex: none; height: 48px; padding: 0 12px; }
   .brand { font-size: 15px; white-space: nowrap; overflow: hidden; min-width: 0; }
-  .version-text, .version-date { display: none; }
-  .version { padding: 5px; }
+  .brand .version { display: none; }
+  .menu-changes { display: flex; }
+  .menu-toggle.has-news::after { display: block; }
   .top-actions { gap: 6px; flex-shrink: 0; }
   .top-actions .btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
   .top-actions .btn-text { display: none; }
@@ -480,8 +509,11 @@ a.btn { color: var(--fg); text-decoration: none; }
      system's navigation buttons, so the bar needs no safe-area padding. */
   .top { flex: none; height: 48px; padding: 0 12px; }
   .brand { font-size: 15px; white-space: nowrap; overflow: hidden; min-width: 0; }
-  .version-text, .version-date { display: none; }
-  .version { padding: 5px; }
+  .brand .version { display: none; }
+  .menu-changes { display: flex; }
+  .menu-toggle.has-news::after { display: block; }
+  .menu-learn { display: flex; }
+  .app-footer { display: none; }
   .top-actions { gap: 6px; flex-shrink: 0; }
   .top-actions .btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
   .top-actions .btn-text { display: none; }
@@ -523,11 +555,13 @@ a.btn { color: var(--fg); text-decoration: none; }
   /* the step tabs stay pinned from the start: the gap above them is part of the pinned row,
      so they don't first slide up by the side's top padding */
   .steps { top: 0; padding-top: 10px; }
-  /* the shape cards become one horizontal scroll row, small enough to stay
-     under about 130 px: the picture shrinks, the texts stay whole */
-  .shapes { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -14px; padding: 2px 14px 6px; }
-  .shape { flex: 0 0 100px; scroll-snap-align: start; }
-  .shape img { width: 60px; height: 60px; }
+  /* the shape cards become a compact three-column grid: every shape in view at once, no
+     sideways hunting. The picture shrinks and the subtitle goes; its text stays in the
+     card's accessible name. Filter chips can come when the list outgrows four rows. */
+  .shapes { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .shape { position: relative; padding: 6px 4px; font-size: 12px; }
+  .shape img { width: 52px; height: 52px; }
+  .shape small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* bottom bar: the main download and "More"; open, it also shows the rest */
   .outbar { order: 4; flex: none; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 8px 12px; box-shadow: 0 -4px 12px rgb(0 0 0 / 0.08); }
   /* the one-line facts are a desktop thing; the arrow still opens the info in the sheet */
@@ -565,7 +599,7 @@ a.btn { color: var(--fg); text-decoration: none; }
 @media (any-pointer: coarse) {
   .btn, .version, #langButton, #menuToggle, .link, .app-learn { min-width: 44px; min-height: 44px; }
   .top-actions .btn { min-width: 44px; min-height: 44px; }
-  .step, .part, .star, .pic-empty, .fold, .chip { min-height: 44px; }
+  .step, .part, .star, .pic-empty, .fold, .chip, .menu-item { min-height: 44px; }
   #rateTab { min-width: 44px; min-height: 44px; }
   .feedback-kind label { min-height: 44px; }
   .splitter { min-height: 44px; }

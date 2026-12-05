@@ -56,7 +56,7 @@ export function renderRating(): void {
   $('rateTitle').textContent = t(stars ? 'feedback.rate.thanks' : newVersion ? 'feedback.rate.titleNew' : 'feedback.rate.title');
   $('rateAsk').textContent = t(stars && stars <= 3 ? 'feedback.rate.low' : 'feedback.rate.high');
   $('rateClose').setAttribute('aria-label', t('changes.close'));
-  $('rateStars').querySelectorAll<HTMLInputElement>('input').forEach((b, i) => b.setAttribute('aria-label', t('feedback.rate.star', { n: i + 1 })));
+  $('rateStars').querySelectorAll<HTMLInputElement>('input').forEach((b, i) => b.setAttribute('aria-label', t(i === 0 ? 'feedback.rate.starOne' : 'feedback.rate.star', { n: i + 1 })));
 }
 
 /** Count the rating once, with the star it ended on. */
