@@ -31,6 +31,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # the classic (pre-redesign) app at /classic/, built from the frozen `classic` tag;
+      # the checkout above is shallow and carries no tags, so fetch that one first
+      - run: git fetch --depth=1 origin tag classic
+      - run: sh scripts/build-classic.sh
       # the core-feature browser suite against the built bundle, so a broken core
       # feature blocks the deployment
       - run: npx playwright install --with-deps chromium

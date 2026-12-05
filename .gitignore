@@ -11,3 +11,6 @@ docs/
 notebook/
 .spec-workflow/
 .env
+
+# the classic app checkout made by scripts/build-classic.sh
+.classic-build/
