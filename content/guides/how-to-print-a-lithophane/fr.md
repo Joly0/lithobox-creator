@@ -40,7 +40,7 @@ Pour un autre slicer, prenez le STL et réglez-les à la main.
 - Remplissage 100 % (déjà réglé dans le 3MF).
 - Hauteur de couche 0,1 ou 0,12 mm et 30 à 45 mm/s, comme [on le recommande souvent](https://qidi3d.com/blogs/print-lab/3d-printed-lithophanes-technical-guide).
 - Ne tournez pas les pièces : elles sont déjà en position d'impression.
-- Ensuite, cassez les fins supports (ils ne se détachent proprement que du 3MF Bambu / Orca).
+- Ensuite, cassez les supports fins (ils ne se détachent proprement que du 3MF Bambu / Orca).
 
 ## Allumer
 

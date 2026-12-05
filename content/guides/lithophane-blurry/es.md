@@ -23,7 +23,7 @@ Los valores por defecto de la app: «Grosor de la litofanía» 3,2 mm y «Punto 
 
 ## Comprueba el detalle
 
-«Normal (0,3 mm)» basta para la mayoría de las imágenes. «Fina (0,2 mm, archivos grandes)» solo ayuda con texto pequeño, y solo si la foto tiene suficientes píxeles.
+«Normal (0,3 mm)» basta para la mayoría de las imágenes. «Fino (0,2 mm, archivos grandes)» solo ayuda con texto pequeño, y solo si la foto tiene suficientes píxeles.
 
 ![El grupo «Relieve de la litofanía» de Lithobox Creator con «Punto más fino (blanco)» en 1 mm, la curva de brillo y «Detalle» en «Normal (0,3 mm)»](/img/lithophane-box-ui-detail.jpg)
 

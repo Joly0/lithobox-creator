@@ -30,7 +30,7 @@ tal como se imprimirá.
 ## Descarga el 3MF
 
 Usa el botón «Descargar 3MF para Bambu / Orca» para Bambu Studio u Orca: el relleno y el brim ya están ajustados.
-Para otros slicers, toma el STL y ajústalos a mano.
+Para otros laminadores, toma el STL y ajústalos a mano.
 
 ![El paso «Imprimir» de Lithobox Creator en un móvil, con el tamaño, las piezas, la comprobación de la cama y el botón para descargar el 3MF](/img/lithophane-box-ui-download.jpg)
 

@@ -23,7 +23,7 @@
     "description": "Generatore di lampade a sfera gratuito nel browser: avvolgi una foto attorno a un globo da stampare in 3D che sostituisce una sfera in vetro, o posalo su una base con portalampada E27 o luce puck. Scarica in STL o 3MF, non viene caricato nulla.",
     "intro": "Trasforma le tue foto in una lampada a sfera a litofania da stampare in 3D. Una fascia di foto gira attorno alla sfera, con una seconda foto facoltativa sul retro. Usala per sostituire la sfera in vetro di una lampada esistente, o posala su una base stampata con portalampada E27 o luce puck, da 16 a 25 cm di diametro. Scaricala in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
     "shapes": "Forme della lampada a sfera: una fascia di foto attorno a un globo che sostituisce una sfera in vetro, o su una base con portalampada E27 o luce puck.",
-    "features": "Funzioni: una seconda foto sul retro, una base con portalampada E27 o luce puck, diversi diametri e un'anteprima della lampada che mostra il brillio.",
+    "features": "Funzioni: una seconda foto sul retro, una base con portalampada E27 o luce puck, diversi diametri e un'anteprima della lampada che mostra il bagliore.",
     "imageAlt": "Una lampada a sfera a litofania stampata in 3D che brilla con una foto di un sole sulle colline avvolta intorno a essa, illuminata dall'interno"
   },
   "shade": {
@@ -31,7 +31,7 @@
     "heading": "Creare un paralume a litofania",
     "description": "Generatore di paralumi gratuito nel browser: metti fino a quattro foto su un paralume conico o cilindrico da stampare in 3D per portalampada E14 o E27, appeso al soffitto o come lampada da tavolo. Scarica in STL o 3MF, non viene caricato nulla.",
     "intro": "Trasforma le tue foto in un paralume a litofania da stampare in 3D. Da una a quattro immagini girano attorno a un paralume conico o cilindrico che si monta su un portalampada E14 o E27. Appendilo a un portalampada da soffitto, posalo come lampada da tavolo su una base stampata, o mettilo su un piede di lampada. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
-    "shapes": "Forme del paralume: un paralume conico o cilindrico con una o quattro immagini, per portalampada E14 o E27, appeso o su una base.",
+    "shapes": "Forme del paralume: un paralume conico o cilindrico con da una a quattro immagini, per portalampada E14 o E27, appeso o su una base.",
     "features": "Funzioni: da una a quattro foto attorno al paralume, profili conici e cilindrici, portalampada E14 ed E27, e fissaggio a soffitto, lampada da tavolo o piede di lampada.",
     "imageAlt": "Un paralume a litofania stampato in 3D che brilla con una foto di un sole sulle colline, illuminato dalla lampada all'interno"
   },
@@ -41,7 +41,7 @@
     "description": "Generatore di pendenti gratuito nel browser: trasforma una foto in un piccolo pendente da stampare in 3D a forma di cerchio, stella, esagono o cuore, con un'asola per appenderlo. Scarica in STL o 3MF, non viene caricato nulla.",
     "intro": "Trasforma una foto in un piccolo pendente a litofania da stampare in 3D, per l'albero di Natale, una finestra o come regalo. Scegli una forma a cerchio, stella, esagono o cuore, dalla pallina da 6 cm alla stella da 8 cm, aggiungi un'asola per appenderlo e stampalo sdraiato in piano. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
     "shapes": "Forme del pendente: una forma a cerchio, stella, esagono o cuore con un'asola per appenderlo, dalla pallina da 6 cm alla stella da 8 cm.",
-    "features": "Funzioni: quattro forme, un'asola, dimensioni da 6 a 8 cm, un orientamento di stampa in piano e un'anteprima della lampada che mostra il brillio.",
+    "features": "Funzioni: quattro forme, un'asola, dimensioni da 6 a 8 cm, un orientamento di stampa in piano e un'anteprima della lampada che mostra il bagliore.",
     "imageAlt": "Un pendente a litofania rotondo stampato in 3D con la sua asola, che brilla con una foto di un sole sulle colline"
   },
   "heart": {
@@ -50,7 +50,7 @@
     "description": "Generatore di cuori a litofania gratuito nel browser: trasforma una foto in un cuore a litofania da stampare in 3D da appendere, illuminato da una scatola luminosa, un piede o una base. Scarica in STL o 3MF, non viene caricato nulla.",
     "intro": "Trasforma una foto in un cuore a litofania da stampare in 3D, un regalo personale per San Valentino, un matrimonio o un anniversario. Appendi il cuore da solo, o illuminalo da dietro con una scatola luminosa, un piede aperto con supporto per una luce puck o una base con la luce dietro. Dimensioni da 9 a 16 cm, oppure imposta le tue. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
     "shapes": "Forme del cuore: un cuore a litofania da appendere da solo, o illuminato da dietro da una scatola luminosa, un piede aperto o una base.",
-    "features": "Funzioni: un foro per appenderlo, opzioni scatola luminosa, piede e base, dimensioni da 9 a 16 cm e un'anteprima della lampada che mostra il brillio.",
+    "features": "Funzioni: un foro per appenderlo, opzioni scatola luminosa, piede e base, dimensioni da 9 a 16 cm e un'anteprima della lampada che mostra il bagliore.",
     "imageAlt": "Un cuore a litofania stampato in 3D sulla sua base, che brilla con una foto di un sole sulle colline illuminata da dietro"
   },
   "cylinder": {

@@ -38,10 +38,10 @@
   "ornament": {
     "title": "Crear un colgante de litofanía (STL/3MF) | Lithobox Creator",
     "heading": "Crear un colgante de litofanía",
-    "description": "Generador de colgantes gratis en el navegador: convierte una foto en un colgante pequeño para imprimir en 3D con forma de círculo, estrella, hexágono o corazón, con un asa para colgarlo. Descarga en STL o 3MF, no se sube nada.",
-    "intro": "Convierte una foto en un colgante de litofanía pequeño para imprimir en 3D, para el árbol de Navidad, una ventana o como regalo. Elige una forma de círculo, estrella, hexágono o corazón, desde una bola de 6 cm hasta una estrella de 8 cm, añade un asa para colgarlo e imprímelo en plano. Descárgalo en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
-    "shapes": "Formas de colgante: una forma de círculo, estrella, hexágono o corazón con un asa para colgarlo, desde una bola de 6 cm hasta una estrella de 8 cm.",
-    "features": "Funciones: cuatro formas, un asa para colgarlo, tamaños de 6 a 8 cm, una impresión en plano y una vista previa de la lámpara que muestra el brillo.",
+    "description": "Generador de colgantes gratis en el navegador: convierte una foto en un colgante pequeño para imprimir en 3D con forma de círculo, estrella, hexágono o corazón, con una anilla para colgarlo. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte una foto en un colgante de litofanía pequeño para imprimir en 3D, para el árbol de Navidad, una ventana o como regalo. Elige una forma de círculo, estrella, hexágono o corazón, desde una bola de 6 cm hasta una estrella de 8 cm, añade una anilla para colgarlo e imprímelo en plano. Descárgalo en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de colgante: una forma de círculo, estrella, hexágono o corazón con una anilla para colgarlo, desde una bola de 6 cm hasta una estrella de 8 cm.",
+    "features": "Funciones: cuatro formas, una anilla para colgarlo, tamaños de 6 a 8 cm, una impresión en plano y una vista previa de la lámpara que muestra el brillo.",
     "imageAlt": "Un colgante de litofanía redondo impreso en 3D con su asa, brillando con una foto de un sol sobre colinas"
   },
   "heart": {
