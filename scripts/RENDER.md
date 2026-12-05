@@ -1,11 +1,12 @@
 # Rendering the shape images (`npm run render:shapes`)
 
-`public/img/` holds the checked-in images of the nine shapes, three per shape:
+`public/img/` holds the checked-in images of the nine shapes, four per shape:
 
 | Suffix | Size | Use |
 | --- | --- | --- |
 | `-share.jpg` | 1200 x 630, under 300 KB | link preview (Open Graph) image |
 | `-gallery.jpg` | 1600 x 1200 (4:3) | the gallery: the finished lit object, no UI |
+| `-gallery-small.jpg` | 800 x 600 (4:3) | the same view, served through `srcset` to phones and the small gallery cards |
 | `-card.jpg` | 320 x 320 | the square card in the shape picker |
 
 For the guides, shapes with a `print` or `ui` entry in the `SHAPES` table also get:

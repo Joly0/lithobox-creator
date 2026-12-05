@@ -46,10 +46,13 @@ const SHAPES: ShapeShot[] = [
   { id: 'heart', slug: 'lithophane-heart', az: 0.3, el: 0.14, zoom: 0 },
 ];
 
-// The three images every shape needs. The share image must stay under about 300 KB.
+// The images every shape needs. The share image must stay under about 300 KB.
 const SHOTS = [
   { kind: 'share', w: 1200, h: 630, maxBytes: 295_000 },
   { kind: 'gallery', w: 1600, h: 1200, maxBytes: 0 },
+  // the gallery's phone and card-sized copy: the home page shows the gallery about 300 px wide,
+  // so most visitors load this one (srcset) instead of the 1600 px original
+  { kind: 'gallery-small', w: 800, h: 600, maxBytes: 0 },
   { kind: 'card', w: 320, h: 320, maxBytes: 0 },
 ] as const;
 
@@ -501,7 +504,8 @@ async function main(): Promise<void> {
           await page.locator('#lamp').check();
           // the lamp socket toggle lives in the View menu: open it, untick, close it
           await page.locator('#viewToggle').click();
-          await page.locator('#showLamp').uncheck();
+          // single-part shapes (ornament, heart) hide the toggle: there is no socket to show
+          if (await page.locator('#showLamp').isVisible()) await page.locator('#showLamp').uncheck();
           await page.locator('#viewToggle').click();
           await page.waitForTimeout(800);
 
