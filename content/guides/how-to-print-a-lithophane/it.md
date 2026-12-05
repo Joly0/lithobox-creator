@@ -12,7 +12,7 @@ updated: 2026-12-03
 
 Scegli una delle nove forme e una misura predefinita per il tuo piatto di stampa.
 
-![Il passaggio «Forma» di Lithobox Creator con le schede delle forme: scatola, immagine piatta, lampada cilindrica, arco, lampada poligonale e paralume](/img/lithophane-box-ui-shape.jpg)
+![Il passaggio «Forma» di Lithobox Creator con le schede delle forme: scatola, immagine piatta, cilindro, arco, poligono e paralume](/img/lithophane-box-ui-shape.jpg)
 
 ## Aggiungi le tue foto
 

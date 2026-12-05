@@ -12,7 +12,7 @@ updated: 2026-12-03
 
 Elige una de las nueve formas y un tamaño predefinido para tu cama de impresión.
 
-![El paso «Forma» de Lithobox Creator con las tarjetas de formas: caja, imagen plana, lámpara cilíndrica, arco, lámpara poligonal y pantalla de lámpara](/img/lithophane-box-ui-shape.jpg)
+![El paso «Forma» de Lithobox Creator con las tarjetas de formas: caja, imagen plana, cilindro, arco, polígono y pantalla de lámpara](/img/lithophane-box-ui-shape.jpg)
 
 ## Añade tus fotos
 

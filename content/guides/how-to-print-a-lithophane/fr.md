@@ -12,7 +12,7 @@ updated: 2026-12-03
 
 Choisissez l'une des neuf formes et une taille prédéfinie pour votre plateau d'impression.
 
-![L'étape « Forme » de Lithobox Creator avec les cartes de formes : boîte, image plate, lampe cylindrique, arc, lampe polygonale et abat-jour](/img/lithophane-box-ui-shape.jpg)
+![L'étape « Forme » de Lithobox Creator avec les cartes de formes : boîte, image plate, cylindre, arc, polygone et abat-jour](/img/lithophane-box-ui-shape.jpg)
 
 ## Ajouter vos photos
 

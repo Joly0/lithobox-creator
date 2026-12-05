@@ -12,7 +12,7 @@ updated: 2026-12-03
 
 Pick one of nine shapes and a preset size for your print bed.
 
-![The Shape step of Lithobox Creator with the shape cards: box, flat picture, cylinder lamp, arc, polygon lamp and lampshade](/img/lithophane-box-ui-shape.jpg)
+![The Shape step of Lithobox Creator with the shape cards: box, flat picture, cylinder, arc, polygon and lampshade](/img/lithophane-box-ui-shape.jpg)
 
 ## Add your photos
 

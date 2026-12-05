@@ -12,7 +12,7 @@ updated: 2026-12-03
 
 Wähle eine von neun Formen und eine Standardgröße für dein Druckbett.
 
-![Der Schritt „Form“ in Lithobox Creator mit den Formkarten: Box, flaches Bild, Zylinderlampe, Bogen, Vieleck-Lampe und Lampenschirm](/img/lithophane-box-ui-shape.jpg)
+![Der Schritt „Form“ in Lithobox Creator mit den Formkarten: Box, flaches Bild, Zylinder, Bogen, Vieleck und Lampenschirm](/img/lithophane-box-ui-shape.jpg)
 
 ## Fotos hinzufügen
 
