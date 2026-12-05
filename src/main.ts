@@ -662,7 +662,7 @@ function renderInfo(r: BuildResult): void {
   warningCount = allWarnings.length;
   renderExportLabel();
   const warnBadge = $('exportWarn');
-  warnBadge.textContent = String(warningCount);
+  warnBadge.textContent = '!';
   warnBadge.hidden = warningCount === 0;
   for (const w of allWarnings) {
     const li = document.createElement('li');

@@ -36,6 +36,7 @@ const bar = (lang: string) => {
         a.addEventListener('click', function (e) {
           e.preventDefault();
           try { localStorage.setItem('design', 'new'); } catch (err) { /* private mode */ }
+          if (window.umami) window.umami.track('design-new', { from: 'bar' });
           location.assign(target());
         });
       })();

@@ -4,8 +4,8 @@
 # The classic app is the last release before the redesign, frozen at a git ref
 # (the `classic` tag by default; CLASSIC_REF overrides it). It is built from its
 # own checkout with its own dependencies, so later changes on main never touch it.
-# Only its home pages are kept (the English root and the four language folders):
-# the shape pages, sitemap, robots.txt and 404 page belong to the new site.
+# Its pages are kept (the English root, its shape pages and the four language homes);
+# the sitemap, robots.txt and 404 page belong to the new site.
 # scripts/classic-page.ts then marks every kept page noindex and adds the bar
 # that switches back to the new design.
 #
@@ -32,15 +32,8 @@ mkdir -p dist/classic
 for entry in "$work"/dist/*; do
   name=$(basename "$entry")
   case "$name" in
-    lithophane-*|sitemap.xml|robots.txt|404.html|CNAME) ;;
+    sitemap.xml|robots.txt|404.html|CNAME) ;;
     *) cp -R "$entry" dist/classic/ ;;
-  esac
-done
-# the language folders hold the language home and its shape pages: keep only the home
-for lang_dir in dist/classic/*/; do
-  case "$(basename "$lang_dir")" in
-    assets|img|fonts) ;;
-    *) for page in "$lang_dir"*/; do [ -d "$page" ] && rm -r "$page"; done ;;
   esac
 done
 

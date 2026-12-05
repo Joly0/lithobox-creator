@@ -95,7 +95,7 @@ test('a print that does not fit the bed warns instead of claiming it fits', asyn
   // the size is the assembled frame, so its height includes the 300 mm picture
   const size = (await page.locator('#factSize').textContent()) ?? '';
   expect(Number(/([\d.]+) mm$/.exec(size.trim())?.[1])).toBeGreaterThan(300);
-  await expect(page.locator('#exportWarn')).toHaveText('1');
+  await expect(page.locator('#exportWarn')).toHaveText('!');
   await expect(page.locator('#exportSplit')).toHaveAccessibleName(/1 warning/);
 
   await page.locator('#tab-print').click();

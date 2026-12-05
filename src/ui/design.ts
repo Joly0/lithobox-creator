@@ -3,6 +3,7 @@
 // choice is stored under `design`; the inline script in index.html sends a visitor who
 // chose classic there before the page paints, and the classic page's bar comes back here.
 import { languageFromPath } from '../i18n';
+import { track } from '../track';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -25,13 +26,21 @@ function store(key: string, value: string): void {
   }
 }
 
-/** The classic page for this page's language, carrying the share hash so the design comes along. */
+/** The shape pages the classic build has (English only); any other page maps to its language's home. The inline script in index.html repeats this list. */
+const CLASSIC_SHAPE_PAGES = new Set(['lithophane-box', 'lithophane-frame', 'lithophane-ball-lamp', 'lithophane-lampshade', 'lithophane-ornament', 'lithophane-heart', 'lithophane-lamp']);
+
+/** The classic page for this page, carrying the share hash so the shape and its settings come along. */
 export function classicUrl(path = location.pathname, hash = location.hash): string {
+  const slug = /^\/([^/]+)\/$/.exec(path)?.[1];
+  if (slug && CLASSIC_SHAPE_PAGES.has(slug)) return `/classic/${slug}/${hash}`;
   const lang = languageFromPath(path);
   return `/classic/${lang ? `${lang}/` : ''}${hash}`;
 }
 
-function useClassic(): void {
+// Umami events: how many see the popup, and who switches from where. Continued use of
+// classic shows as page views under /classic/, which the classic pages count themselves.
+function useClassic(from: string): void {
+  track('design-classic', { from });
   store(DESIGN_KEY, 'classic');
   location.assign(classicUrl());
 }
@@ -43,10 +52,17 @@ function useClassic(): void {
  */
 export function wireDesign(returning: boolean): void {
   const dialog = $('designIntro') as HTMLDialogElement;
-  $('designIntroOk').addEventListener('click', () => dialog.close());
-  $('designClassic').addEventListener('click', useClassic);
-  for (const el of document.querySelectorAll<HTMLElement>('.menu-classic')) el.addEventListener('click', useClassic);
+  $('designIntroOk').addEventListener('click', () => {
+    track('design-new', { from: 'popup' });
+    dialog.close();
+  });
+  $('designClassic').addEventListener('click', () => useClassic('popup'));
+  for (const el of document.querySelectorAll<HTMLElement>('.menu-classic')) el.addEventListener('click', () => useClassic('menu'));
   if (read(INTRO_KEY)) return;
   store(INTRO_KEY, '1');
-  if (returning) dialog.showModal();
+  if (!returning) return;
+  dialog.showModal();
+  // Umami loads deferred, after this runs: count the popup once it is there
+  if (document.readyState === 'complete') track('design-intro', {});
+  else addEventListener('load', () => track('design-intro', {}), { once: true });
 }

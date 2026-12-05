@@ -7,7 +7,9 @@ describe('classicUrl', () => {
     expect(classicUrl('/de/', '')).toBe('/classic/de/');
     expect(classicUrl('/fr/lithophanie-boite/', '#s=box')).toBe('/classic/fr/#s=box');
   });
-  it('sends an English shape page to the English classic home', () => {
-    expect(classicUrl('/lithophane-lamp/', '#s=cylinder')).toBe('/classic/#s=cylinder');
+  it('opens the same shape page where classic has it, else the classic home', () => {
+    expect(classicUrl('/lithophane-lamp/', '#s=cylinder')).toBe('/classic/lithophane-lamp/#s=cylinder');
+    expect(classicUrl('/lithophane-arc/', '#s=arc')).toBe('/classic/#s=arc');
+    expect(classicUrl('/de/', '')).toBe('/classic/de/');
   });
 });

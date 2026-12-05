@@ -85,8 +85,9 @@
         try {
           window.lbReturning = localStorage.length > 0;
           if (localStorage.getItem('design') !== 'classic') return;
-          var lang = /^\/(de|fr|es|it)\//.exec(location.pathname);
-          location.replace('/classic/' + (lang ? lang[1] + '/' : '') + location.hash);
+          // the same page in classic: classicUrl in src/ui/design.ts, keep the two in step
+          var page = /^\/(lithophane-(box|frame|ball-lamp|lampshade|ornament|heart|lamp)|de|fr|es|it)\//.exec(location.pathname);
+          location.replace('/classic/' + (page ? page[1] + '/' : '') + location.hash);
         } catch (e) {
           /* storage blocked: stay on the new design */
         }
