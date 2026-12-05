@@ -40,21 +40,26 @@ or change a text, in every language unless a rule names one.
 
 | English | German | French | Spanish | Italian |
 |---|---|---|---|---|
-| lithophane | Lithophanie (die), plural Lithophanien | not settled (lithophanie and lithophane both in use) | litofanía | litofania |
+| lithophane | Lithophanie (die), plural Lithophanien | lithophanie (la), plural lithophanies; as an attribute „à lithophanie“ (boîte lumineuse à lithophanie) | litofanía | litofania |
 | preset size | Standardgröße | taille prédéfinie | tamaño predefinido | misura predefinita |
 | supports (the break-off parts that hold a standing lithophane) | Stützen | supports | soportes | supporti |
-| puck light | Puck-Lampe | not settled | not settled | not settled |
+| puck light | Puck-Lampe | lampe palet | luz puck | luce puck |
 | polygon lamp | Vieleck-Lampe | | | |
 | infill | Infill | remplissage | relleno | riempimento |
 | print bed | Druckbett | plateau | cama de impresión | piatto di stampa |
 
-A cell that says "not settled" means the texts still use more than one word.
-Pick one with the owner before you add more texts with that term.
+Why these puck light words: French „palet“ is the native word for a puck and
+does not clash with „disque“ (the steel disc in the lamp seat). Spanish and
+Italian would say „disco“, which the same settings already use for the steel
+disc and the disc magnets, so they keep the loan word „puck“, as shops there do.
 
 Do not use: German „Lithophan“, „Füllung“, „Stützstege“, „Stützfüße“,
 „Pucklampe“, „Puck-Leuchte“, „Puck-Licht“, „fertige Größe“; French, Spanish
 and Italian fins or feet (ailettes, aletas, pinne) for the supports; Italian
-„piano di stampa“.
+„piano di stampa“; French „lithophane“, „lampe galet“, „lampe à pile“ and
+„palet lumineux“ for the puck light; Spanish „luz de disco“, „lámpara de
+disco“ and „luz de pilas“; Italian „luce a disco“, „lampada a disco“ and „luce
+a pile“. A lamp without a cable is still „lampe à piles“ / „lámpara de pilas“.
 
 ## German
 

@@ -1,6 +1,6 @@
 ---
 title: ¿Qué luz para una litofanía?
-description: Una luz LED tipo puck blanca cálida, una tira LED o una pequeña bombilla LED E14 o E27: qué luz va dentro de una litofanía impresa, y por qué nunca una bombilla caliente.
+description: Una luz puck LED blanca cálida, una tira LED o una pequeña bombilla LED E14 o E27: qué luz va dentro de una litofanía impresa, y por qué nunca una bombilla caliente.
 slug: que-luz-para-litofania
 image: lithophane-cylinder-lamp
 imageAlt: Una lámpara cilíndrica con litofanía impresa en 3D, con una foto de sol y colinas que brilla por la luz del interior
@@ -17,7 +17,7 @@ Unos 2700 a 3000 K mantienen naturales los tonos de piel y los atardeceres.
 ## Luz puck
 
 Una luz puck USB redonda cabe en el alojamiento de la lámpara de la caja, del cilindro o de otra base.
-El valor por defecto de «Diámetro del alojamiento de la lámpara» (64 mm) sirve para la mayoría de los pucks de hasta 60 mm.
+El valor por defecto de «Diámetro del alojamiento de la lámpara» (64 mm) sirve para la mayoría de las luces puck de hasta 60 mm.
 
 ## Tira LED
 
