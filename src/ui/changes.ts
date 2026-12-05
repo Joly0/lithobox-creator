@@ -1,5 +1,5 @@
 // The version label in the header and the "What's new" dialog it opens.
-import { CHANGES, VERSION } from '../changes';
+import { CHANGES, VERSION, type ChangeDay } from '../changes';
 import { getLanguage, t } from '../i18n';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -39,31 +39,75 @@ export function renderChanges(): void {
     list.append(h, ul);
   }
   $('changesVersion').textContent = t('changes.version', { commit: VERSION.commit, date: day(VERSION.date) });
+  if (!$('newsCard').hidden) renderNews();
 }
 
 const SEEN_KEY = 'changesSeen';
+/** The newest changelog day: a deploy without a new entry (a dependency update) shows nothing new. */
+const NEWEST = CHANGES[0].date;
 
-/** Whether this version's changes were opened before; storage errors count as seen, so no dot sticks. */
-function seen(): boolean {
+/** The last changelog day this browser has seen; storage errors count as the newest, so nothing sticks. */
+function lastSeen(): string | null {
   try {
-    return localStorage.getItem(SEEN_KEY) === VERSION.date;
+    return localStorage.getItem(SEEN_KEY);
   } catch {
-    return true;
+    return NEWEST;
   }
 }
 
-export function wireChanges(): void {
+function markSeen(): void {
+  try {
+    localStorage.setItem(SEEN_KEY, NEWEST);
+  } catch {
+    /* private mode */
+  }
+  $('menuToggle').classList.remove('has-news');
+  $('newsCard').hidden = true;
+}
+
+/** The changelog days after the last one seen, newest first (all of them for a browser that never opened the list). */
+export function unseenDays(last: string | null, changes: ChangeDay[] = CHANGES): ChangeDay[] {
+  return changes.filter((d) => last === null || d.date > last);
+}
+
+/** One line per day for the card: its headline, or else its first item's first sentence. */
+export function dayLine(d: ChangeDay, lang: string): string {
+  if (d.headline) return d.headline[lang] ?? d.headline.en;
+  const first = d.items[0][lang] ?? d.items[0].en;
+  return first.split(/(?<=[.!?])\s/)[0];
+}
+
+/** Only the newest unseen day, in one line: the card is a nudge, the dialog has the rest. */
+function renderNews(): void {
+  const [newest] = unseenDays(lastSeen());
+  if (newest) $('newsText').textContent = dayLine(newest, getLanguage());
+  $('newsClose').setAttribute('aria-label', t('changes.close'));
+}
+
+/**
+ * `offerNews`: a returning visitor who is not seeing the new-design popup this time. They get a
+ * small card above the download bar once per changelog update; it takes no focus and goes away
+ * on close or when the list is opened. A first visit marks everything seen without a card.
+ */
+export function wireChanges(offerNews: boolean, returning: boolean): void {
   const dialog = $('changes') as HTMLDialogElement;
+  const last = lastSeen();
+  if (!returning && last === null) markSeen();
   // the phone menu button carries a dot until the newest changes were opened once
-  $('menuToggle').classList.toggle('has-news', !seen());
-  dialog.addEventListener('close', () => {
-    try {
-      localStorage.setItem(SEEN_KEY, VERSION.date);
-    } catch {
-      /* private mode */
-    }
-    $('menuToggle').classList.remove('has-news');
-  });
+  $('menuToggle').classList.toggle('has-news', lastSeen() !== NEWEST);
+  dialog.addEventListener('close', markSeen);
+  $('newsClose').addEventListener('click', markSeen);
+  $('newsAll').addEventListener('click', () => dialog.showModal());
+  if (offerNews && unseenDays(lastSeen()).length) {
+    // after the first paint and build, so it never covers the page while it loads
+    setTimeout(() => {
+      renderNews();
+      const card = $('newsCard');
+      const barTop = document.querySelector('.outbar')?.getBoundingClientRect().top ?? window.innerHeight;
+      card.style.bottom = `${Math.max(12, window.innerHeight - barTop + 12)}px`;
+      card.hidden = false;
+    }, 1500);
+  }
   $('version').addEventListener('click', () => dialog.showModal());
   $('changesClose').addEventListener('click', () => dialog.close());
   // a click on the backdrop lands on the dialog itself

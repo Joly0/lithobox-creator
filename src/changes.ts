@@ -7,10 +7,71 @@ export const VERSION = __APP_VERSION__;
 
 export interface ChangeDay {
   date: string;
+  /** One line for the "New since your last visit" card; without it the card shows the first item's first sentence. */
+  headline?: { en: string } & Record<string, string>;
   items: ({ en: string } & Record<string, string>)[];
 }
 
 export const CHANGES: ChangeDay[] = [
+  {
+    date: '2026-12-05',
+    headline: {
+      en: 'A new, simpler design, photos by touch on phones and four new guides.',
+      de: 'Ein neues, einfacheres Design, Fotos per Touch auf dem Handy und vier neue Anleitungen.',
+      fr: 'Un nouveau design plus simple, les photos au toucher sur téléphone et quatre nouveaux guides.',
+      es: 'Un diseño nuevo y más sencillo, fotos con el dedo en el móvil y cuatro guías nuevas.',
+      it: 'Un design nuovo e più semplice, foto al tocco sul telefono e quattro nuove guide.',
+    },
+    items: [
+      {
+        en: 'A new, simpler design: three steps (Shape, Photos, Print), a picture of every shape and quick size choices. If you prefer the old layout, "Classic design" in the menu switches back for now.',
+        de: 'Ein neues, einfacheres Design: drei Schritte (Form, Fotos, Drucken), ein Bild jeder Form und schnelle Größenwahl. Wenn dir das alte Layout lieber ist, wechselt „Klassisches Design“ im Menü vorerst zurück.',
+        fr: "Un nouveau design, plus simple : trois étapes (Forme, Photos, Imprimer), une image de chaque forme et un choix rapide de la taille. Si vous préférez l'ancienne mise en page, « Design classique » dans le menu y revient pour le moment.",
+        es: 'Un diseño nuevo y más sencillo: tres pasos (Forma, Fotos, Imprimir), una imagen de cada forma y tamaños para elegir con un toque. Si prefieres el diseño anterior, «Diseño clásico» en el menú vuelve a él por ahora.',
+        it: 'Un design nuovo e più semplice: tre passaggi (Forma, Foto, Stampa), un\'immagine di ogni forma e la scelta rapida della misura. Se preferisci il layout precedente, «Design classico» nel menu lo riporta per ora.',
+      },
+      {
+        en: 'On phones and tablets the photo step works by touch: move a photo to another side, delete it and undo. Buttons are larger and the page loads much faster.',
+        de: 'Auf Handy und Tablet funktioniert der Foto-Schritt per Touch: Fotos auf eine andere Seite verschieben, löschen und rückgängig machen. Die Knöpfe sind größer, und die Seite lädt viel schneller.',
+        fr: "Sur téléphone et tablette, l'étape des photos se fait au toucher : déplacer une photo sur un autre côté, la supprimer et annuler. Les boutons sont plus grands et la page se charge bien plus vite.",
+        es: 'En móviles y tabletas el paso de las fotos funciona con el dedo: mueve una foto a otro lado, bórrala y deshazlo. Los botones son más grandes y la página carga mucho más rápido.',
+        it: 'Su telefono e tablet il passaggio delle foto funziona al tocco: sposta una foto su un altro lato, eliminala e annulla. I pulsanti sono più grandi e la pagina si carica molto più in fretta.',
+      },
+      {
+        en: 'Step 3 has your printer and slicer profile settings, one download button for your slicer with the other formats in its menu, and a check that every part fits your print bed.',
+        de: 'Schritt 3 enthält die Einstellungen für Drucker und Slicer-Profil, einen Download-Knopf für deinen Slicer mit den anderen Formaten in seinem Menü und eine Prüfung, ob jedes Teil auf dein Druckbett passt.',
+        fr: "L'étape 3 regroupe les réglages de l'imprimante et du profil de slicer, un bouton de téléchargement pour votre slicer avec les autres formats dans son menu, et une vérification que chaque pièce tient sur votre plateau.",
+        es: 'El paso 3 reúne los ajustes de la impresora y del perfil del laminador, un botón de descarga para tu laminador con los demás formatos en su menú y una comprobación de que cada pieza cabe en tu cama.',
+        it: 'Il passaggio 3 raccoglie le impostazioni della stampante e del profilo slicer, un pulsante di download per il tuo slicer con gli altri formati nel suo menu e un controllo che ogni parte entri nel tuo piatto di stampa.',
+      },
+      {
+        en: 'Four new guides in five languages: printing a lithophane, choosing the filament, fixing a blurry lithophane and choosing the light.',
+        de: 'Vier neue Anleitungen in fünf Sprachen: eine Lithophanie drucken, das Filament wählen, eine unscharfe Lithophanie verbessern und das Licht wählen.',
+        fr: 'Quatre nouveaux guides en cinq langues : imprimer une lithophanie, choisir le filament, corriger une lithophanie floue et choisir la lumière.',
+        es: 'Cuatro guías nuevas en cinco idiomas: imprimir una litofanía, elegir el filamento, arreglar una litofanía borrosa y elegir la luz.',
+        it: 'Quattro nuove guide in cinque lingue: stampare una litofania, scegliere il filamento, correggere una litofania sfocata e scegliere la luce.',
+      },
+      {
+        en: 'The 3D preview only redraws when something changes, so an open page no longer keeps your computer or phone busy.',
+        de: 'Die 3D-Vorschau zeichnet nur noch neu, wenn sich etwas ändert, und hält deinen Computer oder dein Handy nicht mehr beschäftigt.',
+        fr: "L'aperçu 3D ne se redessine plus que lorsque quelque chose change : une page ouverte n'occupe plus votre ordinateur ou votre téléphone.",
+        es: 'La vista previa 3D solo se vuelve a dibujar cuando algo cambia, así que una página abierta ya no mantiene ocupado tu ordenador o tu móvil.',
+        it: "L'anteprima 3D si ridisegna solo quando cambia qualcosa, così una pagina aperta non tiene più occupato il computer o il telefono.",
+      },
+    ],
+  },
+  {
+    date: '2026-11-18',
+    items: [
+      {
+        en: 'After a download you can rate Lithobox Creator with a few stars, and feedback can now include screenshots.',
+        de: 'Nach einem Download kannst du Lithobox Creator mit ein paar Sternen bewerten, und Feedback kann jetzt Screenshots enthalten.',
+        fr: 'Après un téléchargement, vous pouvez noter Lithobox Creator avec quelques étoiles, et vos avis peuvent maintenant contenir des captures d\'écran.',
+        es: 'Después de una descarga puedes valorar Lithobox Creator con unas estrellas, y los comentarios ahora pueden incluir capturas de pantalla.',
+        it: 'Dopo un download puoi valutare Lithobox Creator con qualche stella, e il feedback ora può includere degli screenshot.',
+      },
+    ],
+  },
   {
     date: '2026-11-08',
     items: [

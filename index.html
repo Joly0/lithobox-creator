@@ -147,6 +147,11 @@
       <div id="changesList"></div>
       <p id="changesVersion" class="hint"></p>
     </dialog>
+    <aside id="newsCard" class="news-card" aria-labelledby="newsTitle" hidden>
+      <div class="news-head"><h2 id="newsTitle" data-i18n="changes.newTitle"></h2><button type="button" id="newsClose" class="news-close">×</button></div>
+      <p id="newsText"></p>
+      <button type="button" id="newsAll" class="link" data-i18n="changes.newAll"></button>
+    </aside>
     <dialog id="feedback" class="changes feedback" aria-labelledby="feedbackTitle">
       <div class="changes-head"><h2 id="feedbackTitle" data-i18n="feedback.title"></h2><button type="button" id="feedbackClose" class="link" data-i18n="changes.close"></button></div>
       <form id="feedbackForm">

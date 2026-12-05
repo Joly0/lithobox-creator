@@ -50,7 +50,8 @@ function useClassic(from: string): void {
  * only shows to a returning visitor (the inline script saw stored data before the app wrote
  * any): someone on a first visit never knew the old design, so it is marked seen silently.
  */
-export function wireDesign(returning: boolean): void {
+/** Returns whether the popup opens this time, so nothing else asks for attention at the same moment. */
+export function wireDesign(returning: boolean): boolean {
   const dialog = $('designIntro') as HTMLDialogElement;
   $('designIntroOk').addEventListener('click', () => {
     track('design-new', { from: 'popup' });
@@ -58,11 +59,12 @@ export function wireDesign(returning: boolean): void {
   });
   $('designClassic').addEventListener('click', () => useClassic('popup'));
   for (const el of document.querySelectorAll<HTMLElement>('.menu-classic')) el.addEventListener('click', () => useClassic('menu'));
-  if (read(INTRO_KEY)) return;
+  if (read(INTRO_KEY)) return false;
   store(INTRO_KEY, '1');
-  if (!returning) return;
+  if (!returning) return false;
   dialog.showModal();
   // Umami loads deferred, after this runs: count the popup once it is there
   if (document.readyState === 'complete') track('design-intro', {});
   else addEventListener('load', () => track('design-intro', {}), { once: true });
+  return true;
 }
