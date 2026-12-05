@@ -2,7 +2,7 @@
   "box": {
     "title": "Crear una caja de luz de litofanía (STL/3MF) | Lithobox Creator",
     "heading": "Crear una caja de luz de litofanía",
-    "description": "Generador de cajas de luz de litofanía gratis en el navegador: pon hasta cinco fotos en una caja de luz para imprimir en 3D con tapa, asiento de lámpara y salida de cable, desde una mini caja de 7 cm hasta una caja XL de 21 cm. Descarga en STL o 3MF, no se sube nada.",
+    "description": "Generador de cajas de luz de litofanía gratis en el navegador: pon hasta cinco fotos en una caja de luz para imprimir en 3D con tapa, alojamiento de lámpara y salida de cable, desde una mini caja de 7 cm hasta una caja XL de 21 cm. Descarga en STL o 3MF, no se sube nada.",
     "intro": "Convierte tus fotos en una caja de luz de litofanía para imprimir en 3D. Cuatro imágenes van en los laterales y una quinta opcional en la tapa, y una luz puck o una vela de té en la base hace que brillen. Elige un tamaño, desde la mini caja de 7 cm hasta la caja de 21 cm que cabe en una cama de impresión de 256 mm, o fija el tuyo, y elige uno de los cinco cierres de tapa, una salida de cable, un compartimento de pilas y texto en la base. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
     "shapes": "Formas de caja: una caja de luz de cuatro lados con una quinta imagen opcional en la tapa, desde la mini caja de 7 cm hasta la caja XL de 21 cm.",
     "features": "Funciones: hasta cinco fotos, cinco cierres de tapa, una salida de cable, un compartimento de pilas y texto en la base, con una vista previa de la lámpara en directo antes de exportar.",
@@ -12,8 +12,8 @@
     "title": "Crear una litofanía plana: marco y caja de luz (STL/3MF) | Lithobox Creator",
     "heading": "Crear una litofanía plana: marco y caja de luz",
     "description": "Generador de litofanías planas gratis en el navegador: convierte una foto en una litofanía para imprimir en 3D, sola, en una caja de luz, sobre un pie de lámpara o en un marco fino de LED. Descarga en STL o 3MF, no se sube nada.",
-    "intro": "Convierte una foto en una litofanía plana para imprimir en 3D y elige cómo se ilumina: una caja de luz detrás de la imagen, un pie abierto con soporte para una luz puck, un marco fino con ranura para una tira LED, o la litofanía sola. Los formatos cuadrado, horizontal y vertical ya están listos, o fija los tuyos. Las imágenes planas también se pueden hacer como litofanías en color, con capas cian, magenta y amarilla en impresoras de cuatro filamentos. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
-    "shapes": "Formas de marco: una litofanía plana sola, en una caja de luz, sobre un pie abierto o en un marco fino de LED, en formato cuadrado, horizontal o vertical.",
+    "intro": "Convierte una foto en una litofanía plana para imprimir en 3D y elige cómo se ilumina: una caja de luz detrás de la imagen, un soporte abierto con portalámparas para luz puck, un marco fino con ranura para una tira LED, o la litofanía sola. Los formatos cuadrado, horizontal y vertical ya están listos, o fija los tuyos. Las imágenes planas también se pueden hacer como litofanías en color, con capas cian, magenta y amarilla en impresoras de cuatro filamentos. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de marco: una litofanía plana sola, en una caja de luz, sobre un soporte abierto o en un marco fino de LED, en formato cuadrado, horizontal o vertical.",
     "features": "Funciones: formatos cuadrado, horizontal y vertical, una ranura para una tira LED, un soporte de luz puck y litofanías en color en cian, magenta y amarillo.",
     "imageAlt": "Una litofanía plana enmarcada que brilla con una foto de un sol sobre colinas, iluminada desde atrás"
   },
@@ -48,8 +48,8 @@
     "title": "Crear un corazón de litofanía (STL/3MF) | Lithobox Creator",
     "heading": "Crear un corazón de litofanía",
     "description": "Generador de corazones de litofanía gratis en el navegador: convierte una foto en un corazón de litofanía para imprimir en 3D y colgar, o ilumínalo con una caja de luz, un pie o una base. Descarga en STL o 3MF, no se sube nada.",
-    "intro": "Convierte una foto en un corazón de litofanía para imprimir en 3D, un regalo personal para San Valentín, una boda o un aniversario. Cuelga el corazón solo, o ilumínalo desde atrás con una caja de luz, un pie abierto con soporte de luz puck o una base con la luz detrás. Tamaños de 9 a 16 cm, o fija los tuyos. Descárgalo en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
-    "shapes": "Formas de corazón: un corazón de litofanía para colgar solo, o iluminado desde atrás por una caja de luz, un pie abierto o una base.",
+    "intro": "Convierte una foto en un corazón de litofanía para imprimir en 3D, un regalo personal para San Valentín, una boda o un aniversario. Cuelga el corazón solo, o ilumínalo desde atrás con una caja de luz, un soporte abierto con portalámparas para luz puck o una base con la luz detrás. Tamaños de 9 a 16 cm, o fija los tuyos. Descárgalo en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de corazón: un corazón de litofanía para colgar solo, o iluminado desde atrás por una caja de luz, un soporte abierto o una base.",
     "features": "Funciones: un agujero para colgarlo, opciones de caja de luz, pie y base, tamaños de 9 a 16 cm y una vista previa de la lámpara que muestra el brillo.",
     "imageAlt": "Un corazón de litofanía impreso en 3D sobre su base, brillando con una foto de un sol sobre colinas iluminada desde atrás"
   },
@@ -65,9 +65,9 @@
   "arc": {
     "title": "Crear un arco de litofanía (STL/3MF) | Lithobox Creator",
     "heading": "Crear un arco de litofanía",
-    "description": "Generador de arcos gratis en el navegador: curva una foto en una litofanía doblada sobre una base con asiento de lámpara, un pie abierto con luz puck o dos pies. Descarga en STL o 3MF, no se sube nada.",
-    "intro": "Convierte una foto en una litofanía curvada para imprimir en 3D. Una imagen se dobla alrededor de un arco suave, y el radio de curvatura controla cuánto se curva y con qué firmeza se sostiene. Ponla en una base con un asiento de lámpara detrás de la imagen, en un pie abierto con soporte para una luz puck, o sobre dos pies pequeños si la iluminas de otra forma. Los ajustes predefinidos son de 10, 15 y 20 cm de ancho, o fija el tuyo. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
-    "shapes": "Formas de arco: una imagen doblada en una curva suave, sobre una base con asiento de lámpara, un pie abierto con soporte de luz puck o dos pies sencillos.",
+    "description": "Generador de arcos gratis en el navegador: curva una foto en una litofanía doblada sobre una base con alojamiento de lámpara, un soporte abierto con luz puck o dos pies. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte una foto en una litofanía curvada para imprimir en 3D. Una imagen se dobla alrededor de un arco suave, y el radio de curvatura controla cuánto se curva y con qué firmeza se sostiene. Ponla en una base con un alojamiento de lámpara detrás de la imagen, en un soporte abierto con portalámparas para luz puck, o sobre dos pies pequeños si la iluminas de otra forma. Los ajustes predefinidos son de 10, 15 y 20 cm de ancho, o fija el tuyo. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de arco: una imagen doblada en una curva suave, sobre una base con alojamiento de lámpara, un soporte abierto con portalámparas para luz puck o dos pies sencillos.",
     "features": "Funciones: un radio de curvatura ajustable, tres opciones de iluminación, controles de borde y grosor de pared, anchos predefinidos de 10 a 20 cm y una vista previa de la lámpara en directo.",
     "imageAlt": "Una litofanía curvada sobre su base, brillando con una foto de un sol sobre colinas"
   },

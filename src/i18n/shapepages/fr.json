@@ -12,10 +12,10 @@
     "title": "Créer une lithophanie plate : cadre et boîte lumineuse (STL/3MF) | Lithobox Creator",
     "heading": "Créer une lithophanie plate : cadre et boîte lumineuse",
     "description": "Générateur de lithophanie plate gratuit dans le navigateur : transformez une photo en lithophanie imprimable en 3D, seule, dans une boîte lumineuse, sur un pied de lampe ou dans un cadre fin à bandeau LED. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
-    "intro": "Transformez une photo en lithophanie plate à imprimer en 3D et choisissez comment elle s'éclaire : une boîte lumineuse derrière l'image, un pied ouvert avec support de lampe palet, un cadre fin avec rainure pour un bandeau LED, ou la lithophanie seule. Les formats carré, paysage et portrait sont prêts, ou fixez les vôtres. Les images plates se font aussi en lithophanies couleur, avec des couches cyan, magenta et jaune sur des imprimantes à quatre filaments. Téléchargez-la en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
-    "shapes": "Formes de cadre : une lithophanie plate seule, dans une boîte lumineuse, sur un pied ouvert ou dans un cadre fin à bandeau LED, en format carré, paysage ou portrait.",
+    "intro": "Transformez une photo en lithophanie plate à imprimer en 3D et choisissez comment elle s'éclaire : une boîte lumineuse derrière l'image, un support ouvert avec porte-lampe palet, un cadre fin avec rainure pour un bandeau LED, ou la lithophanie seule. Les formats carré, paysage et portrait sont prêts, ou fixez les vôtres. Les images plates se font aussi en lithophanies couleur, avec des couches cyan, magenta et jaune sur des imprimantes à quatre filaments. Téléchargez-la en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
+    "shapes": "Formes de cadre : une lithophanie plate seule, dans une boîte lumineuse, sur un support ouvert ou dans un cadre fin à bandeau LED, en format carré, paysage ou portrait.",
     "features": "Fonctions : formats carré, paysage et portrait, une rainure pour un bandeau LED, un support de lampe palet et des lithophanies couleur en cyan, magenta et jaune.",
-    "imageAlt": "Une lithophanie plate encadrée qui brille avec une photo d'un soleil sur des collines, éclairé par derrière"
+    "imageAlt": "Une lithophanie plate encadrée qui brille avec une photo d'un soleil sur des collines, éclairée par l'arrière"
   },
   "sphere": {
     "title": "Créer une lampe boule à lithophanie (STL/3MF) | Lithobox Creator",
@@ -38,18 +38,18 @@
   "ornament": {
     "title": "Créer un pendentif à lithophanie (STL/3MF) | Lithobox Creator",
     "heading": "Créer un pendentif à lithophanie",
-    "description": "Générateur de pendentifs gratuit dans le navigateur : transformez une photo en petit pendentif imprimable en 3D, en cercle, étoile, hexagone ou cœur, avec une attache pour le suspendre. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
-    "intro": "Transformez une photo en petit pendentif à lithophanie que vous pouvez imprimer en 3D, pour le sapin de Noël, une fenêtre ou en cadeau. Choisissez une forme cercle, étoile, hexagone ou cœur, de la boule de 6 cm à l'étoile de 8 cm, ajoutez une attache et imprimez-le à plat. Téléchargez-le en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
-    "shapes": "Formes de pendentif : une forme cercle, étoile, hexagone ou cœur avec une attache, de la boule de 6 cm à l'étoile de 8 cm.",
-    "features": "Fonctions : quatre formes, une attache, des tailles de 6 à 8 cm, une impression à plat et un aperçu de la lampe qui montre la lumière.",
+    "description": "Générateur de pendentifs gratuit dans le navigateur : transformez une photo en petit pendentif imprimable en 3D, en cercle, étoile, hexagone ou cœur, avec un anneau pour le suspendre. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
+    "intro": "Transformez une photo en petit pendentif à lithophanie que vous pouvez imprimer en 3D, pour le sapin de Noël, une fenêtre ou en cadeau. Choisissez une forme cercle, étoile, hexagone ou cœur, de la boule de 6 cm à l'étoile de 8 cm, ajoutez un anneau et imprimez-le à plat. Téléchargez-le en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
+    "shapes": "Formes de pendentif : une forme cercle, étoile, hexagone ou cœur avec un anneau, de la boule de 6 cm à l'étoile de 8 cm.",
+    "features": "Fonctions : quatre formes, un anneau, des tailles de 6 à 8 cm, une impression à plat et un aperçu de la lampe qui montre la lumière.",
     "imageAlt": "Un pendentif à lithophanie rond imprimé en 3D avec son attache, qui brille avec une photo d'un soleil sur des collines"
   },
   "heart": {
     "title": "Créer un cœur à lithophanie (STL/3MF) | Lithobox Creator",
     "heading": "Créer un cœur à lithophanie",
     "description": "Générateur de cœur à lithophanie gratuit dans le navigateur : transformez une photo en cœur à lithophanie imprimable en 3D à suspendre, éclairé par une boîte lumineuse, un pied ou un socle. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
-    "intro": "Transformez une photo en cœur à lithophanie que vous pouvez imprimer en 3D, un cadeau personnel pour la Saint-Valentin, un mariage ou un anniversaire de mariage. Suspendez le cœur seul, ou éclairez-le par derrière avec une boîte lumineuse, un pied ouvert avec support de lampe palet ou un socle où la lumière est posée derrière. Tailles de 9 à 16 cm, ou fixez la vôtre. Téléchargez-le en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
-    "shapes": "Formes de cœur : un cœur à lithophanie à suspendre seul, ou éclairé par derrière par une boîte lumineuse, un pied ouvert ou un socle.",
+    "intro": "Transformez une photo en cœur à lithophanie que vous pouvez imprimer en 3D, un cadeau personnel pour la Saint-Valentin, un mariage ou un anniversaire de mariage. Suspendez le cœur seul, ou éclairez-le par derrière avec une boîte lumineuse, un support ouvert avec porte-lampe palet ou un socle où la lumière est posée derrière. Tailles de 9 à 16 cm, ou fixez la vôtre. Téléchargez-le en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
+    "shapes": "Formes de cœur : un cœur à lithophanie à suspendre seul, ou éclairé par derrière par une boîte lumineuse, un support ouvert ou un socle.",
     "features": "Fonctions : un trou de suspension, des options boîte lumineuse, pied et socle, des tailles de 9 à 16 cm et un aperçu de la lampe qui montre la lumière.",
     "imageAlt": "Un cœur à lithophanie imprimé en 3D sur son socle, qui brille avec une photo d'un soleil sur des collines, éclairé par derrière"
   },
@@ -65,9 +65,9 @@
   "arc": {
     "title": "Créer un arc à lithophanie (STL/3MF) | Lithobox Creator",
     "heading": "Créer un arc à lithophanie",
-    "description": "Générateur d'arc gratuit dans le navigateur : courbez une photo en lithophanie courbe sur un socle avec logement de lampe, un pied ouvert à lampe palet ou deux petits pieds. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
-    "intro": "Transformez une photo en lithophanie courbe à imprimer en 3D. Une image se courbe autour d'un arc peu profond, et le rayon de courbure contrôle sa courbure et sa stabilité. Posez-la dans un socle avec un logement de lampe derrière l'image, sur un pied ouvert avec support de lampe palet, ou sur deux petits pieds si vous l'éclairez autrement. Les préréglages font 10, 15 et 20 cm de large, ou fixez le vôtre. Téléchargez-la en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
-    "shapes": "Formes d'arc : une image courbée en arc peu profond, sur un socle avec logement de lampe, un pied ouvert à lampe palet ou deux pieds simples.",
+    "description": "Générateur d'arc gratuit dans le navigateur : courbez une photo en lithophanie courbe sur un socle avec logement de lampe, un support ouvert à lampe palet ou deux petits pieds. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
+    "intro": "Transformez une photo en lithophanie courbe à imprimer en 3D. Une image se courbe autour d'un arc peu profond, et le rayon de courbure contrôle sa courbure et sa stabilité. Posez-la dans un socle avec un logement de lampe derrière l'image, sur un support ouvert avec porte-lampe palet, ou sur deux petits pieds si vous l'éclairez autrement. Les préréglages font 10, 15 et 20 cm de large, ou fixez le vôtre. Téléchargez-la en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
+    "shapes": "Formes d'arc : une image courbée en arc peu profond, sur un socle avec logement de lampe, un support ouvert à lampe palet ou deux pieds simples.",
     "features": "Fonctions : un rayon de courbure réglable, trois options d'éclairage, des réglages de bord et d'épaisseur de paroi, des largeurs préréglées de 10 à 20 cm et un aperçu de la lampe en direct.",
     "imageAlt": "Une lithophanie courbe sur son socle, qui brille avec une photo d'un soleil sur des collines"
   },
