@@ -118,7 +118,7 @@ export const CHANGES: ChangeDay[] = [
       },
       {
         en: 'Ball lamp: the globe presets with a puck light no longer keep the socket and feet of the preset picked before, and the preview shows a flat puck light and round bulbs (ball lamp and table shade).',
-        de: 'Kugellampe: Die Globus-Vorlagen mit Puck-Leuchte behalten nicht mehr Fassung und Füße der zuvor gewählten Vorlage, und die Vorschau zeigt eine flache Puck-Leuchte und runde Glühbirnen (Kugellampe und Lampenschirm).',
+        de: 'Kugellampe: Die Globus-Vorlagen mit Puck-Lampe behalten nicht mehr Fassung und Füße der zuvor gewählten Vorlage, und die Vorschau zeigt eine flache Puck-Lampe und runde Glühbirnen (Kugellampe und Lampenschirm).',
         es: 'Lámpara de bola: los ajustes de globo con lámpara de disco ya no conservan el casquillo y las patas del ajuste elegido antes, y la vista previa muestra una lámpara de disco plana y bombillas redondas (lámpara de bola y pantalla).',
         fr: "Lampe boule : les préréglages de globe avec lampe palet ne gardent plus la douille et les pieds du préréglage choisi avant, et l'aperçu montre une lampe palet plate et des ampoules rondes (lampe boule et abat-jour).",
         it: "Lampada a sfera: i preset del globo con lampada a disco non mantengono più il portalampada e i piedini del preset scelto prima, e l'anteprima mostra una lampada a disco piatta e lampadine rotonde (lampada a sfera e paralume).",
@@ -130,10 +130,10 @@ export const CHANGES: ChangeDay[] = [
     items: [
       {
         en: 'Support fins on standing lithophanes now break off cleanly. This works only in the 3MF for Bambu Studio / Orca: in STL and Plain 3MF they stay fused to the picture.',
-        de: 'Die Stützstege stehender Lithophanien brechen jetzt sauber ab. Das klappt nur beim 3MF für Bambu Studio / Orca: In STL und einfachem 3MF bleiben sie mit dem Bild verschmolzen.',
-        es: 'Las aletas de soporte de las litofanías de pie ahora se desprenden limpiamente. Solo funciona con el 3MF para Bambu Studio / Orca: en STL y 3MF sencillo siguen fundidas con la imagen.',
-        fr: "Les ailettes de maintien des lithophanies debout se détachent désormais proprement. Cela ne marche qu'avec le 3MF pour Bambu Studio / Orca : en STL et en 3MF simple, elles restent soudées à l'image.",
-        it: "Le pinne di supporto delle litofanie in piedi ora si staccano in modo pulito. Funziona solo con il 3MF per Bambu Studio / Orca: in STL e 3MF semplice restano fuse con l'immagine.",
+        de: 'Die Stützen stehender Lithophanien brechen jetzt sauber ab. Das klappt nur beim 3MF für Bambu Studio / Orca: In STL und einfachem 3MF bleiben sie mit dem Bild verschmolzen.',
+        es: 'Los soportes de las litofanías de pie ahora se desprenden limpiamente. Solo funciona con el 3MF para Bambu Studio / Orca: en STL y 3MF sencillo siguen fundidos con la imagen.',
+        fr: "Les supports des lithophanies debout se détachent désormais proprement. Cela ne marche qu'avec le 3MF pour Bambu Studio / Orca : en STL et en 3MF simple, ils restent soudés à l'image.",
+        it: "I supporti delle litofanie in piedi ora si staccano in modo pulito. Funziona solo con il 3MF per Bambu Studio / Orca: in STL e 3MF semplice restano fusi con l'immagine.",
       },
       {
         en: 'Ball lamp: three small feet under the base, and a preset with an E27 socket on feet (Ø 20 cm).',

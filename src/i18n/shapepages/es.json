@@ -1,0 +1,83 @@
+{
+  "box": {
+    "title": "Crear una caja de luz de litofanía (STL/3MF) | Lithobox Creator",
+    "heading": "Crear una caja de luz de litofanía",
+    "description": "Generador de cajas de luz de litofanía gratis en el navegador: pon hasta cinco fotos en una caja de luz para imprimir en 3D con tapa, alojamiento de lámpara y salida de cable, desde una mini caja de 7 cm hasta una caja XL de 21 cm. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte tus fotos en una caja de luz de litofanía para imprimir en 3D. Cuatro imágenes van en los laterales y una quinta opcional en la tapa, y una luz puck o una vela de té en la base hace que brillen. Elige un tamaño, desde la mini caja de 7 cm hasta la caja de 21 cm que cabe en una cama de impresión de 256 mm, o fija el tuyo, y elige uno de los cinco cierres de tapa, una salida de cable, un compartimento de pilas y texto en la base. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de caja: una caja de luz de cuatro lados con una quinta imagen opcional en la tapa, desde la mini caja de 7 cm hasta la caja XL de 21 cm.",
+    "features": "Funciones: hasta cinco fotos, cinco cierres de tapa, una salida de cable, un compartimento de pilas y texto en la base, con una vista previa de la lámpara en directo antes de exportar.",
+    "imageAlt": "Una caja de luz de litofanía impresa en 3D, con una foto de un sol sobre colinas brillando con la luz de dentro"
+  },
+  "panel": {
+    "title": "Crear una litofanía plana: marco y caja de luz (STL/3MF) | Lithobox Creator",
+    "heading": "Crear una litofanía plana: marco y caja de luz",
+    "description": "Generador de litofanías planas gratis en el navegador: convierte una foto en una litofanía para imprimir en 3D, sola, en una caja de luz, sobre un pie de lámpara o en un marco fino de LED. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte una foto en una litofanía plana para imprimir en 3D y elige cómo se ilumina: una caja de luz detrás de la imagen, un soporte abierto con portalámparas para luz puck, un marco fino con ranura para una tira LED, o la litofanía sola. Los formatos cuadrado, horizontal y vertical ya están listos, o fija los tuyos. Las imágenes planas también se pueden hacer como litofanías en color, con capas cian, magenta y amarilla en impresoras de cuatro filamentos. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de marco: una litofanía plana sola, en una caja de luz, sobre un soporte abierto o en un marco fino de LED, en formato cuadrado, horizontal o vertical.",
+    "features": "Funciones: formatos cuadrado, horizontal y vertical, una ranura para una tira LED, un soporte de luz puck y litofanías en color en cian, magenta y amarillo.",
+    "imageAlt": "Una litofanía plana enmarcada que brilla con una foto de un sol sobre colinas, iluminada desde atrás"
+  },
+  "sphere": {
+    "title": "Crear una lámpara de bola de litofanía (STL/3MF) | Lithobox Creator",
+    "heading": "Crear una lámpara de bola de litofanía",
+    "description": "Generador de lámparas de bola gratis en el navegador: envuelve una foto alrededor de un globo para imprimir en 3D que sustituye a una bola de cristal, o ponlo sobre una base con portalámparas E27 o luz puck. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte tus fotos en una lámpara de bola de litofanía para imprimir en 3D. Una banda de foto recorre la bola, con una segunda foto opcional en la parte trasera. Úsala para sustituir la bola de cristal de una lámpara existente, o ponla sobre una base impresa con portalámparas E27 o luz puck, de 16 a 25 cm de diámetro. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de lámpara de bola: una banda de foto alrededor de un globo que sustituye a una bola de lámpara de cristal, o sobre una base con portalámparas E27 o luz puck.",
+    "features": "Funciones: una segunda foto en la parte trasera, una base con portalámparas E27 o luz puck, varios diámetros y una vista previa de la lámpara que muestra el brillo.",
+    "imageAlt": "Una lámpara de bola de litofanía impresa en 3D que brilla con una foto de un sol sobre colinas enrollada alrededor de ella, iluminada desde dentro"
+  },
+  "shade": {
+    "title": "Crear una pantalla de lámpara de litofanía (STL/3MF) | Lithobox Creator",
+    "heading": "Crear una pantalla de lámpara de litofanía",
+    "description": "Generador de pantallas gratis en el navegador: pon hasta cuatro fotos en una pantalla cónica o cilíndrica para imprimir en 3D con portalámparas E14 o E27, colgada del techo o como lámpara de mesa. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte tus fotos en una pantalla de lámpara de litofanía para imprimir en 3D. De una a cuatro imágenes recorren una pantalla cónica o cilíndrica que encaja en un portalámparas E14 o E27. Cuélgala de un portalámparas de techo, ponla como lámpara de mesa sobre una base impresa, o colócala sobre un pie de lámpara. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de pantalla: una pantalla cónica o cilíndrica con una a cuatro imágenes, para portalámparas E14 o E27, colgada o sobre una base.",
+    "features": "Funciones: de una a cuatro fotos alrededor de la pantalla, perfiles cónico y cilíndrico, portalámparas E14 y E27, y sujeción de techo, lámpara de mesa o pie de lámpara.",
+    "imageAlt": "Una pantalla de lámpara de litofanía impresa en 3D que brilla con una foto de un sol sobre colinas, iluminada por la lámpara del interior"
+  },
+  "ornament": {
+    "title": "Crear un colgante de litofanía (STL/3MF) | Lithobox Creator",
+    "heading": "Crear un colgante de litofanía",
+    "description": "Generador de colgantes gratis en el navegador: convierte una foto en un colgante pequeño para imprimir en 3D con forma de círculo, estrella, hexágono o corazón, con una anilla para colgarlo. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte una foto en un colgante de litofanía pequeño para imprimir en 3D, para el árbol de Navidad, una ventana o como regalo. Elige una forma de círculo, estrella, hexágono o corazón, desde una bola de 6 cm hasta una estrella de 8 cm, añade una anilla para colgarlo e imprímelo en plano. Descárgalo en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de colgante: una forma de círculo, estrella, hexágono o corazón con una anilla para colgarlo, desde una bola de 6 cm hasta una estrella de 8 cm.",
+    "features": "Funciones: cuatro formas, una anilla para colgarlo, tamaños de 6 a 8 cm, una impresión en plano y una vista previa de la lámpara que muestra el brillo.",
+    "imageAlt": "Un colgante de litofanía redondo impreso en 3D con su asa, brillando con una foto de un sol sobre colinas"
+  },
+  "heart": {
+    "title": "Crear un corazón de litofanía (STL/3MF) | Lithobox Creator",
+    "heading": "Crear un corazón de litofanía",
+    "description": "Generador de corazones de litofanía gratis en el navegador: convierte una foto en un corazón de litofanía para imprimir en 3D y colgar, o ilumínalo con una caja de luz, un pie o una base. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte una foto en un corazón de litofanía para imprimir en 3D, un regalo personal para San Valentín, una boda o un aniversario. Cuelga el corazón solo, o ilumínalo desde atrás con una caja de luz, un soporte abierto con portalámparas para luz puck o una base con la luz detrás. Tamaños de 9 a 16 cm, o fija los tuyos. Descárgalo en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de corazón: un corazón de litofanía para colgar solo, o iluminado desde atrás por una caja de luz, un soporte abierto o una base.",
+    "features": "Funciones: un agujero para colgarlo, opciones de caja de luz, pie y base, tamaños de 9 a 16 cm y una vista previa de la lámpara que muestra el brillo.",
+    "imageAlt": "Un corazón de litofanía impreso en 3D sobre su base, brillando con una foto de un sol sobre colinas iluminada desde atrás"
+  },
+  "cylinder": {
+    "title": "Crear una lámpara cilíndrica de litofanía (STL/3MF) | Lithobox Creator",
+    "heading": "Crear una lámpara cilíndrica de litofanía",
+    "description": "Generador de lámparas cilíndricas gratis en el navegador: envuelve una foto alrededor de una lámpara cilíndrica con base para una luz puck USB, con opción de una segunda imagen arriba. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte tus fotos en una lámpara cilíndrica de litofanía para imprimir en 3D. Una imagen recorre todo el cilindro, o varias van una al lado de la otra, y brillan cuando la luz puck de la base las atraviesa. Elige un tamaño (8 o 10 cm de diámetro, o 18 cm de alto) o fija el tuyo, añade una segunda litofanía arriba y descarga la lámpara en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas cilíndricas: una lámpara con una imagen que recorre todo el cilindro o varias una al lado de la otra, con una segunda litofanía opcional arriba.",
+    "features": "Funciones: una foto enrollada o varias una al lado de la otra, una litofanía opcional arriba, una base para luz puck, tamaños propios y una vista previa de la lámpara en directo.",
+    "imageAlt": "Una lámpara cilíndrica de litofanía impresa en 3D que brilla con una foto de un sol sobre colinas envuelta a su alrededor, iluminada por la luz de su base"
+  },
+  "arc": {
+    "title": "Crear un arco de litofanía (STL/3MF) | Lithobox Creator",
+    "heading": "Crear un arco de litofanía",
+    "description": "Generador de arcos gratis en el navegador: curva una foto en una litofanía doblada sobre una base con alojamiento de lámpara, un soporte abierto con luz puck o dos pies. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte una foto en una litofanía curvada para imprimir en 3D. Una imagen se dobla alrededor de un arco suave, y el radio de curvatura controla cuánto se curva y con qué firmeza se sostiene. Ponla en una base con un alojamiento de lámpara detrás de la imagen, en un soporte abierto con portalámparas para luz puck, o sobre dos pies pequeños si la iluminas de otra forma. Los ajustes predefinidos son de 10, 15 y 20 cm de ancho, o fija el tuyo. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas de arco: una imagen doblada en una curva suave, sobre una base con alojamiento de lámpara, un soporte abierto con portalámparas para luz puck o dos pies sencillos.",
+    "features": "Funciones: un radio de curvatura ajustable, tres opciones de iluminación, controles de borde y grosor de pared, anchos predefinidos de 10 a 20 cm y una vista previa de la lámpara en directo.",
+    "imageAlt": "Una litofanía curvada sobre su base, brillando con una foto de un sol sobre colinas"
+  },
+  "polygon": {
+    "title": "Crear una lámpara poligonal de litofanía (STL/3MF) | Lithobox Creator",
+    "heading": "Crear una lámpara poligonal de litofanía",
+    "description": "Generador de lámparas poligonales gratis en el navegador: construye una lámpara de 3, 5, 6 u 8 lados con una foto por lado, una tapa y una lámpara dentro. Descarga en STL o 3MF, no se sube nada.",
+    "intro": "Convierte tus fotos en una lámpara poligonal de litofanía para imprimir en 3D. Elige 3, 5, 6 u 8 lados planos y una imagen va en cada uno, con una tapa poligonal encima que sujeta sus bordes superiores y puede cerrarse con imanes. Una luz puck o una lámpara dentro hace brillar las imágenes. Los ajustes predefinidos construyen un hexágono pequeño o mediano, o un farol de 8 lados, y el ancho de lado, la altura y la tapa los ajustas tú. Descárgala en STL o 3MF para Bambu Studio, OrcaSlicer o cualquier laminador. Es gratis, de código abierto, y tus fotos nunca salen de tu dispositivo.",
+    "shapes": "Formas poligonales: una lámpara de 3, 5, 6 u 8 lados planos, una litofanía por lado, una tapa poligonal y un ajuste de farol para la versión de 8 lados.",
+    "features": "Funciones: 3, 5, 6 u 8 lados, una litofanía por lado, una tapa con imanes opcionales, un ajuste de farol y una vista previa de la lámpara en directo antes de exportar.",
+    "imageAlt": "Una lámpara de litofanía hexagonal impresa en 3D que brilla con fotos en sus lados, iluminada desde dentro"
+  }
+}

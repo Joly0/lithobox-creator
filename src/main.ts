@@ -1,30 +1,35 @@
 import './style.css';
 import { linkFormat, settleFormats } from './core/format';
-import { allParams, defaultValues, matchingPreset, sanitize, settleLimits } from './core/shape';
+import { allParams, defaultValues, matchingPreset, round, sanitize, settleLimits } from './core/shape';
 import { track } from './track';
-import type { BuildResult, ParamValues } from './core/types';
+import type { BuildResult, Message, ParamValues } from './core/types';
 import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from './export/profile';
 import { PROJECT_EXT, ProjectError, readProject, writeProject } from './export/project';
 import { GeometryClient } from './geometry/client';
-import { detectLanguage, languageFromPath, languages, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
-import { shapeFromPath } from './i18n/pages';
+import { detectLanguage, languageFromPath, languages, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
+import { shapeFromPath, shapePagePath } from './i18n/pages';
 import { getShape, shapes } from './shapes';
 import { ParamPanel } from './ui/panel';
 import { PicturesPanel } from './ui/pictures';
+import { PresetChips, ShapePicker } from './ui/shapepicker';
 import { loadLastShape, loadSettings, saveSettings } from './ui/storage';
 import { colourPicture, inColour, photoSlots, pictureArea, PREVIEW_RES, QUALITY_RES, stitchRound, thinnest } from './litho/build';
 import { sampleLuminance, sampleSize } from './litho/image';
 import { triangleEstimate, type Luminance } from './litho/mesh';
 import { browserFamily } from './ui/browser';
+import { COMPACT_QUERY, TABLET_QUERY } from './ui/breakpoints';
 import { replayRestored } from './ui/restore';
 import { printLayout } from './ui/printlayout';
+import { bounds, printMatrix } from './export/transform';
 import { renderChanges, wireChanges } from './ui/changes';
+import { wireDesign } from './ui/design';
 import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
 import { save, wireExports } from './ui/export';
 import { changedValues, hashFor, readHash } from './ui/hash';
-import { NoViewer, Viewer, type LampMap, type ModelViewer } from './ui/viewer';
-import { hiddenParts } from './ui/hidden';
+import { NoViewer, PendingViewer, webglAvailable, type ModelViewer } from './ui/noviewer';
+import type { LampMap } from './ui/lampmaterial';
+import { hiddenParts, isLamp, isLithophane } from './ui/hidden';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The page's own controls, before the settings panels add theirs (see the end of this file). */
@@ -52,26 +57,49 @@ let last: BuildResult | null = null;
 /** Re-centre the camera after the next build (set when the size jumps). */
 let reframe = false;
 
-setLanguage(detectLanguage());
+{
+  // the page's own language before the first render; a failed fetch leaves English
+  const lang = detectLanguage();
+  await loadLanguage(lang).catch(() => {});
+  setLanguage(lang);
+}
 
 // ------------------------------------------------------------ viewer + worker
 let viewer: ModelViewer;
 let noViewer: NoViewer | null = null;
+/** While the three.js chunk loads: keeps the latest state for the real viewer. */
+let pending: PendingViewer | null = null;
+/** One start at a time: a second click on the fallback's retry must not build two viewers. */
+let starting = false;
 
-function startViewer(): boolean {
+async function startViewer(): Promise<boolean> {
+  if (starting) return false;
+  starting = true;
   try {
     // ?no3d simulates a browser without WebGL, to check the fallback
-    if (new URLSearchParams(location.search).has('no3d')) throw new Error('no3d');
-    viewer = new Viewer($('viewport'));
+    if (new URLSearchParams(location.search).has('no3d') || !webglAvailable()) throw new Error('no3d');
+    // three.js is most of the old main bundle, so it loads in its own chunk and the page
+    // paints first; what the app builds and sets meanwhile waits in the pending viewer
+    const { Viewer } = await import('./ui/viewer');
+    const v = new Viewer($('viewport'));
+    viewer = v;
+    if (pending) {
+      pending.replay(v);
+      pending = null;
+    }
     return true;
   } catch {
     return false;
+  } finally {
+    starting = false;
   }
 }
 
 /** No 3D in this browser: explain how to turn it on; settings and downloads still work. */
 function showNoViewer(): void {
   noViewer?.remove();
+  // the retry below re-applies everything from the page's own state, so nothing is kept
+  pending = null;
   const fam = browserFamily();
   const steps: string[] = [];
   for (let i = 1; i <= 4 && t(`ui.noWebgl.${fam}.${i}`) !== `ui.noWebgl.${fam}.${i}`; i++) steps.push(t(`ui.noWebgl.${fam}.${i}`));
@@ -79,23 +107,32 @@ function showNoViewer(): void {
     $('viewport'),
     { title: t('ui.noWebglTitle'), body: t('ui.noWebgl'), howTitle: t('ui.noWebglHow'), steps, retry: t('ui.noWebglRetry') },
     () => {
-      if (!startViewer()) return;
-      noViewer?.remove();
-      noViewer = null;
-      document.body.classList.remove('no-3d');
-      if (last) viewer.setParts(last.parts);
-      viewer.setExplode(+$<HTMLInputElement>('explode').value);
-      viewer.setSection($<HTMLInputElement>('section').checked);
-      viewer.setEdges($<HTMLInputElement>('edges').checked);
-      applyGhosts();
-      viewer.setLamp($<HTMLInputElement>('lamp').checked);
+      void startViewer().then((ok) => {
+        if (!ok) return;
+        noViewer?.remove();
+        noViewer = null;
+        document.body.classList.remove('no-3d');
+        if (last) viewer.setParts(last.parts);
+        viewer.setExplode(+$<HTMLInputElement>('explode').value);
+        viewer.setSection($<HTMLInputElement>('section').checked);
+        viewer.setEdges($<HTMLInputElement>('edges').checked);
+        applyGhosts();
+        viewer.setLamp($<HTMLInputElement>('lamp').checked);
+      });
     },
   );
   document.body.classList.add('no-3d');
 }
 
-if (!startViewer()) showNoViewer();
+// the worker can return the first build before the viewer chunk has loaded, and the toggles
+// restored from the last visit apply at once: both land in the pending viewer and are
+// replayed on the real one when it is ready
+viewer = pending = new PendingViewer();
+void startViewer().then((ok) => {
+  if (!ok) showNoViewer();
+});
 const status = $('status');
+const statusError = $('statusError');
 const client = new GeometryClient(
   (r, ms, res, from) => {
     // a build of the shape shown before (still running when the shape changed): its slots would
@@ -110,6 +147,7 @@ const client = new GeometryClient(
     applyGhosts();
     hasReliefs = r.parts.some((p) => p.relief);
     document.body.classList.toggle('has-pictures', hasReliefs);
+    applyViewControls(r);
     applyLamp();
     if (reframe) viewer.frame();
     reframe = false;
@@ -117,11 +155,15 @@ const client = new GeometryClient(
     // say whether the relief shown is the quick sketch or the chosen detail
     const fine = lastRes < PREVIEW_RES && r.parts.some((p) => p.relief);
     status.textContent = fine ? t('status.builtFine', { ms: Math.round(ms), res: lastRes }) : t('status.built', { ms: Math.round(ms) });
-    status.className = 'status';
+    // a new build clears the failure shown by the last one
+    statusError.textContent = '';
+    applyShare();
   },
   (err) => {
-    status.textContent = t('status.error', { error: err });
-    status.className = 'status error';
+    // the failure is announced through the alert element, not the progress line
+    status.textContent = '';
+    statusError.textContent = t('status.error', { error: err });
+    applyShare();
   },
   (busy) => document.body.classList.toggle('busy', busy),
 );
@@ -164,35 +206,61 @@ const onParam = (k: string, v: ParamValues) => {
   syncPreset();
   rebuild();
 };
-// step 1 shows the shape's design groups, step 2 the groups about pictures
+// step 1 shows the shape's design groups, step 2 the groups about pictures, step 3 the printer
 const panels = [
   new ParamPanel($('params'), shape, values, onParam, (g) => (g.step ?? 'design') === 'design'),
   new ParamPanel($('lithoParams'), shape, values, onParam, (g) => g.step === 'pictures'),
+  new ParamPanel($('printParams'), shape, values, onParam, (g) => g.step === 'print'),
 ];
 
 // ------------------------------------------------------------ steps
 /** The last build had lithophanes (after a reload the photos arrive a moment after the first build). */
 let hasReliefs = false;
-type Step = 'design' | 'pictures';
+type Step = 'design' | 'pictures' | 'print';
+const STEPS: Step[] = ['design', 'pictures', 'print'];
 function setStep(step: Step): void {
   document.body.dataset.step = step;
-  for (const b of document.querySelectorAll<HTMLButtonElement>('.steps .step')) b.setAttribute('aria-selected', String(b.dataset.step === step));
-  $('step-design').hidden = step !== 'design';
-  $('step-pictures').hidden = step !== 'pictures';
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.steps .step')) {
+    const selected = b.dataset.step === step;
+    b.setAttribute('aria-selected', String(selected));
+    b.tabIndex = selected ? 0 : -1;
+  }
+  for (const s of STEPS) $(`step-${s}`).hidden = s !== step;
   applyLamp();
   document.querySelector('.side')?.scrollTo({ top: 0 });
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>('.steps .step, [data-goto]'))
   b.addEventListener('click', () => setStep((b.dataset.step ?? b.dataset.goto) as Step));
+// A tablist: Left and Right move along the tabs, Home and End jump to the ends.
+const stepTabs = [...document.querySelectorAll<HTMLButtonElement>('.steps .step')];
+document.querySelector<HTMLElement>('.steps')!.addEventListener('keydown', (e) => {
+  const current = stepTabs.findIndex((b) => b.getAttribute('aria-selected') === 'true');
+  let next = current;
+  if (e.key === 'ArrowRight') next = (current + 1) % stepTabs.length;
+  else if (e.key === 'ArrowLeft') next = (current - 1 + stepTabs.length) % stepTabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = stepTabs.length - 1;
+  else return;
+  e.preventDefault();
+  setStep(stepTabs[next].dataset.step as Step);
+  stepTabs[next].focus();
+});
 setStep('design');
 
 // ------------------------------------------------------------ shape picker
-const shapeSel = $<HTMLSelectElement>('shape');
+// The visual cards of step 1: one per shape, a radio group driven with the arrow keys.
+// A pick of the card that is checked already does nothing, like the old dropdown: its
+// change event never fired for the option that was selected.
+const shapePicker = new ShapePicker($('shapes'), shape.id, (id) => {
+  if (id === shape.id) return;
+  setShape(id);
+  track('shape', { shape: shape.id });
+});
 $('shapeRow').hidden = shapes.length < 2;
 
 function renderShapes(): void {
-  shapeSel.replaceChildren(...shapes.map((s) => new Option(t(`shape.${s.id}.name`), s.id)));
-  shapeSel.value = shape.id;
+  shapePicker.setSelected(shape.id);
+  shapePicker.render();
 }
 
 /** Switch to another shape, with the given settings or the ones last used for it. */
@@ -200,39 +268,32 @@ function setShape(id: string, params?: Partial<ParamValues>): void {
   shape = getShape(id);
   values = sanitize(shape, params ?? storedValues(shape.id));
   panels.forEach((p) => p.setShape(shape, values));
-  shapeSel.value = shape.id;
+  shapePicker.setSelected(shape.id);
   $('presetRow').hidden = !shape.presets?.length;
   loadPicked();
   renderPresets();
   reframe = true;
   rebuild();
 }
-shapeSel.addEventListener('change', () => {
-  setShape(shapeSel.value);
-  track('shape', { shape: shape.id });
-});
 
 // ------------------------------------------------------------ presets
-const presetSel = $<HTMLSelectElement>('preset');
+// The size chips: one per preset plus "Custom", a radio group like the shape cards.
+const chips = new PresetChips($('presets'), (id) => pickPreset(id));
 $('presetRow').hidden = !shape.presets?.length;
 
 function renderPresets(): void {
-  presetSel.replaceChildren();
-  const custom = new Option(t('ui.presetCustom'), '');
-  custom.disabled = true;
-  presetSel.append(custom);
-  for (const pr of shape.presets ?? []) presetSel.append(new Option(t(`shape.${shape.id}.preset.${pr.id}`), pr.id));
+  chips.setShape(shape);
   syncPreset();
 }
 
 /** Show the preset the current values match, or "your own size". */
 function syncPreset(): void {
-  presetSel.value = matchingPreset(shape, values)?.id ?? '';
+  chips.sync(matchingPreset(shape, values)?.id ?? null);
 }
 
 // The preset picked last for this shape, remembered in this browser: each setting's reset goes
-// back to its value there, and shows only where the settings differ from it. The dropdown can't
-// tell, it shows "your own" as soon as one setting differs.
+// back to its value there, and shows only where the settings differ from it. "Custom" is
+// checked as soon as one setting differs; picking a preset chip goes back to its values.
 let picked: string | null = null;
 
 function setPicked(id: string | null): void {
@@ -260,8 +321,10 @@ function loadPicked(): void {
 }
 loadPicked();
 
-presetSel.addEventListener('change', () => {
-  const pr = shape.presets?.find((x) => x.id === presetSel.value);
+function pickPreset(id: string): void {
+  // the chip that is checked already is not a pick: no rebuild, no re-centring, no count
+  if (matchingPreset(shape, values)?.id === id) return;
+  const pr = shape.presets?.find((x) => x.id === id);
   if (!pr) return;
   values = sanitize(shape, { ...values, ...pr.values });
   reframe = true;
@@ -270,7 +333,7 @@ presetSel.addEventListener('change', () => {
   syncPreset();
   rebuild();
   track('preset', { shape: shape.id, preset: pr.id });
-});
+}
 
 $<HTMLInputElement>('advanced').addEventListener('change', (e) => panels.forEach((p) => p.setAdvanced((e.target as HTMLInputElement).checked)));
 $('reset').addEventListener('click', () => {
@@ -292,6 +355,81 @@ function applyGhosts(): void {
 $<HTMLInputElement>('ghosts').addEventListener('change', applyGhosts);
 $<HTMLInputElement>('showLamp').addEventListener('change', applyGhosts);
 $<HTMLInputElement>('edges').addEventListener('change', (e) => viewer.setEdges((e.target as HTMLInputElement).checked));
+
+const tools = document.querySelector<HTMLElement>('.tools')!;
+const viewMenu = $<HTMLElement>('viewMenu');
+const viewToggle = $<HTMLButtonElement>('viewToggle');
+const explodeTool = document.querySelector<HTMLElement>('.tool-explode')!;
+const showLampTool = $('showLamp').closest('label')!;
+const ghostsTool = $('ghosts').closest('label')!;
+
+/** Hide the view controls that change nothing for the parts of the current shape. */
+function applyViewControls(r: BuildResult | null): void {
+  const parts = (r?.parts ?? []).filter((p) => !p.printOnly);
+  // a one-part shape has nothing to pull apart
+  explodeTool.hidden = !parts.some((p) => p.explode.some((v) => Math.abs(v) > 0.001));
+  // no preview lamp, nothing to hide
+  showLampTool.hidden = !parts.some(isLamp);
+  // hiding every lithophane only makes sense while something else is left standing
+  ghostsTool.hidden = !(parts.some(isLithophane) && parts.some((p) => !isLithophane(p)));
+}
+applyViewControls(null);
+
+// On a phone the explode slider lives inside the View menu; on a wider preview it is
+// inline in the toolbar. Moving the same input keeps its id and its saved state.
+const compactToolbar = matchMedia(COMPACT_QUERY);
+function placeExplode(): void {
+  const host = compactToolbar.matches ? viewMenu : tools;
+  if (explodeTool.parentElement === host) return;
+  if (compactToolbar.matches) viewMenu.prepend(explodeTool);
+  else tools.insertBefore(explodeTool, viewToggle);
+}
+
+/** The menu is fixed: above the toolbar, left of the Rate tab and inside the preview's height. */
+function positionViewMenu(): void {
+  const r = viewToggle.getBoundingClientRect();
+  const preview = $('viewport').getBoundingClientRect();
+  const tab = document.getElementById('rateTab');
+  let right = Math.max(8, window.innerWidth - r.right);
+  if (tab) {
+    const box = tab.getBoundingClientRect();
+    // the tab stays on the preview's right edge: never slide the menu under it
+    if (box.width > 0 && getComputedStyle(tab).display !== 'none') right = Math.max(right, window.innerWidth - box.left + 8);
+  }
+  const width = Math.max(180, Math.min(280, window.innerWidth - right - 8));
+  viewMenu.style.width = `${width}px`;
+  viewMenu.style.right = `${right}px`;
+  viewMenu.style.bottom = `${window.innerHeight - r.top + 8}px`;
+  viewMenu.style.maxHeight = `${Math.max(120, r.top - preview.top - 4)}px`;
+}
+
+function setViewMenu(open: boolean): void {
+  viewMenu.hidden = !open;
+  viewToggle.setAttribute('aria-expanded', String(open));
+  if (open) positionViewMenu();
+}
+
+viewToggle.addEventListener('click', () => {
+  setViewMenu(viewToggle.getAttribute('aria-expanded') !== 'true');
+});
+document.addEventListener('click', (e) => {
+  if (!viewMenu.hidden && !viewMenu.contains(e.target as Node) && !viewToggle.contains(e.target as Node)) setViewMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || viewMenu.hidden) return;
+  e.preventDefault();
+  setViewMenu(false);
+  viewToggle.focus();
+});
+window.addEventListener('resize', () => {
+  if (!viewMenu.hidden) positionViewMenu();
+});
+compactToolbar.addEventListener('change', () => {
+  placeExplode();
+  setViewMenu(false);
+});
+placeExplode();
+
 // ------------------------------------------------------------ print view
 /** Show the parts as they go to the slicer: print orientation, fins, the chosen detail. */
 let printView = false;
@@ -330,11 +468,11 @@ $<HTMLInputElement>('printView').addEventListener('change', (e) => {
   }
 });
 /**
- * The lamp view only makes sense with pictures: in step 1 without any it waits, and the switch
- * keeps its state, so it comes back on by itself once the photos are there.
+ * The lamp view only makes sense with a picture: the switch keeps its state, so it comes back
+ * on by itself once a photo is there, and stays off while its Glow button is hidden.
  */
 function applyLamp(): void {
-  viewer.setLamp($<HTMLInputElement>('lamp').checked && (hasReliefs || document.body.dataset.step === 'pictures'));
+  viewer.setLamp($<HTMLInputElement>('lamp').checked && hasReliefs);
 }
 $<HTMLInputElement>('lamp').addEventListener('change', () => {
   applyLamp();
@@ -431,24 +569,113 @@ function partName(id: string): string {
   return t(shapeKey(shape.id, `part.${id}`));
 }
 
+/**
+ * The widest slicer object footprint in print orientation. Objects are grouped as the
+ * export groups them; the bounding box turns with the part's print rotation, so no
+ * vertices are rotated just to decide whether the print fits.
+ */
+function printFootprint(r: BuildResult): { x: number; y: number } | null {
+  const groups = new Map<string, typeof r.parts>();
+  for (const p of r.parts.filter((x) => !x.preview && x.mesh.indices.length > 0)) {
+    const key = p.object ?? p.id;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  let worst: { x: number; y: number } | null = null;
+  for (const group of groups.values()) {
+    const m = printMatrix(group[0].printRotation, [0, 0, 0]);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of group) {
+      const b = bounds(p.mesh.positions);
+      for (const x of [b.min[0], b.max[0]])
+        for (const y of [b.min[1], b.max[1]])
+          for (const z of [b.min[2], b.max[2]]) {
+            const px = m[0] * x + m[4] * y + m[8] * z;
+            const py = m[1] * x + m[5] * y + m[9] * z;
+            minX = Math.min(minX, px);
+            maxX = Math.max(maxX, px);
+            minY = Math.min(minY, py);
+            maxY = Math.max(maxY, py);
+          }
+    }
+    if (!Number.isFinite(minX)) continue;
+    const x = maxX - minX, y = maxY - minY;
+    if (!worst || Math.max(x, y) > Math.max(worst.x, worst.y)) worst = { x, y };
+  }
+  return worst;
+}
+
+/** The bed warning when a printed object does not fit, with a 90 degree turn allowed. */
+function bedIssue(r: BuildResult, warnings: Message[]): Message | null {
+  const f = printFootprint(r);
+  if (!f) return null;
+  const [bx, by] = printBed();
+  if ((f.x <= bx && f.y <= by) || (f.x <= by && f.y <= bx)) return null;
+  // a shape's own warning says the same problem; keep its wording and name the same bed
+  const own = warnings.find((w) => w.key === 'warn.bed');
+  if (own) return { key: own.key, vars: { ...own.vars, bed: bx } };
+  return { key: 'warn.bedPart', vars: { x: round(f.x), y: round(f.y), bed: bx } };
+}
+
+/** The size facts under the preview, and the same facts on the Print step. */
+function renderFacts(r: BuildResult, warning: Message | null): void {
+  // most shapes report the outer size; a plain flat picture only has its panel size
+  const outer = r.info.find((m) => m.key === 'info.outer')?.vars;
+  const panel = r.info.find((m) => m.key === 'info.panel')?.vars;
+  const size = outer ? `${outer.x} × ${outer.y} × ${outer.z} mm` : panel ? `${panel.w} × ${panel.h} × ${panel.t} mm` : '';
+  const parts = r.parts.filter((p) => !p.preview && !p.printOnly).length;
+  const partsText = parts === 1 ? t('export.part', { n: parts }) : t('export.parts', { n: parts });
+  const bedText = warning ? t(warning.key, warning.vars) : t('export.fitsBed', { bed: printBed()[0] });
+  const hasSize = size !== '';
+  const hasParts = parts > 0;
+
+  $('factSize').textContent = size;
+  $('factSize').hidden = !hasSize;
+  const factParts = $('factParts');
+  factParts.textContent = hasParts ? partsText : '';
+  factParts.hidden = !hasParts;
+  const factBed = $('factBed');
+  factBed.textContent = hasParts ? bedText : '';
+  factBed.hidden = !hasParts;
+  factBed.classList.toggle('ok', hasParts && !warning);
+  factBed.classList.toggle('warn', hasParts && !!warning);
+  $('facts').classList.toggle('warn', hasParts && !!warning);
+
+  $('printSize').textContent = size;
+  $('printSize').hidden = !hasSize;
+  $('printSizeLabel').hidden = !hasSize;
+  $('printParts').textContent = hasParts ? partsText : '';
+  $('printParts').hidden = !hasParts;
+  $('printPartsLabel').hidden = !hasParts;
+  $('printBed').textContent = hasParts ? bedText : '';
+  $('printBed').hidden = !hasParts;
+  $('printBedLabel').hidden = !hasParts;
+}
+
 function renderInfo(r: BuildResult): void {
   const list = $('info');
   list.replaceChildren();
-  // support fins only stay a separate part in the slicer 3MF (see supports.ts)
-  const warnings = r.parts.some((p) => p.id.endsWith('-fins')) ? [...r.warnings, { key: 'warn.finsMerged' }] : r.warnings;
-  for (const w of warnings) {
+  const warnings = r.warnings;
+  // the generic check is against the same bed the download uses; the shape's own warning stays
+  const issue = bedIssue(r, warnings);
+  const allWarnings = issue && !warnings.some((w) => w.key === 'warn.bed') ? [...warnings, issue] : warnings;
+  renderFacts(r, issue);
+  warningCount = allWarnings.length;
+  renderExportLabel();
+  const warnBadge = $('exportWarn');
+  warnBadge.textContent = '!';
+  warnBadge.hidden = warningCount === 0;
+  for (const w of allWarnings) {
     const li = document.createElement('li');
     li.className = 'warn';
     li.textContent = t(w.key, w.vars);
     list.append(li);
   }
-  // on a phone the warnings sit behind "More": count them on its badge
-  const badge = $('moreBadge');
-  badge.textContent = String(warnings.length);
-  badge.hidden = !warnings.length;
-  for (const i of r.info) {
+  // support fins only stay a separate part in the slicer 3MF (see supports.ts): a note for the
+  // other formats in this menu, not a warning, since the main download is fine
+  const notes = r.parts.some((p) => p.id.endsWith('-fins')) ? [{ key: 'warn.finsMerged' }, ...r.info] : r.info;
+  for (const i of notes) {
     const li = document.createElement('li');
-    li.textContent = t(i.key, i.vars);
+    li.textContent = t(i.key, 'vars' in i ? i.vars : undefined);
     list.append(li);
   }
   // lithophanes make big files: say how big before the download
@@ -461,7 +688,7 @@ function renderInfo(r: BuildResult): void {
       tris += triangleEstimate({ width: s.width, height: s.height, thickness: s.thickness, margin: 2, minThickness: 0.8, resolution: res, wrapRadius: s.wrap?.radius, wrapOpen: s.wrap?.open });
     const li = document.createElement('li');
     // about 12 bytes per triangle once compressed (measured with photo-like pictures)
-    li.textContent = t('info.lithoSize', { n: reliefs.length, tris: (tris / 1e6).toFixed(1), mb: Math.max(1, Math.round((tris * 12) / 1e6)) });
+    li.textContent = t(reliefs.length === 1 ? 'info.lithoSizeOne' : 'info.lithoSize', { n: reliefs.length, tris: (tris / 1e6).toFixed(1), mb: Math.max(1, Math.round((tris * 12) / 1e6)) });
     list.append(li);
   }
   const parts = $('parts');
@@ -491,6 +718,7 @@ function renderProfile(): void {
   $('profileClear').hidden = !profile;
 }
 
+$('profileLoad').addEventListener('click', () => $<HTMLInputElement>('profileFile').click());
 $<HTMLInputElement>('profileFile').addEventListener('change', async (e) => {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -527,32 +755,88 @@ for (const [format, id] of [['3mf', 'export3mf'], ['plain3mf', 'exportPlain'], [
   $(id).addEventListener('click', () => track('export', { format, shape: shape.id, preset: matchingPreset(shape, values)?.id ?? 'custom' }));
 }
 
-// ------------------------------------------------------------ phone layout
-// "More" opens the other downloads, the info and the parts above the bottom bar.
-$('moreExports').addEventListener('click', () => {
-  const open = $('moreExports').getAttribute('aria-expanded') !== 'true';
-  $('moreExports').setAttribute('aria-expanded', String(open));
-  document.querySelector('.outbar')!.classList.toggle('open', open);
+// ------------------------------------------------------------ download details
+// The split arrow and Details open the other formats, the info list and the parts. On a
+// touch screen the panel is a bottom sheet; on a wide screen a small menu above the bar.
+const exportMenu = $<HTMLDivElement>('exportMenu');
+const splitArrow = $<HTMLButtonElement>('exportSplit');
+const factsDetails = $<HTMLButtonElement>('factsDetails');
+let warningCount = 0;
+/** The arrow's name includes the warning count, so a phone still hears what is wrong. */
+function renderExportLabel(): void {
+  const label = warningCount === 0 ? t('export.other') : warningCount === 1 ? t('export.otherWarning', { n: warningCount }) : t('export.otherWarnings', { n: warningCount });
+  splitArrow.setAttribute('aria-label', label);
+}
+function setExportMenu(open: boolean, returnFocus = false): void {
+  const wasOpen = !exportMenu.hidden;
+  exportMenu.hidden = !open;
+  splitArrow.setAttribute('aria-expanded', String(open));
+  factsDetails.setAttribute('aria-expanded', String(open));
+  if (open) $<HTMLButtonElement>('exportPlain').focus();
+  else if (wasOpen && returnFocus) splitArrow.focus();
+}
+for (const b of [splitArrow, factsDetails]) b.addEventListener('click', () => setExportMenu(Boolean(exportMenu.hidden)));
+for (const b of [$<HTMLButtonElement>('exportPlain'), $<HTMLButtonElement>('exportStl'), $<HTMLButtonElement>('exportMenuClose')]) b.addEventListener('click', () => setExportMenu(false, true));
+document.addEventListener('click', (e) => {
+  const target = e.target as Node;
+  if (!exportMenu.hidden && !exportMenu.contains(target) && !splitArrow.contains(target) && !factsDetails.contains(target)) setExportMenu(false);
 });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || exportMenu.hidden) return;
+  setExportMenu(false, true);
+});
+
+// after a download: name the file and say what to do with it
+let toastTimer = 0;
+let statusTimer = 0;
+document.addEventListener('lithobox:downloaded', (e) => {
+  const name = (e as CustomEvent<{ name?: string }>).detail?.name;
+  if (!name) return;
+  const message = t('export.toast', { name });
+  $('toastText').textContent = message;
+  $('downloadToast').hidden = false;
+  // the status region is always in the page; set its text after the toast is shown
+  clearTimeout(statusTimer);
+  $('downloadStatus').textContent = '';
+  statusTimer = window.setTimeout(() => { $('downloadStatus').textContent = message; }, 50);
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { $('downloadToast').hidden = true; }, 12_000);
+});
+$('toastClose').addEventListener('click', () => {
+  clearTimeout(toastTimer);
+  clearTimeout(statusTimer);
+  $('downloadToast').hidden = true;
+  $('downloadStatus').textContent = '';
+});
+$('printSave').addEventListener('click', () => $('saveProject').click());
+
+// ------------------------------------------------------------ phone layout
 
 // The handle between the preview and the settings shares the screen between them. The
 // preview's height is kept as a share of the room both have, so it still fits after the
 // phone turns. Dragged near the top the preview folds to a thin strip (a tap opens it again),
 // near the bottom the settings close. Remembered in this browser.
-const phone = matchMedia('(max-width: 760px)');
+// The two queries come from src/ui/breakpoints.ts (compact and stacked tablet), so the
+// CSS and this logic can not drift apart; test/breakpoints.test.ts checks the match.
+const compact = matchMedia(COMPACT_QUERY);
+const tablet = matchMedia(TABLET_QUERY);
+// the splitter works wherever the app stacks in one column
+const stacked = { matches: () => compact.matches || tablet.matches };
 const splitter = $('splitter');
 let share: number | null = null; // null: the stylesheet's default height
 
-/** Height the preview and the settings share: the column minus the bar, the handle and the stage's border. */
+/** Height the preview and the settings share: the column minus the bar, the handle, the stage's border and the status rows. */
 function room(): number {
   const layout = document.querySelector('.layout')!.getBoundingClientRect().height;
-  return layout - document.querySelector<HTMLElement>('.outbar')!.offsetHeight - splitter.offsetHeight - 1;
+  // the status line and the failure alert live in the stage too, so the preview must leave room for them
+  const statusRows = $('status').offsetHeight + $('statusError').offsetHeight;
+  return layout - document.querySelector<HTMLElement>('.outbar')!.offsetHeight - splitter.offsetHeight - 1 - statusRows;
 }
 
 function applyShare(): void {
-  const closed = phone.matches && share !== null && share >= 1;
+  const closed = stacked.matches() && share !== null && share >= 1;
   document.body.classList.toggle('settings-closed', closed);
-  $('viewport').style.height = phone.matches && share !== null ? `${Math.round(Math.min(1, share) * room())}px` : '';
+  $('viewport').style.height = stacked.matches() && share !== null ? `${Math.round(Math.min(1, share) * room())}px` : '';
 }
 
 function foldPreview(folded: boolean): void {
@@ -580,6 +864,14 @@ function settle(h: number): void {
   applyShare();
   saveSplit();
 }
+
+$('previewFold').addEventListener('click', () => {
+  share = null;
+  foldPreview(true);
+  applyShare();
+  saveSplit();
+  $('foldPreview').focus();
+});
 
 $('foldPreview').addEventListener('click', () => {
   share = null;
@@ -620,8 +912,58 @@ splitter.addEventListener('keydown', (e) => {
   settle(h + (e.key === 'ArrowDown' ? 1 : -1) * room() * 0.1);
 });
 
-addEventListener('resize', applyShare);
-phone.addEventListener('change', applyShare);
+// Keep the crawlable links, but do not replace the design stored in the share hash.
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#learn"]'))
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeMenus(); // the phone reaches it from the header menu
+    $('learn').scrollIntoView();
+    $('learn').focus({ preventScroll: true });
+  });
+
+// The app shell uses svh with a vh fallback, so toolbar-only resizes should leave it unchanged.
+// Some mobile browsers still change that measured height during a scroll. Keep the applied pixel
+// height while scrolled, but leave the pending measurement untouched so a real change applies at
+// the top. Catch up an off-screen resize as soon as any part of the app returns.
+const app = $('app');
+const learn = $('learn');
+const heightProbe = document.createElement('div');
+heightProbe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;height:100vh;height:100svh';
+heightProbe.setAttribute('aria-hidden', 'true');
+document.body.append(heightProbe);
+let lastResizeWidth = window.innerWidth;
+// A restored mobile tab can briefly report zero viewport units and a zero window height at
+// startup. Never pin such a height: without the pin the CSS svh rule sizes the app once the
+// window has one, and the first positive measurement is applied even while scrolled.
+const startHeight = heightProbe.clientHeight || window.innerHeight;
+let lastResizeHeight = startHeight;
+let catchUpResize = false;
+function setStableHeight(height: number): void {
+  app.style.height = `${height}px`;
+  learn.style.minHeight = `${height}px`;
+}
+if (startHeight > 0) setStableHeight(startHeight);
+function resizePreview(e?: Event): void {
+  const bounds = app.getBoundingClientRect();
+  if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) {
+    if (e?.type === 'resize') catchUpResize = true;
+    return;
+  }
+  const height = heightProbe.clientHeight;
+  if (height === 0) return;
+  if (!catchUpResize && window.innerWidth === lastResizeWidth && height === lastResizeHeight) return;
+  if (!catchUpResize && window.innerWidth === lastResizeWidth && lastResizeHeight > 0 && window.scrollY > 0) return;
+  catchUpResize = false;
+  lastResizeWidth = window.innerWidth;
+  lastResizeHeight = height;
+  setStableHeight(height);
+  applyShare();
+}
+
+addEventListener('resize', resizePreview);
+addEventListener('scroll', resizePreview, { passive: true });
+compact.addEventListener('change', applyShare);
+tablet.addEventListener('change', applyShare);
 try {
   foldPreview(localStorage.getItem('previewFolded') === '1');
   const s = parseFloat(localStorage.getItem('previewShare') ?? '');
@@ -635,8 +977,9 @@ applyShare();
 // One .lithobox file with the settings and the placed photos: a backup, or a design to send.
 $('saveProject').addEventListener('click', async () => {
   const { photos, slots } = pictures.snapshot();
-  save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${baseName()}${PROJECT_EXT}`);
+  save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${baseName()}${PROJECT_EXT}`, false);
 });
+$('projectOpen').addEventListener('click', () => $<HTMLInputElement>('projectFile').click());
 $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -664,10 +1007,44 @@ $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
 });
 
 // ------------------------------------------------------------ language
-const langSel = $<HTMLSelectElement>('lang');
+// The language button shows the current code and opens a menu of the languages. Choosing
+// one does exactly what the old select did: translate, remember it, and rewrite the path.
+const langButton = $<HTMLButtonElement>('langButton');
+const langMenu = $<HTMLDivElement>('langMenu');
+const langNames = new Map<string, string>();
+async function chooseLanguage(l: string): Promise<void> {
+  closeMenus();
+  try {
+    await loadLanguage(l);
+  } catch {
+    return; // offline: stay in the current language rather than half-switch
+  }
+  setLanguage(l);
+  try {
+    localStorage.setItem('lang', l);
+  } catch {
+    /* private mode */
+  }
+  // move to that language's page, so a reload or a link keeps it
+  const path = location.pathname;
+  const shape = shapeFromPath(path);
+  if (shape) {
+    // a shape page has its own address per language: keep the shape, go to its page there
+    const target = shapePagePath(shape, l);
+    if (!target) return;
+    const withoutSlug = path.replace(/[^/]+\/$/, '');
+    const langFolder = languageFromPath(withoutSlug);
+    const root = langFolder ? withoutSlug.slice(0, -langFolder.length - 1) : withoutSlug;
+    const next = root + target.slice(1) + location.hash;
+    if (next !== path + location.hash) location.assign(next);
+    return;
+  }
+  if (path.endsWith('/')) {
+    const root = languageFromPath(path) ? path.slice(0, -3) : path;
+    history.replaceState(null, '', root + (l === 'en' ? '' : `${l}/`) + location.hash);
+  }
+}
 for (const l of languages) {
-  const o = document.createElement('option');
-  o.value = l;
   // each language in its own name: Deutsch, Français, ...
   let name = l.toUpperCase();
   try {
@@ -676,35 +1053,91 @@ for (const l of languages) {
   } catch {
     /* old browser: keep the code */
   }
-  o.textContent = name;
-  langSel.append(o);
+  langNames.set(l, name);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'menu-item';
+  b.lang = l;
+  b.textContent = name;
+  b.addEventListener('click', () => void chooseLanguage(l));
+  langMenu.append(b);
 }
-langSel.hidden = languages.length < 2;
-langSel.addEventListener('change', () => {
-  setLanguage(langSel.value);
-  try {
-    localStorage.setItem('lang', langSel.value);
-  } catch {
-    /* private mode */
+langButton.hidden = languages.length < 2;
+
+// ------------------------------------------------------------ header menus
+const menuToggle = $<HTMLButtonElement>('menuToggle');
+const headerMenu = $<HTMLDivElement>('headerMenu');
+function closeMenus(): void {
+  for (const [button, menu] of [[langButton, langMenu], [menuToggle, headerMenu]] as const) {
+    button.setAttribute('aria-expanded', 'false');
+    menu.hidden = true;
   }
-  // move to that language's page (/de/, or the main page for English), so a reload or a link keeps it
-  const path = location.pathname;
-  if (path.endsWith('/') && !shapeFromPath(path)) {
-    const root = languageFromPath(path) ? path.slice(0, -3) : path;
-    history.replaceState(null, '', root + (langSel.value === 'en' ? '' : `${langSel.value}/`) + location.hash);
-  }
+}
+function toggleMenu(button: HTMLButtonElement, menu: HTMLElement): void {
+  const open = menu.hidden;
+  closeMenus();
+  menu.hidden = !open;
+  button.setAttribute('aria-expanded', String(open));
+  if (open) [...menu.querySelectorAll<HTMLElement>('button, a, summary')].find((el) => el.offsetParent !== null)?.focus();
+}
+langButton.addEventListener('click', () => toggleMenu(langButton, langMenu));
+menuToggle.addEventListener('click', () => toggleMenu(menuToggle, headerMenu));
+document.addEventListener('click', (e) => {
+  const target = e.target as Node;
+  if (!headerMenu.contains(target) && !menuToggle.contains(target) && !langMenu.contains(target) && !langButton.contains(target)) closeMenus();
 });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || (headerMenu.hidden && langMenu.hidden)) return;
+  // About closes first, with focus back on its summary; see its own handler below
+  if (!headerMenu.hidden && document.getElementById('about')!.hasAttribute('open')) return;
+  const returnTo = headerMenu.hidden ? langButton : menuToggle;
+  closeMenus();
+  returnTo.focus();
+});
+for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-save')) el.addEventListener('click', () => { closeMenus(); $('saveProject').click(); });
+for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-open')) el.addEventListener('click', () => { closeMenus(); $('projectOpen').click(); });
+for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-changes')) el.addEventListener('click', () => { closeMenus(); $('version').click(); });
+headerMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenus));
 
 function translateStatic(): void {
   // a shape page keeps its own title, which search shows
   if (!shapeFromPath(location.pathname)) document.title = t('app.pageTitle');
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n!)));
-  langSel.value = document.documentElement.lang;
+  document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel!)));
+  // the static SEO copy follows a language switch: the content section everywhere, the
+  // head and About on the home pages (a shape page keeps its own built title and copy)
+  const onShapePage = !!shapeFromPath(location.pathname);
+  document.querySelectorAll<HTMLElement>('[data-seo]').forEach((el) => {
+    const key = el.dataset.seo!;
+    if (onShapePage && !key.startsWith('content.')) return;
+    if (el.tagName === 'TITLE') return;
+    if (el.tagName === 'META') el.setAttribute('content', t(key));
+    else el.textContent = t(key);
+  });
+  document.querySelectorAll<HTMLImageElement>('img[data-seo-alt]').forEach((img) => {
+    const key = img.dataset.seoAlt!;
+    if (!onShapePage || key.startsWith('content.')) img.alt = t(key);
+  });
+  const lang = document.documentElement.lang;
+  const langName = langNames.get(lang) ?? lang.toUpperCase();
+  $('langCode').textContent = lang.toUpperCase();
+  langButton.setAttribute('aria-label', `${t('header.language')}: ${langName}`);
+  for (const item of langMenu.querySelectorAll<HTMLElement>('.menu-item')) {
+    if (item.getAttribute('lang') === lang) item.setAttribute('aria-current', 'true');
+    else item.removeAttribute('aria-current');
+  }
   $('saveProject').title = t('project.saveHint');
   $('projectOpen').title = t('project.openHint');
-  // on a phone these two show only their icon
+  // on a phone these show only their icon, so each keeps an accessible name
   $('saveProject').setAttribute('aria-label', t('project.save'));
-  $('projectFile').setAttribute('aria-label', t('project.open'));
+  $('projectOpen').setAttribute('aria-label', t('project.open'));
+  $('profileLoad').setAttribute('aria-label', t('profile.load'));
+  $('lamp').setAttribute('aria-label', t('ui.lamp'));
+  $('frame').setAttribute('aria-label', t('ui.frame'));
+  $('frame').title = t('ui.frame');
+  $('viewToggle').setAttribute('aria-label', t('ui.view'));
+  $('previewFold').title = t('ui.previewHide');
+  document.querySelector('#about summary')?.setAttribute('aria-label', t('seo.about'));
   $('foldPreview').title = t(document.body.classList.contains('preview-folded') ? 'ui.previewShow' : 'ui.previewHide');
   splitter.setAttribute('aria-label', t('ui.splitter'));
   splitter.title = t('ui.splitter');
@@ -717,11 +1150,16 @@ function translateStatic(): void {
   renderChanges();
   renderFeedback();
   renderRating();
+  renderExportLabel();
   if (last) renderInfo(last);
 }
 wireChanges();
+// set by the inline script in index.html before the app stored anything
+wireDesign((window as { lbReturning?: boolean }).lbReturning === true);
 wireFeedback(() => shape.id);
 wireRating();
+// the empty preview offers the same sample pictures as the photo step
+$('emptySamples').addEventListener('click', () => void pictures.useSamples());
 onLanguageChange(translateStatic);
 translateStatic();
 rebuild();
@@ -729,7 +1167,7 @@ rebuild();
 // The view's toggles are also kept in this browser: Firefox brings them back only on a plain
 // reload, not a hard one or a fresh visit. Set before the replay, which then applies them.
 const VIEW_KEY = 'viewToggles';
-const viewToggles = staticInputs.filter((el) => el.type === 'checkbox' && el.closest('.viewbar'));
+const viewToggles = staticInputs.filter((el) => el.type === 'checkbox' && el.closest('.tools, .view-menu'));
 try {
   const kept = JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}') as Record<string, boolean>;
   for (const el of viewToggles) if (typeof kept[el.id] === 'boolean') el.checked = kept[el.id];
@@ -748,6 +1186,16 @@ for (const el of viewToggles)
 // a reload can bring back ticked boxes and moved sliders: apply them like a click would
 // the About panel lies over the app: a click anywhere else closes it
 const about = document.getElementById('about') as HTMLDetailsElement;
+const aboutSummary = about.querySelector('summary') as HTMLElement;
 document.addEventListener('click', (e) => { if (!about.contains(e.target as Node)) about.open = false; });
+// Escape closes it too, and puts focus back on the summary that opened it. A modal's own
+// Escape (the changes list or the feedback form) is left alone.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !about.open) return;
+  if (document.querySelector('dialog[open]')) return;
+  e.preventDefault();
+  about.open = false;
+  aboutSummary.focus();
+});
 
 replayRestored(staticInputs);

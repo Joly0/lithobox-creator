@@ -2,6 +2,7 @@
 import { t } from '../i18n';
 import { DEFAULT_EDIT, overflow, type PictureEdit, type Placement } from '../litho/image';
 import { paintPlacement, type SlotInfo } from './paint';
+import { TOUCH_TARGETS_QUERY } from './breakpoints';
 
 /** Sizes of a slot's thumbnail and of the editor's preview, in CSS pixels. */
 export const THUMB = 64;
@@ -31,13 +32,29 @@ export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasEl
     onChange();
   };
 
-  // drag to move the photo, wheel to zoom
+  // drag to move the photo, pinch to zoom on touch, wheel to zoom with a mouse
   let drag: { x: number; y: number } | null = null;
+  const pointers = new Map<number, { x: number; y: number }>();
+  let pinch: { dist: number; zoom: number } | null = null;
   view.addEventListener('pointerdown', (e) => {
-    drag = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     view.setPointerCapture(e.pointerId);
+    if (pointers.size === 2) {
+      // the second finger starts a pinch: the photo stops moving with one finger
+      const [a, b] = [...pointers.values()];
+      pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: pl.edit.zoom };
+      drag = null;
+    } else {
+      drag = { x: e.clientX, y: e.clientY };
+    }
   });
   view.addEventListener('pointermove', (e) => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pointers.size >= 2) {
+      const [a, b] = [...pointers.values()];
+      if (pinch.dist > 0) set({ zoom: clamp((pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.dist, 1, 5) });
+      return;
+    }
     if (!drag) return;
     const scale = view.width / view.getBoundingClientRect().width;
     const { maxX, maxY } = overflow(pl, view.width, view.height);
@@ -48,10 +65,20 @@ export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasEl
       offsetY: clamp(pl.edit.offsetY - (maxY ? dy / maxY : 0), -1, 1),
     });
   });
-  view.addEventListener('pointerup', () => (drag = null));
+  const release = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    // one finger left after a pinch does not pan: it waits for a fresh press
+    if (pointers.size < 2) pinch = null;
+    if (!pointers.size) drag = null;
+  };
+  view.addEventListener('pointerup', release);
+  view.addEventListener('pointercancel', release);
   view.addEventListener('wheel', (e) => {
+    const zoom = clamp(pl.edit.zoom * Math.pow(1.1, -e.deltaY / 100), 1, 5);
+    // at the zoom limits the wheel changes nothing: let the page scroll instead of trapping it
+    if (zoom === pl.edit.zoom) return;
     e.preventDefault();
-    set({ zoom: clamp(pl.edit.zoom * Math.pow(1.1, -e.deltaY / 100), 1, 5) });
+    set({ zoom });
   }, { passive: false });
 
   const tools = document.createElement('div');
@@ -119,7 +146,8 @@ export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasEl
 
   const tip = document.createElement('p');
   tip.className = 'hint';
-  tip.textContent = t('pictures.editHint');
+  // "scroll to zoom" leads with an action a touch device does not have
+  tip.textContent = t(matchMedia(TOUCH_TARGETS_QUERY).matches ? 'pictures.editHintTouch' : 'pictures.editHint');
   ed.append(view, tip, tools, controls);
   return ed;
 }

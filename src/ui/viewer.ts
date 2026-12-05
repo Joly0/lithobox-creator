@@ -9,6 +9,7 @@ import { explodedLight, lampFor, lampPoint } from './lamplight';
 import { groundLevel, type Plate } from './printlayout';
 import { reliefView } from './reliefview';
 import { lampMaterial, lampTexture, tintTexture, type LampMap } from './lampmaterial';
+import { webglAvailable, type ModelViewer } from './noviewer';
 
 export { MASK_POINTS, type LampMap } from './lampmaterial';
 
@@ -29,14 +30,6 @@ interface PartView {
 
 /** Faces meeting at more than this angle get an outline. Curved walls (small facets) don't. */
 const EDGE_ANGLE = 28;
-
-export function webglAvailable(): boolean {
-  try {
-    return !!document.createElement('canvas').getContext('webgl2');
-  } catch {
-    return false;
-  }
-}
 
 /** Thrown when the browser gives us no WebGL context at all. */
 export class NoWebGLError extends Error {}
@@ -63,70 +56,6 @@ function createRenderer(): THREE.WebGLRenderer {
   throw new NoWebGLError('WebGL unavailable');
 }
 
-/** What the rest of the app needs from a viewer; a stand-in exists for browsers without WebGL. */
-export interface ModelViewer {
-  setParts(parts: PartOutput[]): void;
-  setExplode(f: number): void;
-  setSection(on: boolean): void;
-  setHidden(ids: Iterable<string>): void;
-  setEdges(on: boolean): void;
-  setLamp(on: boolean): void;
-  /** Finer pictures for the lamp view, by part id. */
-  setLampMaps(maps: Record<string, LampMap>): void;
-  /** Build plates under the print view's objects; null shows the plain floor grid again. */
-  setPlates(plates: Plate[] | null): void;
-  frame(): void;
-}
-
-export interface NoViewerTexts {
-  title: string;
-  body: string;
-  howTitle: string;
-  steps: string[];
-  retry: string;
-}
-
-/** Stand-in when there is no WebGL: explains why, shows how to fix it, can retry. */
-export class NoViewer implements ModelViewer {
-  private box = document.createElement('div');
-
-  constructor(host: HTMLElement, x: NoViewerTexts, onRetry: () => void) {
-    this.box.className = 'no-webgl';
-    const h = document.createElement('strong');
-    h.textContent = x.title;
-    const p = document.createElement('p');
-    p.textContent = x.body;
-    const how = document.createElement('details');
-    const sum = document.createElement('summary');
-    sum.textContent = x.howTitle;
-    const ol = document.createElement('ol');
-    for (const step of x.steps) {
-      const li = document.createElement('li');
-      li.textContent = step;
-      ol.append(li);
-    }
-    how.append(sum, ol);
-    const retry = document.createElement('button');
-    retry.className = 'btn small';
-    retry.textContent = x.retry;
-    retry.addEventListener('click', onRetry);
-    this.box.append(h, p, how, retry);
-    host.append(this.box);
-  }
-  remove(): void {
-    this.box.remove();
-  }
-  setParts(): void {}
-  setExplode(): void {}
-  setSection(): void {}
-  setHidden(): void {}
-  setEdges(): void {}
-  setLamp(): void {}
-  setLampMaps(): void {}
-  setPlates(): void {}
-  frame(): void {}
-}
-
 export class Viewer implements ModelViewer {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -149,6 +78,8 @@ export class Viewer implements ModelViewer {
   private plates: THREE.Group | null = null;
   /** The floor grid was sized for the print view's plates: size it again for the next model. */
   private regrid = false;
+  /** Something changed since the last frame: draw once. Idle frames draw nothing, so a still model costs no CPU or battery. */
+  private dirty = true;
 
   constructor(private host: HTMLElement) {
     this.renderer = createRenderer();
@@ -177,13 +108,18 @@ export class Viewer implements ModelViewer {
     this.lights = [hemi, key, rim].map((light) => ({ light, base: light.intensity }));
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();
+    // the controls report every camera move, including the damping glide after a drag
+    this.controls.addEventListener('change', () => (this.dirty = true));
     this.renderer.setAnimationLoop(() => {
       this.controls.update();
+      if (!this.dirty) return;
+      this.dirty = false;
       this.renderer.render(this.scene, this.camera);
     });
   }
 
   setParts(parts: PartOutput[]): void {
+    this.dirty = true;
     for (const v of this.views) {
       v.mesh.geometry.dispose();
       for (const c of v.chunks) c.geometry.dispose();
@@ -275,17 +211,20 @@ export class Viewer implements ModelViewer {
   }
 
   setExplode(f: number): void {
+    this.dirty = true;
     this.explode = f;
     this.apply();
   }
 
   setSection(on: boolean): void {
+    this.dirty = true;
     this.sectionOn = on;
     this.apply();
   }
 
   /** Dim the room and let the lithophanes glow as if the lamp were on. */
   setLamp(on: boolean): void {
+    this.dirty = true;
     this.lampOn = on;
     for (const l of this.lights) l.light.intensity = l.base * (on ? 0.2 : 1);
     this.scene.background = on ? new THREE.Color(0x121418) : null;
@@ -293,6 +232,7 @@ export class Viewer implements ModelViewer {
   }
 
   setLampMaps(maps: Record<string, LampMap>): void {
+    this.dirty = true;
     this.lampMaps = new Map(Object.entries(maps));
     // textures of pictures that are gone or changed
     const used = new Set([...this.lampMaps.values()].flatMap((m) => (m.back ? [m.lum, m.back] : [m.lum])));
@@ -340,17 +280,20 @@ export class Viewer implements ModelViewer {
   }
 
   setEdges(on: boolean): void {
+    this.dirty = true;
     this.edgesOn = on;
     this.apply();
   }
 
   setHidden(ids: Iterable<string>): void {
+    this.dirty = true;
     this.hidden = new Set(ids);
     this.apply();
   }
 
   /** Move the rotation centre to the surface point under the mouse, keeping the view direction. */
   private focusAt(ev: MouseEvent): void {
+    this.dirty = true;
     const r = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     const ray = new THREE.Raycaster();
@@ -371,6 +314,7 @@ export class Viewer implements ModelViewer {
   }
 
   setPlates(plates: Plate[] | null): void {
+    this.dirty = true;
     if (this.plates) {
       this.scene.remove(this.plates);
       this.plates.traverse((o) => {
@@ -413,6 +357,7 @@ export class Viewer implements ModelViewer {
 
   /** Re-centre the camera on the current model. */
   frame(): void {
+    this.dirty = true;
     const box = new THREE.Box3().setFromObject(this.root);
     if (box.isEmpty()) return;
     this.framed = true;
@@ -472,6 +417,7 @@ export class Viewer implements ModelViewer {
   }
 
   private resize(): void {
+    this.dirty = true;
     const w = this.host.clientWidth, h = this.host.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h);

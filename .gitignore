@@ -2,8 +2,15 @@ node_modules/
 dist/
 *.local
 
+# Playwright's artifacts from a failed browser-suite run
+test/e2e/test-results/
+test-results/
+
 # kept local, not published
 docs/
 notebook/
 .spec-workflow/
 .env
+
+# the classic app checkout made by scripts/build-classic.sh
+.classic-build/

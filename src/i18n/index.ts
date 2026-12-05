@@ -1,11 +1,21 @@
 // Tiny i18n: one JSON dictionary per language in ./locales, `{name}` placeholders.
 // To add a language, drop e.g. de.json next to en.json; it is picked up automatically.
-const modules = import.meta.glob<{ default: Record<string, string> }>('./locales/*.json', { eager: true });
+// English ships with the page as every key's fallback; each other language is its own chunk,
+// fetched by loadLanguage(), so a visitor downloads one or two dictionaries instead of all of them.
+const english = import.meta.glob<Record<string, string>>('./locales/en.json', { eager: true, import: 'default' });
+const loaders = import.meta.glob<Record<string, string>>('./locales/*.json', { import: 'default' });
+const code = (path: string) => path.match(/([\w-]+)\.json$/)![1];
+const pathOf = new Map(Object.keys(loaders).map((path) => [code(path), path]));
 
-const dictionaries: Record<string, Record<string, string>> = {};
-for (const [path, mod] of Object.entries(modules)) dictionaries[path.match(/([\w-]+)\.json$/)![1]] = mod.default;
+const dictionaries: Record<string, Record<string, string>> = { en: Object.values(english)[0] };
 
-export const languages = Object.keys(dictionaries).sort();
+export const languages = [...pathOf.keys()].sort();
+
+/** Fetch a language's dictionary once; call before setLanguage(). Unknown codes do nothing. */
+export async function loadLanguage(lang: string): Promise<void> {
+  const path = pathOf.get(lang);
+  if (path && !dictionaries[lang]) dictionaries[lang] = await loaders[path]();
+}
 let current = 'en';
 const listeners: (() => void)[] = [];
 
@@ -59,10 +69,12 @@ export function t(key: string, vars?: Record<string, string | number>): string {
   });
 }
 
-/** The language a page address like /de/ stands for; null for the main page, which stays English. */
+/** The language a page address stands for, /de/ or /de/lithophanie-box/: the first language folder; null when there is none. */
 export function languageFromPath(path: string): string | null {
-  const m = /\/([a-z]{2})\/$/.exec(path);
-  return m && m[1] !== 'en' && dictionaries[m[1]] ? m[1] : null;
+  for (const folder of path.matchAll(/\/([a-z]{2})\//g)) {
+    if (folder[1] !== 'en' && pathOf.has(folder[1])) return folder[1];
+  }
+  return null;
 }
 
 export function detectLanguage(): string {
@@ -76,10 +88,10 @@ export function detectLanguage(): string {
       return null;
     }
   })();
-  if (saved && dictionaries[saved]) return saved;
+  if (saved && pathOf.has(saved)) return saved;
   for (const l of navigator.languages ?? []) {
     const base = l.split('-')[0];
-    if (dictionaries[base]) return base;
+    if (pathOf.has(base)) return base;
   }
   return 'en';
 }

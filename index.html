@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Search and link previews. The app swaps the title for app.pageTitle in the visitor's language. -->
-    <title data-seo="app.pageTitle">Lithobox Creator: lithophane light box &amp; lamp generator (STL/3MF)</title>
+    <title data-seo="app.pageTitle">Lithophane generator: light box, lamp, ball lamp (STL/3MF) | Lithobox Creator</title>
     <link rel="canonical" href="https://lithobox.app/" />
     <!-- The build writes a translated copy of this page to /de/, /fr/, /es/ and /it/. -->
     <link rel="alternate" hreflang="en" href="https://lithobox.app/" />
@@ -22,54 +22,126 @@
     <meta property="og:site_name" content="Lithobox Creator" />
     <meta property="og:title" data-seo="seo.heading" content="Lithobox Creator: lithophane light box &amp; lamp generator" />
     <meta property="og:description" data-seo="seo.description" content="Free lithophane generator in the browser: turn your photos into a 3D printable light box, lamp, ball lamp, lampshade or ornament and download STL or 3MF. Nothing is uploaded." />
-    <meta name="twitter:card" content="summary" />
+    <!-- The build swaps the share image for the shape page's own; the dimensions are true of every share image (see scripts/RENDER.md). -->
+    <meta property="og:image" content="https://lithobox.app/img/lithophane-box-share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" data-seo="seo.image.alt" content="A 3D printed lithophane light box with a sun and hills photo glowing on its sides from the light inside" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://lithobox.app/img/lithophane-box-share.jpg" />
+    <meta name="twitter:image:alt" data-seo="seo.image.alt" content="A 3D printed lithophane light box with a sun and hills photo glowing on its sides from the light inside" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Lithobox Creator",
-        "url": "https://lithobox.app/",
-        "description": "Free browser tool that turns photos into 3D printable lithophane light boxes, lamps, ball lamps, lampshades and ornaments, exported as STL or 3MF.",
-        "applicationCategory": "DesignApplication",
-        "operatingSystem": "Any (web browser)",
-        "browserRequirements": "Requires JavaScript and WebGL",
-        "inLanguage": ["en", "de", "fr", "es", "it"],
-        "isAccessibleForFree": true,
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
-        "license": "https://www.gnu.org/licenses/agpl-3.0.html",
-        "codeRepository": "https://github.com/Joly0/lithobox-creator"
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Lithobox Creator: lithophane light box and lamp generator",
+            "url": "https://lithobox.app/",
+            "description": "Free lithophane generator in the browser: turn your photos into a 3D printable light box, lamp, ball lamp, lampshade or ornament and download STL or 3MF. Nothing is uploaded.",
+            "applicationCategory": "DesignApplication",
+            "operatingSystem": "Any (web browser)",
+            "browserRequirements": "Requires JavaScript and WebGL",
+            "inLanguage": "en",
+            "image": {
+              "@type": "ImageObject",
+              "@id": "https://lithobox.app/img/lithophane-box-share.jpg",
+              "url": "https://lithobox.app/img/lithophane-box-share.jpg",
+              "width": 1200,
+              "height": 630
+            },
+            "screenshot": {
+              "@type": "ImageObject",
+              "url": "https://lithobox.app/img/lithophane-box-gallery.jpg",
+              "width": 1600,
+              "height": 1200
+            },
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+            "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+            "codeRepository": "https://github.com/Joly0/lithobox-creator"
+          },
+          {
+            "@type": "Organization",
+            "name": "Lithobox",
+            "url": "https://lithobox.app/",
+            "logo": "https://lithobox.app/apple-touch-icon.png",
+            "sameAs": ["https://github.com/Joly0/lithobox-creator"]
+          },
+          {
+            "@type": "WebPage",
+            "url": "https://lithobox.app/",
+            "inLanguage": "en",
+            "primaryImageOfPage": { "@id": "https://lithobox.app/img/lithophane-box-share.jpg" }
+          }
+        ]
       }
+    </script>
+    <!-- The classic design (src/ui/design.ts): a visitor who chose it goes there before anything
+         paints, keeping the language and the share hash. It also notes whether this browser has
+         used the app before (any stored key), so only returning visitors see the new-design popup. -->
+    <script>
+      (function () {
+        try {
+          window.lbReturning = localStorage.length > 0;
+          if (localStorage.getItem('design') !== 'classic') return;
+          // the same page in classic: classicUrl in src/ui/design.ts, keep the two in step
+          var page = /^\/(lithophane-(box|frame|ball-lamp|lampshade|ornament|heart|lamp)|de|fr|es|it)\//.exec(location.pathname);
+          location.replace('/classic/' + (page ? page[1] + '/' : '') + location.hash);
+        } catch (e) {
+          /* storage blocked: stay on the new design */
+        }
+      })();
     </script>
     <!-- Anonymous usage counts (self-hosted Umami, no cookies). The hash holds the design, so it is left out. -->
     <script defer src="https://api.lithobox.app/lb.js" data-website-id="5b6ba8ba-2400-4ce2-933d-cbf4b38eb0ec" data-domains="lithobox.app" data-exclude-hash="true"></script>
   </head>
   <body>
+    <a class="skip-link" href="#learn" data-i18n="content.skip">Skip to content</a>
     <noscript>
-      <p data-seo="seo.noscript">This tool needs JavaScript and WebGL. Please enable JavaScript to use it.</p>
+      <p data-seo="seo.noscript">Lithobox Creator is a free browser tool that turns photos into 3D printable lithophanes: light boxes, lamps, ball lamps, lampshades and ornaments, exported as STL or 3MF. It needs JavaScript and WebGL.</p>
+      <p><span data-seo="seo.noscript.links">Start with:</span> <a href="https://lithobox.app/lithophane-box/" data-seo="seo.nav.box">Light box</a> <a href="https://lithobox.app/lithophane-frame/" data-seo="seo.nav.frame">Frame</a> <a href="https://lithobox.app/lithophane-lamp/" data-seo="seo.nav.cylinder">Cylinder lamp</a> <a href="https://lithobox.app/lithophane-arc/" data-seo="seo.nav.arc">Arc</a> <a href="https://lithobox.app/lithophane-polygon-lamp/" data-seo="seo.nav.polygon">Polygon lamp</a> <a href="https://lithobox.app/lithophane-ball-lamp/" data-seo="seo.nav.ball">Ball lamp</a> <a href="https://lithobox.app/lithophane-lampshade/" data-seo="seo.nav.shade">Lampshade</a> <a href="https://lithobox.app/lithophane-ornament/" data-seo="seo.nav.ornament">Ornament</a> <a href="https://lithobox.app/lithophane-heart/" data-seo="seo.nav.heart">Heart</a></p>
     </noscript>
+    <div id="app" class="app-shell">
     <header class="top">
-      <div class="brand"><span class="logo"></span><span data-i18n="app.title"></span><button type="button" id="version" class="version"></button></div>
+      <div class="brand"><img class="logo" src="/favicon.svg" alt="" width="22" height="22" /><span data-i18n="app.title"></span><button type="button" id="version" class="version"></button></div>
       <div class="top-actions">
-        <button type="button" id="saveProject" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
-        <label class="btn small" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span><input type="file" id="projectFile" accept=".lithobox" hidden /></label>
+        <button type="button" id="saveProject" class="btn small wide-only"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
+        <button type="button" class="btn small wide-only" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span></button>
+        <input type="file" id="projectFile" class="visually-hidden" tabindex="-1" accept=".lithobox" aria-labelledby="projectOpen" />
         <button type="button" id="feedbackOpen" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg><span class="btn-text" data-i18n="feedback.button"></span></button>
-        <!-- what the page is, and links to the other pages: closed so the app keeps its layout, but in the page for search engines -->
+        <button type="button" id="langButton" class="btn small lang-button" aria-expanded="false" aria-controls="langMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" /></svg><span id="langCode">EN</span></button>
+        <button type="button" id="menuToggle" class="btn small menu-toggle" data-i18n-aria-label="header.menu" aria-expanded="false" aria-controls="headerMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+      </div>
+    </header>
+    <!-- the language and header menus: small popovers under their buttons, closed until used -->
+    <div id="langMenu" class="header-menu lang-menu" role="group" data-i18n-aria-label="header.language" hidden></div>
+    <div id="headerMenu" class="header-menu" role="group" data-i18n-aria-label="header.menu" hidden>
+      <button type="button" class="menu-item menu-save"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span data-i18n="project.save"></span></button>
+      <button type="button" class="menu-item menu-open"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span data-i18n="project.open"></span></button>
+      <button type="button" class="menu-item menu-changes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" /></svg><span data-i18n="changes.title"></span><span class="menu-changes-date version-date"></span></button>
+      <button type="button" class="menu-item menu-classic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2" /></svg><span data-i18n="design.menu"></span></button>
+      <a class="menu-item menu-learn" href="#learn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zm0 16V5m15 14v2H6" /></svg><span data-i18n="content.how"></span></a>
+      <a class="menu-item" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4M9 18c-4.51 2-5-2-7-2" /></svg><span>GitHub</span></a>
+        <!-- what the page is: kept short and closed so the app keeps its layout, but in the page for search engines; the full makers and language lists live in the #learn footer -->
         <details class="about" id="about">
-          <summary class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v.01" /></svg><span class="btn-text" data-seo="seo.about">About</span></summary>
+          <summary class="menu-item"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v.01" /></svg><span class="btn-text" data-seo="seo.about">About</span></summary>
           <div class="about-text">
-            <h1 data-seo="seo.heading">Lithobox Creator: lithophane light box and lamp generator</h1>
-            <p data-seo="seo.intro">Lithobox Creator turns your photos into lithophanes you can 3D print: thin reliefs that show the picture when light shines through. Design a light box, lamp or ornament in the browser and download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. It is free, open source, and your photos never leave your device.</p>
             <p data-seo="seo.shapes">Shapes: box with up to five pictures, flat picture frame or light box, cylinder lamp, arc, polygon lamp, lampshade, ball lamp, ornament (circle, star, hexagon, heart) and heart.</p>
             <p data-seo="seo.features">Features: crop and tone each photo, lamp preview, colour lithophanes (cyan, magenta and yellow layers), lid closures, lamp sockets, battery trays, project files and share links. Available in English, German, French, Spanish and Italian.</p>
-            <nav aria-label="Lithophane makers"><span>Lithophane makers:</span> <a href="https://lithobox.app/lithophane-box/">Light box</a> <a href="https://lithobox.app/lithophane-frame/">Frame</a> <a href="https://lithobox.app/lithophane-lamp/">Cylinder lamp</a> <a href="https://lithobox.app/lithophane-ball-lamp/">Ball lamp</a> <a href="https://lithobox.app/lithophane-lampshade/">Lampshade</a> <a href="https://lithobox.app/lithophane-ornament/">Ornament</a> <a href="https://lithobox.app/lithophane-heart/">Heart</a></nav>
-            <nav aria-label="Languages"><span>Languages:</span> <a href="https://lithobox.app/" lang="en">English</a> <a href="https://lithobox.app/de/" lang="de">Deutsch</a> <a href="https://lithobox.app/fr/" lang="fr">Français</a> <a href="https://lithobox.app/es/" lang="es">Español</a> <a href="https://lithobox.app/it/" lang="it">Italiano</a></nav>
+            <p><a href="#learn" data-seo="content.how">How it works</a></p>
             <a class="about-github" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener">GitHub</a>
           </div>
         </details>
-        <a class="btn small github" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener" aria-label="GitHub"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6" /></svg><span class="btn-text">GitHub</span></a>
-        <select id="lang" aria-label="Language"></select>
+    </div>
+    <dialog id="designIntro" class="changes design-intro" aria-labelledby="designIntroTitle">
+      <h2 id="designIntroTitle" data-i18n="design.intro.title"></h2>
+      <p data-i18n="design.intro.body"></p>
+      <div class="design-intro-actions">
+        <button type="button" class="btn primary" id="designIntroOk" data-i18n="design.intro.ok"></button>
+        <button type="button" class="btn" id="designClassic" data-i18n="design.intro.classic"></button>
       </div>
-    </header>
+    </dialog>
     <dialog id="changes" class="changes" aria-labelledby="changesTitle">
       <div class="changes-head"><h2 id="changesTitle" data-i18n="changes.title"></h2><button type="button" id="changesClose" class="link" data-i18n="changes.close"></button></div>
       <div id="changesList"></div>
@@ -87,7 +159,8 @@
         <div class="feedback-field">
           <span><span data-i18n="feedback.shots"></span> <small data-i18n="feedback.shotsHint"></small></span>
           <div id="feedbackShots" class="feedback-shots"></div>
-          <label id="feedbackShotAdd" class="btn small"><span data-i18n="feedback.shotAdd"></span><input type="file" id="feedbackShotFile" accept="image/*" multiple hidden /></label>
+          <button type="button" id="feedbackShotAdd" class="btn small" data-i18n="feedback.shotAdd"></button>
+          <input type="file" id="feedbackShotFile" class="visually-hidden" tabindex="-1" accept="image/*" multiple aria-labelledby="feedbackShotAdd" />
         </div>
         <label class="feedback-field"><span><span data-i18n="feedback.email"></span> <small data-i18n="feedback.emailHint"></small></span><input type="email" name="email" maxlength="254" placeholder="name@example.com" autocomplete="email" /></label>
         <!-- empty for people; bots fill it in and the server then drops the message -->
@@ -101,50 +174,92 @@
     </dialog>
     <main class="layout">
       <aside class="side">
-        <nav class="steps" role="tablist">
-          <button type="button" class="step" id="tab-design" role="tab" data-step="design"><span class="num">1</span><span data-i18n="step.design"></span></button>
-          <button type="button" class="step" id="tab-pictures" role="tab" data-step="pictures"><span class="num">2</span><span data-i18n="step.pictures"></span></button>
+        <nav class="steps" role="tablist" data-i18n-aria-label="step.label">
+          <button type="button" class="step" id="tab-design" role="tab" data-step="design" aria-controls="step-design" aria-selected="true" tabindex="0"><span class="num">1</span><span data-i18n="step.design"></span></button>
+          <button type="button" class="step" id="tab-pictures" role="tab" data-step="pictures" aria-controls="step-pictures" aria-selected="false" tabindex="-1"><span class="num">2</span><span data-i18n="step.pictures"></span></button>
+          <button type="button" class="step" id="tab-print" role="tab" data-step="print" aria-controls="step-print" aria-selected="false" tabindex="-1"><span class="num">3</span><span data-i18n="step.print"></span></button>
         </nav>
         <div class="side-head">
           <label class="switch"><input type="checkbox" id="advanced" /> <span data-i18n="ui.advanced"></span></label>
           <button id="reset" class="link" data-i18n="ui.reset"></button>
         </div>
-        <section id="step-design" class="step-body">
-          <label class="preset" id="shapeRow"><span data-i18n="ui.shape"></span> <select id="shape"></select></label>
-          <label class="preset" id="presetRow"><span data-i18n="ui.preset"></span> <select id="preset"></select></label>
+        <section id="step-design" class="step-body" role="tabpanel" aria-labelledby="tab-design" tabindex="0">
+          <!-- step 1's visual pickers (src/ui/shapepicker.ts): one card per shape,
+               one chip per size preset, both radio groups driven with arrow keys -->
+          <div class="picker" id="shapeRow">
+            <h2 class="sec" data-i18n="ui.shape"></h2>
+            <div id="shapes" class="shapes" role="radiogroup" data-i18n-aria-label="ui.shape"></div>
+          </div>
+          <div class="picker" id="presetRow">
+            <h2 class="sec" data-i18n="ui.preset"></h2>
+            <div id="presets" class="chips" role="radiogroup" data-i18n-aria-label="ui.preset"></div>
+          </div>
           <div id="params"></div>
+          <button type="button" class="btn primary step-next" data-goto="pictures" data-i18n="step.next"></button>
+        </section>
+        <section id="step-pictures" class="step-body" role="tabpanel" aria-labelledby="tab-pictures" tabindex="0">
+          <div id="pictures"></div>
+          <div id="lithoParams"></div>
+          <button type="button" class="btn step-next" data-goto="design" data-i18n="step.back"></button>
+        </section>
+        <section id="step-print" class="step-body" role="tabpanel" aria-labelledby="tab-print" tabindex="0" hidden>
+          <h2 class="sec" data-i18n="print.title"></h2>
+          <dl class="print-facts">
+            <dt id="printSizeLabel" data-i18n="print.size"></dt><dd id="printSize"></dd>
+            <dt id="printPartsLabel" data-i18n="print.parts"></dt><dd id="printParts"></dd>
+            <dt id="printBedLabel" data-i18n="print.bed"></dt><dd id="printBed"></dd>
+          </dl>
+          <p class="hint" data-i18n="print.help"></p>
+          <div id="printParams"></div>
           <details class="group profile" id="profileBox">
             <summary data-i18n="profile.title"></summary>
             <p class="hint" data-i18n="profile.hint"></p>
             <p id="profileInfo" class="hint"></p>
             <div class="profile-actions">
-              <label class="btn small"><span data-i18n="profile.load"></span><input type="file" id="profileFile" accept=".3mf" hidden /></label>
+              <button type="button" class="btn small" id="profileLoad" data-i18n="profile.load"></button>
+              <input type="file" id="profileFile" class="visually-hidden" tabindex="-1" accept=".3mf" aria-labelledby="profileLoad" />
               <button id="profileClear" class="link" data-i18n="profile.clear"></button>
             </div>
           </details>
-          <button type="button" class="btn primary step-next" data-goto="pictures" data-i18n="step.next"></button>
-        </section>
-        <section id="step-pictures" class="step-body">
-          <div id="pictures"></div>
-          <div id="lithoParams"></div>
-          <button type="button" class="btn step-next" data-goto="design" data-i18n="step.back"></button>
+          <button type="button" class="btn step-next" id="printSave" data-i18n="print.save"></button>
         </section>
       </aside>
       <section class="stage">
-        <div id="viewport"></div>
+        <div id="viewport">
+        <!-- the preview's compact toolbar: Glow, Explode on a wide preview, the View menu
+             and Re-centre. On a phone the explode slider moves into the View menu (src/main.ts),
+             so the toolbar stays small. Its own ids are kept, because their state is saved. -->
+        <div class="tools" role="toolbar" data-i18n-aria-label="ui.toolbar">
+          <label class="tool tool-glow"><input type="checkbox" id="lamp" /><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg><span class="tool-label" data-i18n="ui.lamp"></span></label>
+          <span class="sep sep-glow" aria-hidden="true"></span>
+          <label class="tool tool-explode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6m0 6v6M3 12h6m6 0h6" /></svg><span class="tool-label" data-i18n="ui.explode"></span><input type="range" id="explode" min="0" max="1" step="0.01" value="0" /></label>
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" id="viewToggle" class="tool" aria-expanded="false" aria-controls="viewMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg><span class="tool-label" data-i18n="ui.view"></span></button>
+          <button type="button" id="frame" class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><circle cx="12" cy="12" r="2" /></svg><span class="visually-hidden" data-i18n="ui.frame"></span></button>
+        </div>
+        <!-- the View menu: the toggles that change how the model is drawn, plus the explode
+             slider on a phone. Kept next to the toolbar; src/main.ts places it above the button. -->
+        <div id="viewMenu" class="view-menu" role="group" data-i18n-aria-label="ui.viewMenu" hidden>
+          <label><input type="checkbox" id="section" /> <span data-i18n="ui.section"></span></label>
+          <label><input type="checkbox" id="edges" checked /> <span data-i18n="ui.edges"></span></label>
+          <label><input type="checkbox" id="showLamp" checked /> <span data-i18n="ui.showLamp"></span></label>
+          <label><input type="checkbox" id="ghosts" checked /> <span data-i18n="ui.ghosts"></span></label>
+          <label><input type="checkbox" id="printView" /> <span data-i18n="ui.printView"></span> <small class="view-hint" data-i18n="ui.printViewHint"></small></label>
+        </div>
+        <!-- before the first photo: the preview says what to do, with the two ways to do it -->
+        <div id="previewEmpty" class="preview-empty">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-8 8" /></svg>
+          <div class="pe-text"><strong data-i18n="preview.empty.title"></strong><button type="button" id="emptySamples" class="link" data-i18n="preview.empty.samples"></button></div>
+          <button type="button" id="emptyAddPhotos" class="btn primary" data-goto="pictures" data-i18n="preview.empty.add"></button>
+        </div>
+        <!-- phones and stacked tablets: fold the open preview from its top right, clear of the Rate tab -->
+        <button type="button" id="previewFold" class="fold-open" data-i18n-aria-label="ui.previewHide"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg></button>
+        </div>
         <!-- phone only: folds the preview to a thin strip -->
         <button type="button" id="foldPreview" class="fold" aria-expanded="true"><span class="fold-label" data-i18n="ui.preview"></span><span class="chev" aria-hidden="true"></span></button>
-        <div class="viewbar">
-          <label><span data-i18n="ui.explode"></span> <input type="range" id="explode" min="0" max="1" step="0.01" value="0" /></label>
-          <label><input type="checkbox" id="section" /> <span data-i18n="ui.section"></span></label>
-          <label><input type="checkbox" id="ghosts" checked /> <span data-i18n="ui.ghosts"></span></label>
-          <label><input type="checkbox" id="showLamp" checked /> <span data-i18n="ui.showLamp"></span></label>
-          <label><input type="checkbox" id="edges" checked /> <span data-i18n="ui.edges"></span></label>
-          <label><input type="checkbox" id="lamp" /> <span data-i18n="ui.lamp"></span></label>
-  <label><input type="checkbox" id="printView" /> <span data-i18n="ui.printView"></span></label>
-          <button id="frame" class="link" data-i18n="ui.frame"></button>
-          <span id="status" class="status"></span>
-        </div>
+        <!-- build progress and failures sit under the model at every width, so they never cover it -->
+        <p id="status" class="status" role="status"></p>
+        <p id="statusError" class="status error" role="alert"></p>
       </section>
       <!-- phone only: drag to share the screen between the preview and the settings -->
       <div id="splitter" class="splitter" role="separator" aria-orientation="horizontal" tabindex="0"></div>
@@ -152,31 +267,174 @@
            slides out, by hand or by itself after a download; on a phone a strip above the download
            bar after a download. Never a modal, so nothing waits on it -->
       <section id="rate" class="rate" aria-labelledby="rateTitle">
-        <button type="button" id="rateTab" class="rate-tab" aria-expanded="false" aria-controls="rateBody">★ <span data-i18n="feedback.rate.tab"></span></button>
+        <button type="button" id="rateTab" class="rate-tab" aria-expanded="false" aria-controls="rateBody"><svg class="ico rate-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" /></svg><span data-i18n="feedback.rate.tab"></span></button>
         <div id="rateBody" class="rate-body" aria-live="polite">
-        <div class="rate-head"><strong id="rateTitle"></strong><button type="button" id="rateClose" class="rate-close">✕</button></div>
-        <div id="rateStars" class="rate-stars"></div>
+        <div class="rate-head"><strong id="rateTitle" aria-live="polite"></strong><button type="button" id="rateClose" class="rate-close">✕</button></div>
+        <div id="rateStars" class="rate-stars" role="radiogroup" data-i18n-aria-label="feedback.rate.group"></div>
         <form id="rateForm" hidden>
           <label class="feedback-field"><span><span id="rateAsk"></span> <small data-i18n="feedback.rate.optional"></small></span><textarea id="rateMessage" name="message" rows="3" minlength="5" maxlength="5000"></textarea></label>
           <p id="rateError" class="feedback-error" role="alert" data-i18n="feedback.failed" hidden></p>
           <div class="rate-foot"><button type="button" id="rateMore" class="link" data-i18n="feedback.rate.more"></button><button type="submit" id="rateSend" class="btn primary" data-i18n="feedback.send"></button></div>
         </form>
-        <p id="rateThanks" class="rate-thanks" data-i18n="feedback.thanks" hidden></p>
+        <p id="rateThanks" class="rate-thanks" role="status" aria-live="polite" data-i18n="feedback.thanks" hidden></p>
         </div>
       </section>
-      <!-- below the preview on the desktop, the last row of the column on a phone -->
+      <!-- below the preview on the desktop, the last row of the column on a phone:
+           one line of size facts and the split download button. The arrow (and Details)
+           opens the other formats and the full info list; on touch that is a bottom sheet. -->
       <div class="outbar">
-        <ul id="info" class="info"></ul>
-        <div class="exports">
-          <div id="parts" class="parts"></div>
+        <div id="facts" class="facts">
+          <span id="factSize"></span>
+          <span id="factParts"></span>
+          <span id="factBed"></span>
+          <button type="button" id="factsDetails" class="link" aria-expanded="false" aria-controls="exportMenu" data-i18n="export.details"></button>
+        </div>
+        <div class="split">
+          <button id="export3mf" class="btn primary split-main"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="long" data-i18n="export.threemf"></span><span class="short" data-i18n="export.threemfShort"></span><span class="busy-label" data-i18n="export.busy"></span></button>
+          <button type="button" id="exportSplit" class="btn primary split-arrow" aria-expanded="false" aria-controls="exportMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg><span id="exportWarn" class="badge" hidden></span></button>
+        </div>
+        <div id="exportMenu" class="export-menu" hidden>
+          <button type="button" id="exportMenuClose" class="link export-close" data-i18n="changes.close"></button>
           <button id="exportPlain" class="btn" data-i18n="export.plain3mf"></button>
           <button id="exportStl" class="btn" data-i18n="export.stlZip"></button>
-          <button id="export3mf" class="btn primary"><span class="long" data-i18n="export.threemf"></span><span class="short" data-i18n="export.threemfShort"></span></button>
-          <!-- phone only: opens the other downloads, the info and the parts -->
-          <button type="button" id="moreExports" class="btn more" aria-expanded="false"><span data-i18n="export.more"></span><span id="moreBadge" class="badge" hidden></span></button>
+          <ul id="info" class="info"></ul>
+          <div id="parts" class="parts"></div>
         </div>
       </div>
     </main>
+    <footer class="app-footer"><a class="app-learn" href="#learn" data-i18n="content.how">How it works</a></footer>
+    <!-- after a download: the file name and what to do next -->
+    <div id="downloadToast" class="toast" hidden>
+      <p id="toastText"></p>
+      <button type="button" id="toastClose" class="link" data-i18n="changes.close"></button>
+    </div>
+    <!-- always in the page, so screen readers announce the download once its text is set -->
+    <p id="downloadStatus" class="visually-hidden" role="status" aria-live="polite"></p>
+    </div>
+    <!-- shape pages replace this comment with a visible breadcrumb -->
+    <!-- shape breadcrumb -->
+    <section id="learn" class="learn" tabindex="-1" aria-labelledby="learnTitle">
+      <div class="learn-inner">
+        <header class="learn-head">
+          <h1 id="learnTitle" data-seo="seo.heading">Lithobox Creator: lithophane light box and lamp generator</h1>
+          <p class="learn-lead" data-seo="seo.intro">Lithobox Creator turns your photos into lithophanes you can 3D print: thin reliefs that show the picture when light shines through. Design a light box, lamp or ornament in the browser and download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. It is free, open source, and your photos never leave your device.</p>
+        </header>
+
+        <h2 data-seo="content.how">How it works</h2>
+        <ol class="learn-steps">
+          <li>
+            <h3 data-seo="content.step1.title">Pick a shape and size</h3>
+            <p data-seo="content.step1.body">Nine shapes from a 6 cm ornament to a 21 cm light box, with preset sizes for common print beds.</p>
+          </li>
+          <li>
+            <h3 data-seo="content.step2.title">Add your photos</h3>
+            <p data-seo="content.step2.body">Crop, tone and place each photo. The preview lights them from inside, so you see the result before printing.</p>
+          </li>
+          <li>
+            <h3 data-seo="content.step3.title">Download and print</h3>
+            <p data-seo="content.step3.body">3MF with print settings for Bambu Studio and OrcaSlicer, or STL for any slicer. White PLA, 100 % infill.</p>
+          </li>
+        </ol>
+
+        <h2 data-seo="content.shapes">Lithophane makers</h2>
+        <div class="learn-gallery" data-gallery>
+          <a class="learn-card" data-shape-card="lithophane-box" href="https://lithobox.app/lithophane-box/">
+            <img src="./img/lithophane-box-gallery.jpg" srcset="./img/lithophane-box-gallery-small.jpg 800w, ./img/lithophane-box-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-box.alt" alt="A 3D printed lithophane light box with a sun and hills photo glowing on its sides." />
+            <strong data-seo="content.shape.lithophane-box.name">Light box</strong>
+            <span data-seo="content.shape.lithophane-box">Up to five photos on a lit box with lid and lamp seat.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-frame" href="https://lithobox.app/lithophane-frame/">
+            <img src="./img/lithophane-frame-gallery.jpg" srcset="./img/lithophane-frame-gallery-small.jpg 800w, ./img/lithophane-frame-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-frame.alt" alt="A framed flat lithophane glowing with a sun and hills photo, lit from behind." />
+            <strong data-seo="content.shape.lithophane-frame.name">Frame</strong>
+            <span data-seo="content.shape.lithophane-frame">One photo, flat or in a box, on a stand or in a slim LED frame.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-ball-lamp" href="https://lithobox.app/lithophane-ball-lamp/">
+            <img src="./img/lithophane-ball-lamp-gallery.jpg" srcset="./img/lithophane-ball-lamp-gallery-small.jpg 800w, ./img/lithophane-ball-lamp-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ball-lamp.alt" alt="A 3D printed lithophane ball lamp glowing with a photo wrapped around it." />
+            <strong data-seo="content.shape.lithophane-ball-lamp.name">Ball lamp</strong>
+            <span data-seo="content.shape.lithophane-ball-lamp">A photo band around a globe that replaces a glass lamp ball.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-lampshade" href="https://lithobox.app/lithophane-lampshade/">
+            <img src="./img/lithophane-lampshade-gallery.jpg" srcset="./img/lithophane-lampshade-gallery-small.jpg 800w, ./img/lithophane-lampshade-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lampshade.alt" alt="A 3D printed lithophane lampshade glowing with a photo, lit by the lamp inside." />
+            <strong data-seo="content.shape.lithophane-lampshade.name">Lampshade</strong>
+            <span data-seo="content.shape.lithophane-lampshade">One to four photos around a cone or cylinder shade.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-ornament" href="https://lithobox.app/lithophane-ornament/">
+            <img src="./img/lithophane-ornament-gallery.jpg" srcset="./img/lithophane-ornament-gallery-small.jpg 800w, ./img/lithophane-ornament-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ornament.alt" alt="A round 3D printed lithophane ornament with a hanging loop, glowing with a photo." />
+            <strong data-seo="content.shape.lithophane-ornament.name">Ornament</strong>
+            <span data-seo="content.shape.lithophane-ornament">A small hanging picture as a circle, star, hexagon or heart.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-heart" href="https://lithobox.app/lithophane-heart/">
+            <img src="./img/lithophane-heart-gallery.jpg" srcset="./img/lithophane-heart-gallery-small.jpg 800w, ./img/lithophane-heart-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-heart.alt" alt="A heart shaped lithophane standing on its base, glowing with a photo lit from behind." />
+            <strong data-seo="content.shape.lithophane-heart.name">Heart</strong>
+            <span data-seo="content.shape.lithophane-heart">A heart shaped lithophane to hang or light from behind.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-lamp" href="https://lithobox.app/lithophane-lamp/">
+            <img src="./img/lithophane-cylinder-lamp-gallery.jpg" srcset="./img/lithophane-cylinder-lamp-gallery-small.jpg 800w, ./img/lithophane-cylinder-lamp-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lamp.alt" alt="A 3D printed cylinder lithophane lamp glowing with a photo wrapped around it." />
+            <strong data-seo="content.shape.lithophane-lamp.name">Cylinder lamp</strong>
+            <span data-seo="content.shape.lithophane-lamp">One photo wrapped all the way round a cylinder lamp.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-arc" href="https://lithobox.app/lithophane-arc/">
+            <img src="./img/lithophane-arc-gallery.jpg" srcset="./img/lithophane-arc-gallery-small.jpg 800w, ./img/lithophane-arc-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-arc.alt" alt="A curved lithophane standing on its base, glowing with a photo." />
+            <strong data-seo="content.shape.lithophane-arc.name">Arc</strong>
+            <span data-seo="content.shape.lithophane-arc">One photo bent in a shallow arc on a base or two feet.</span>
+          </a>
+          <a class="learn-card" data-shape-card="lithophane-polygon-lamp" href="https://lithobox.app/lithophane-polygon-lamp/">
+            <img src="./img/lithophane-polygon-lamp-gallery.jpg" srcset="./img/lithophane-polygon-lamp-gallery-small.jpg 800w, ./img/lithophane-polygon-lamp-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-polygon-lamp.alt" alt="A 3D printed hexagon lithophane lamp glowing with photos on its sides." />
+            <strong data-seo="content.shape.lithophane-polygon-lamp.name">Polygon lamp</strong>
+            <span data-seo="content.shape.lithophane-polygon-lamp">A 3, 5, 6 or 8 sided lamp with one photo per side and a lid.</span>
+          </a>
+        </div>
+
+        <h2 data-seo="content.faq">Questions</h2>
+        <div class="learn-faq">
+          <section>
+            <h3 data-seo="content.faq.print.q">Which printer settings do I need?</h3>
+            <p data-seo="content.faq.print.a">Print lithophanes in white PLA at 100 % infill with 0.1 to 0.2 mm layers, and keep the outer wall slow so the highlights stay clean. The 3MF files carry settings for Bambu Studio and OrcaSlicer; with the STL files, set them by hand.</p>
+            <p class="faq-guide"><a href="https://lithobox.app/guides/how-to-print-a-lithophane/" data-guide="how-to-print-a-lithophane" data-seo="content.faq.guide">Read the guide</a></p>
+          </section>
+          <section>
+            <h3 data-seo="content.faq.filament.q">Which filament should I use?</h3>
+            <p data-seo="content.faq.filament.a">Natural or white PLA works best because it lets the most light through and shows the relief cleanly. Avoid dark or translucent colours: they block the light or blur the picture.</p>
+            <p class="faq-guide"><a href="https://lithobox.app/guides/best-filament-for-lithophanes/" data-guide="best-filament-for-lithophanes" data-seo="content.faq.guide">Read the guide</a></p>
+          </section>
+          <section>
+            <h3 data-seo="content.faq.light.q">Which light goes inside?</h3>
+            <p data-seo="content.faq.light.a">A warm white LED puck light or a small E14 or E27 LED bulb, about 2700 to 3000 K. Warm light keeps skin tones and sunsets natural. Never use a halogen or an incandescent bulb: they get too hot for PLA.</p>
+            <p class="faq-guide"><a href="https://lithobox.app/guides/lithophane-light/" data-guide="lithophane-light" data-seo="content.faq.guide">Read the guide</a></p>
+          </section>
+          <section>
+            <h3 data-seo="content.faq.colour.q">Can I print colour lithophanes?</h3>
+            <p data-seo="content.faq.colour.a">Yes, flat pictures can be printed in colour with cyan, magenta and yellow layers behind a white relief. This needs a printer with four filaments: white, cyan, magenta and yellow. The app makes the extra colour parts and the 3MF puts them on the right filament.</p>
+          </section>
+        </div>
+
+        <footer class="learn-footer">
+          <nav class="learn-links" aria-labelledby="learnMakersLabel">
+            <span id="learnMakersLabel" data-seo="seo.nav.makers">Lithophane makers:</span>
+            <a href="https://lithobox.app/lithophane-box/" data-seo="content.shape.lithophane-box.name">Light box</a>
+            <a href="https://lithobox.app/lithophane-frame/" data-seo="content.shape.lithophane-frame.name">Frame</a>
+            <a href="https://lithobox.app/lithophane-ball-lamp/" data-seo="content.shape.lithophane-ball-lamp.name">Ball lamp</a>
+            <a href="https://lithobox.app/lithophane-lampshade/" data-seo="content.shape.lithophane-lampshade.name">Lampshade</a>
+            <a href="https://lithobox.app/lithophane-ornament/" data-seo="content.shape.lithophane-ornament.name">Ornament</a>
+            <a href="https://lithobox.app/lithophane-heart/" data-seo="content.shape.lithophane-heart.name">Heart</a>
+            <a href="https://lithobox.app/lithophane-lamp/" data-seo="content.shape.lithophane-lamp.name">Cylinder lamp</a>
+            <a href="https://lithobox.app/lithophane-arc/" data-seo="content.shape.lithophane-arc.name">Arc</a>
+            <a href="https://lithobox.app/lithophane-polygon-lamp/" data-seo="content.shape.lithophane-polygon-lamp.name">Polygon lamp</a>
+          </nav>
+          <nav class="learn-links" aria-labelledby="learnLangsLabel">
+            <span id="learnLangsLabel" data-seo="seo.nav.languages">Languages:</span>
+            <a href="https://lithobox.app/" lang="en">English</a>
+            <a href="https://lithobox.app/de/" lang="de">Deutsch</a>
+            <a href="https://lithobox.app/fr/" lang="fr">Français</a>
+            <a href="https://lithobox.app/es/" lang="es">Español</a>
+            <a href="https://lithobox.app/it/" lang="it">Italiano</a>
+          </nav>
+          <p class="learn-note" data-seo="content.footer.note">Free and open source. Your photos stay on your device.</p>
+          <a href="https://lithobox.app/guides/" data-guides-index data-seo="guides.title">Guides</a>
+          <a href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener">GitHub</a>
+        </footer>
+      </div>
+    </section>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,0 +1,71 @@
+/* The guide pages' stylesheet: the app's own styles below (design tokens, the
+   header, buttons, the feedback dialog), then the article's prose on top. The
+   app bundle never loads here, so this file is the whole design system a guide
+   page gets. */
+@import './style.css';
+
+/* the article column: a readable measure, the same rhythm as the app's
+   content section below the fold */
+.guide { max-width: 760px; margin: 0 auto; padding: 28px 16px 56px; }
+/* the breadcrumb sits on the article's column, not the app's wider one */
+body[data-guide] .breadcrumb { max-width: 760px; }
+.guide h1 { margin: 0 0 12px; font-size: clamp(26px, 3.4vw, 40px); line-height: 1.15; letter-spacing: -0.01em; }
+.guide-lead { margin: 0 0 10px; color: var(--muted); font-size: 17px; }
+.guide-meta { margin: 0 0 28px; color: var(--muted); font-size: 12.5px; }
+.guide article h2 { margin: 36px 0 10px; font-size: 22px; }
+.guide article h3 { margin: 24px 0 6px; font-size: 17px; }
+.guide article p { margin: 0 0 14px; font-size: 15px; line-height: 1.6; }
+.guide article ul { margin: 0 0 14px; padding-left: 22px; }
+.guide article li { margin: 6px 0; font-size: 15px; line-height: 1.6; }
+.guide article li strong { font-weight: 650; }
+/* links in the text: the app's accent, like the links in its content section */
+.guide article p a:not(.btn), .guide article li a { color: var(--accent-strong); }
+/* a rendered picture: full width inside the column, its true size known so
+   nothing shifts while it loads */
+.guide-fig { margin: 8px 0 20px; }
+.guide-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--stage); }
+.guide-fig figcaption { margin-top: 6px; color: var(--muted); font-size: 12.5px; }
+/* the steps: one numbered card each, its text beside its picture (stacked on a phone) */
+.guide-steps { margin: 20px 0 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 14px; }
+.guide-step { counter-increment: step; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: center; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+.guide-step:not(:has(figure)) { grid-template-columns: minmax(0, 1fr); }
+.guide .guide-step h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 19px; }
+.guide-step h2::before { content: counter(step); flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-size: 15px; }
+.guide .guide-step p:last-child, .guide .guide-step ul:last-child { margin-bottom: 0; }
+.guide-step .guide-fig { margin: 0; }
+.guide-step .guide-fig img { border-radius: 10px; }
+/* the "make one" link into the app: the guide's one big button */
+.guide-cta { margin: 30px 0 6px; }
+.guide-cta a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; font-weight: 600; }
+/* the guides index: one row per guide, its card picture, title, one line of description */
+.guide-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.guide-list li { display: grid; grid-template-columns: 88px 1fr; gap: 16px; align-items: center; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.guide-list img { display: block; width: 88px; height: 88px; border-radius: 8px; background: var(--stage); }
+.guide-list a { color: var(--fg); font-size: 17px; font-weight: 650; text-decoration: none; }
+.guide-list a:hover { color: var(--accent-strong); }
+.guide-list p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+/* the brand is a link on the guide pages, and keeps the header's look */
+.brand-link { display: flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; }
+
+/* the language switch is a plain details popover under its button, styled
+   like the app's own header menus */
+.lang-switch summary { list-style: none; }
+.lang-switch summary::-webkit-details-marker { display: none; }
+.lang-switch summary.btn { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; letter-spacing: 0.02em; }
+.lang-switch .lang-code { font-variant-numeric: tabular-nums; }
+.lang-switch[open] summary { border-color: var(--accent-strong); }
+
+/* the guide pages' footer: the same look as the app's content footer */
+.guide-footer { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: baseline; padding: 18px 16px 28px; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 14px; }
+.guide-footer .learn-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.guide-footer a { color: var(--accent-strong); }
+.guide-footer .learn-note { margin: 0; }
+
+@media (width < 768px) {
+  .guide { padding: 22px 16px 40px; }
+  .guide-lead { font-size: 16px; }
+  .guide article h2 { font-size: 20px; }
+  .guide-step { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+  .guide .guide-step h2 { font-size: 18px; }
+}

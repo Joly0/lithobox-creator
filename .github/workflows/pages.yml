@@ -1,5 +1,6 @@
 # Builds the site and publishes it to GitHub Pages on every push to main.
-# Pull requests (including Dependabot's) only run the tests and build.
+# Pull requests (including Dependabot's) only run the unit tests, the browser
+# suite and the build; they never deploy.
 name: Deploy to GitHub Pages
 
 on:
@@ -30,6 +31,14 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # the classic (pre-redesign) app at /classic/, built from the frozen `classic` tag;
+      # the checkout above is shallow and carries no tags, so fetch that one first
+      - run: git fetch --depth=1 origin tag classic
+      - run: sh scripts/build-classic.sh
+      # the core-feature browser suite against the built bundle, so a broken core
+      # feature blocks the deployment
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:

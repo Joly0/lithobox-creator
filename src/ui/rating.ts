@@ -56,7 +56,7 @@ export function renderRating(): void {
   $('rateTitle').textContent = t(stars ? 'feedback.rate.thanks' : newVersion ? 'feedback.rate.titleNew' : 'feedback.rate.title');
   $('rateAsk').textContent = t(stars && stars <= 3 ? 'feedback.rate.low' : 'feedback.rate.high');
   $('rateClose').setAttribute('aria-label', t('changes.close'));
-  $('rateStars').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-label', t('feedback.rate.star', { n: i + 1 })));
+  $('rateStars').querySelectorAll<HTMLInputElement>('input').forEach((b, i) => b.setAttribute('aria-label', t(i === 0 ? 'feedback.rate.starOne' : 'feedback.rate.star', { n: i + 1 })));
 }
 
 /** Count the rating once, with the star it ended on. */
@@ -90,7 +90,8 @@ function show(manual: boolean): void {
   if (isOpen()) return;
   byHand = manual;
   stars = 0;
-  $('rateStars').querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+  $('rateStars').querySelectorAll('input').forEach((b) => (b.checked = false));
+  $('rateStars').querySelectorAll('.star').forEach((b) => b.classList.remove('on'));
   $('rateForm').hidden = true;
   $('rateThanks').hidden = true;
   $('rateError').hidden = true;
@@ -120,7 +121,8 @@ function rate(n: number): void {
   trackTimer = window.setTimeout(flush, 5000);
   state = { release: RELEASE, ratedAt: Date.now(), closes: 0 };
   store(state);
-  $('rateStars').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i < n));
+  $('rateStars').querySelectorAll<HTMLInputElement>('input').forEach((b, i) => (b.checked = i + 1 === n));
+  $('rateStars').querySelectorAll('.star').forEach((b, i) => b.classList.toggle('on', i < n));
   $('rateForm').hidden = false;
   renderRating();
 }
@@ -131,21 +133,33 @@ export function wireRating(): void {
   const message = $('rateMessage') as HTMLTextAreaElement;
   const send = $('rateSend') as HTMLButtonElement;
 
+  // the stars are one radio group, so the selected state is announced and the arrow keys work
   $('rateStars').replaceChildren(
     ...[1, 2, 3, 4, 5].map((n) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'star';
-      b.textContent = '★';
-      b.addEventListener('click', () => rate(n));
-      return b;
+      const label = document.createElement('label');
+      label.className = 'star';
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'rateStar';
+      input.value = String(n);
+      input.addEventListener('change', () => rate(n));
+      // an SVG star, so it looks the same whatever star glyph the system font has
+      const glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      glyph.setAttribute('class', 'star-glyph');
+      glyph.setAttribute('viewBox', '0 0 24 24');
+      glyph.setAttribute('aria-hidden', 'true');
+      const star = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      star.setAttribute('d', 'M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z');
+      glyph.append(star);
+      label.append(input, glyph);
+      return label;
     }),
   );
   $('rateClose').addEventListener('click', dismiss);
   $('rateTab').addEventListener('click', () => {
     if (isOpen()) return dismiss();
     show(true);
-    ($('rateStars').firstElementChild as HTMLElement).focus();
+    $('rateStars').querySelector<HTMLInputElement>('input')?.focus();
   });
   panel.addEventListener('keydown', (e) => e.key === 'Escape' && dismiss());
   // once someone is using it, it stays until they close it

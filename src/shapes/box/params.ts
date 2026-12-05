@@ -183,6 +183,7 @@ export const boxGroups: ParamGroup[] = [
   },
   {
     id: 'print',
+    step: 'print',
     params: [{ key: 'bedSize', type: 'number', default: 256, min: 100, max: 600, step: 1, unit: 'mm' }],
   },
 ];
