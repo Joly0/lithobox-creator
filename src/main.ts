@@ -1153,9 +1153,11 @@ function translateStatic(): void {
   renderExportLabel();
   if (last) renderInfo(last);
 }
-wireChanges();
 // set by the inline script in index.html before the app stored anything
-wireDesign((window as { lbReturning?: boolean }).lbReturning === true);
+const returning = (window as { lbReturning?: boolean }).lbReturning === true;
+// the new-design popup first: on that visit the What's new card waits for the next one
+const introShown = wireDesign(returning);
+wireChanges(returning && !introShown, returning);
 wireFeedback(() => shape.id);
 wireRating();
 // the empty preview offers the same sample pictures as the photo step

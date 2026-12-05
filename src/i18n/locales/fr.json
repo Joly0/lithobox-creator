@@ -78,6 +78,8 @@
   "guides.language": "Langue",
   "changes.title": "Nouveautés",
   "changes.close": "Fermer",
+  "changes.newTitle": "Nouveau depuis votre dernière visite",
+  "changes.newAll": "Voir les nouveautés",
   "changes.version": "Version {commit}, {date}",
   "feedback.button": "Avis",
   "feedback.title": "Envoyer un retour",

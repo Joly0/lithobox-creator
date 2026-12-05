@@ -176,6 +176,15 @@ button, input, select { font: inherit; color: inherit; }
 .changes h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 14px 0 4px; }
 .changes ul { margin: 0; padding-left: 18px; }
 .changes li { margin: 3px 0; }
+/* "New since your last visit": a small card above the download bar, no backdrop, no focus taken */
+.news-card { position: fixed; right: 16px; bottom: 88px; z-index: 25; width: min(340px, calc(100vw - 32px)); padding: 10px 12px 12px 14px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-left: 3px solid var(--accent-strong); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-size: 13px; }
+.news-card[hidden] { display: none; }
+.news-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.news-card h2 { font-size: 14px; margin: 0; }
+.news-card p { margin: 4px 0 6px; }
+.news-close { flex: none; min-width: 32px; min-height: 32px; margin: -4px -6px -4px 0; border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+.news-close:hover { color: var(--fg); }
+@media (width < 600px), (any-pointer: coarse) and (height <= 500px) { .news-card { left: 16px; right: 16px; width: auto; } }
 .feedback { width: min(480px, calc(100vw - 32px)); }
 .feedback form { margin-top: 14px; }
 .feedback-kind { display: flex; border: 0; margin: 0 0 12px; padding: 0; }
