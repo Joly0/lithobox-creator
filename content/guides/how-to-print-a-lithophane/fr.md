@@ -3,7 +3,7 @@ title: Comment imprimer une lithophanie
 description: De la photo à la lithophanie lumineuse en six étapes avec Lithobox Creator : choisir une forme, ajouter des photos, vérifier, télécharger, imprimer et éclairer.
 slug: comment-imprimer-une-lithophanie
 image: lithophane-box
-imageAlt: Une boîte lumineuse lithophane imprimée en 3D, avec une photo de soleil et de collines qui brille sur ses côtés grâce à la lumière intérieure
+imageAlt: Une boîte lumineuse à lithophanie imprimée en 3D, avec une photo de soleil et de collines qui brille sur ses côtés grâce à la lumière intérieure
 published: 2026-12-03
 updated: 2026-12-03
 ---
@@ -46,6 +46,6 @@ Pour un autre slicer, prenez le STL et réglez-les à la main.
 
 Placez une LED blanc chaud à l'intérieur, et la photo apparaît.
 
-![Une boîte lumineuse lithophane terminée, avec une photo de soleil et de collines éclairée de l'intérieur](/img/lithophane-box-gallery.jpg)
+![Une boîte lumineuse à lithophanie terminée, avec une photo de soleil et de collines éclairée de l'intérieur](/img/lithophane-box-gallery.jpg)
 
-[Créer une boîte lumineuse lithophane](https://lithobox.app/fr/lithophanie-boite/)
+[Créer une boîte lumineuse à lithophanie](https://lithobox.app/fr/lithophanie-boite/)
