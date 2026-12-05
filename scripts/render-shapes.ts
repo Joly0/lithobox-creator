@@ -30,19 +30,21 @@ interface ShapeShot {
   minGlow?: number;
   /** The print view shot (every part on its plate in print position, unlit), with its own camera angle. */
   print?: { az: number; el: number; zoom: number };
+  /** The shape-picker card's own camera, where the gallery angle hides what tells this shape apart at 52 px (seen higher, the box's square and the polygon's hexagon differ). */
+  card?: { az: number; el: number; zoom: number };
   /** The app's own steps as UI screenshots (guides): Shape, Photos, the relief settings (Detail and thickness), and Print with the download button. */
   ui?: boolean;
 }
 
 const SHAPES: ShapeShot[] = [
-  { id: 'box', slug: 'lithophane-box', az: 0.35, el: 0.12, zoom: 0, print: { az: 0.4, el: 0.95, zoom: -2 }, ui: true },
-  { id: 'panel', slug: 'lithophane-frame', az: 0.18, el: 0.1, zoom: 0 },
-  { id: 'cylinder', slug: 'lithophane-cylinder-lamp', az: 3.0, el: 0.16, zoom: 1 },
-  { id: 'arc', slug: 'lithophane-arc', az: 0.4, el: 0.22, zoom: 0 },
-  { id: 'polygon', slug: 'lithophane-polygon-lamp', az: 0.5, el: 0.18, zoom: 0 },
+  { id: 'box', slug: 'lithophane-box', az: 0.35, el: 0.12, zoom: 0, card: { az: 0.6, el: -0.35, zoom: -1 }, print: { az: 0.4, el: 0.95, zoom: -2 }, ui: true },
+  { id: 'panel', slug: 'lithophane-frame', az: 0.18, el: 0.1, zoom: 0, card: { az: 0.55, el: 0.12, zoom: -1 } },
+  { id: 'cylinder', slug: 'lithophane-cylinder-lamp', az: 3.0, el: 0.16, zoom: 1, card: { az: 3.0, el: -0.5, zoom: 0 } },
+  { id: 'arc', slug: 'lithophane-arc', az: 0.4, el: 0.22, zoom: 0, card: { az: 0.5, el: -0.45, zoom: -1 } },
+  { id: 'polygon', slug: 'lithophane-polygon-lamp', az: 0.5, el: 0.18, zoom: 0, card: { az: 0.3, el: -0.5, zoom: -1 } },
   { id: 'shade', slug: 'lithophane-lampshade', az: 3.0, el: 0.02, zoom: 1, minGlow: 0.0002 },
-  { id: 'sphere', slug: 'lithophane-ball-lamp', az: 0.55, el: 0.2, zoom: 1 },
-  { id: 'ornament', slug: 'lithophane-ornament', az: 0.5, el: 0.25, zoom: 0 },
+  { id: 'sphere', slug: 'lithophane-ball-lamp', az: 0.55, el: 0.2, zoom: 1, card: { az: 0.55, el: -0.3, zoom: 0 } },
+  { id: 'ornament', slug: 'lithophane-ornament', az: 0.5, el: 0.25, zoom: 0, card: { az: -0.55, el: -0.15, zoom: -1 } },
   { id: 'heart', slug: 'lithophane-heart', az: 0.3, el: 0.14, zoom: 0 },
 ];
 
@@ -511,7 +513,7 @@ async function main(): Promise<void> {
 
           for (const shot of SHOTS.filter((s) => kindWanted(s.kind))) {
             await stageShot(page, shot.w, shot.h);
-            await aimCamera(page, shape, shot.w, shot.h);
+            await aimCamera(page, shot.kind === 'card' ? (shape.card ?? shape) : shape, shot.w, shot.h);
             const hidden = await hideUi(page);
             // the pinned canvas fills exactly (0, 0, w, h) and covers everything else,
             // so a clipped capture is the shot of the canvas, taken over CDP

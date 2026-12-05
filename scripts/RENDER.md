@@ -53,7 +53,9 @@ visible; a bad shot fails the run instead of checking in.
 Single shapes: `npm run render:shapes -- cylinder sphere`. The camera angle
 per shape (azimuth and elevation in radians, plus an optional zoom-out) is the
 `SHAPES` table at the top of `scripts/render-shapes.ts`; tune it there when a
-view does not please.
+view does not please. A row's `card` entry gives the shape-picker card its own
+angle, seen higher or turned, so the shapes stay apart at 52 px; a negative
+elevation raises the camera.
 
 ## Notes
 
