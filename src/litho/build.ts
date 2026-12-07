@@ -3,7 +3,7 @@
 import type { BuildResult, PanelSlot, ParamValues, PartOutput, Vec3 } from '../core/types';
 import { prism, toMeshData, type Kernel } from '../geometry/kernel';
 import { BASE, colourMap, compensate, DEFAULT_FILAMENTS, LAYER, separator, type ColourMap, type RGB } from './colour';
-import { heightMap, outlinePoints, panelMesh, wrapMesh, type Luminance, type PanelSpec } from './mesh';
+import { heightMap, outlinePoints, panelMesh, profileAt, wrapMesh, type Luminance, type PanelSpec } from './mesh';
 import { arcFins, supportFins } from './supports';
 
 /** Grid spacing per quality setting (mm); the live preview always uses PREVIEW_RES. */
@@ -34,22 +34,36 @@ export function photoSlots(slots: PanelSlot[], p: ParamValues): { id: string; sl
  * Same-size strips side by side all the way round, the first centred on the front (u = 0.5,
  * see heightMap), the rest following on to the right; a missing one is white.
  */
-export function stitchRound(strips: (Luminance | undefined)[]): Luminance {
+export function stitchRound(strips: (Luminance | undefined)[], opts: { blend?: boolean; turn?: boolean } = {}): Luminance {
   const { cols: c, rows } = strips.find((s) => s)!;
   const n = strips.length, cols = c * n;
-  const shift = Math.round((c * (n - 1)) / 2);
+  // the first photo turned to the front (only all the way round: a part band keeps its order)
+  const shift = opts.turn === false ? 0 : Math.round((c * (n - 1)) / 2);
   const data = new Float32Array(cols * rows);
+  const at = (k: number, x: number, y: number) => {
+    const s = strips[((k % n) + n) % n];
+    return s ? s.data[y * c + Math.min(c - 1, Math.max(0, x))] : 1;
+  };
+  // blended: each photo fades into the next over a few percent of its width either side of their
+  // seam (each edge held as it is beyond the photo), so no hard line shows between them
+  const b = opts.blend ? Math.max(1, Math.round(c * 0.06)) : 0;
+  const wraps = opts.turn !== false;
   // shortcut: grayscale only, the round shapes have no colour pictures; carry rgb when one does
-  strips.forEach((s, k) => {
+  for (let k = 0; k < n; k++)
     for (let y = 0; y < rows; y++)
-      for (let x = 0; x < c; x++) data[y * cols + ((k * c + x + shift) % cols)] = s ? s.data[y * c + x] : 1;
-  });
+      for (let x = 0; x < c; x++) {
+        let v = at(k, x, y);
+        const right = c - x, left = x + 1;
+        if (b && right <= b && (wraps || k < n - 1)) v += (at(k + 1, x - c, y) - v) * (0.5 - right / (2 * b) + 0.5 / b);
+        else if (b && left <= b && (wraps || k > 0)) v += (at(k - 1, c + x, y) - v) * (0.5 - left / (2 * b) + 0.5 / b);
+        data[y * cols + ((k * c + x + shift) % cols)] = v;
+      }
   return { cols, rows, data };
 }
 
 /** The lamp view's numbers for a ball: projection, the band's latitudes, a front picture's half width. */
-function sphereProjection(rm: number, s: { band: [number, number]; sMid: number; projection?: 'band' | 'conformal' | 'front'; half?: number; blend?: number; around?: number }) {
-  return { projection: s.projection ?? 'band', lat: [(s.band[0] + s.sMid) / rm, (s.band[1] + s.sMid) / rm] as [number, number], half: s.half ?? 0, blend: s.blend ?? 0, around: s.around ?? 2 * Math.PI };
+function sphereProjection(rm: number, s: { band: [number, number]; sMid: number; projection?: 'band' | 'conformal' | 'front'; half?: number; blend?: number; around?: number; flip?: boolean; squash?: number }) {
+  return { projection: s.projection ?? 'band', lat: [(s.band[0] + s.sMid) / rm, (s.band[1] + s.sMid) / rm] as [number, number], half: s.half ?? 0, blend: s.blend ?? 0, around: s.around ?? 2 * Math.PI, flip: !!s.flip, squash: s.squash ?? 1 };
 }
 
 /** Where a slot's lithophane moves in the exploded view: its slot's own offset, or out of its face (a top up, a round one up). */
@@ -123,12 +137,40 @@ function colourSolid(slot: PanelSlot, area: { width: number; height: number }, c
   return mesh;
 }
 
+/** How much of the difference in light between rows the picture makes up for, and the most it may change a row. */
+const EVEN = { share: 0.5, min: 0.4, max: 2.5 };
+
+/**
+ * A picture round a profile lit from one point on its axis (a 3D tree over a tea light): each
+ * row's brightness scaled for the light that reaches it (falling off with the distance squared
+ * and the angle), so the near rows are toned down and the far ones brought up. Rows that would
+ * need more than white stay white. Other slots get their picture as it is.
+ */
+export function evenLight(lum: Luminance, slot: PanelSlot, p: ParamValues): Luminance {
+  const prof = slot.wrap?.profile;
+  if (!prof || prof.light === undefined) return lum;
+  const area = pictureArea(slot, p);
+  const E = Array.from({ length: lum.rows }, (_, j) => {
+    const y = area.height / 2 - ((j + 0.5) * area.height) / lum.rows;
+    const [r, z, , nr, nz] = profileAt(prof, y + slot.height / 2);
+    const dz = z - prof.light!, d2 = r * r + dz * dz;
+    return Math.max((r * nr + dz * nz) / Math.sqrt(d2), 0.15) / d2;
+  });
+  const mid = [...E].sort((a, b) => a - b)[Math.floor(E.length / 2)];
+  const data = new Float32Array(lum.data.length);
+  for (let j = 0; j < lum.rows; j++) {
+    const gain = Math.min(EVEN.max, Math.max(EVEN.min, (mid / E[j]) ** EVEN.share));
+    for (let i = 0; i < lum.cols; i++) data[j * lum.cols + i] = Math.min(1, lum.data[j * lum.cols + i] * gain);
+  }
+  return { ...lum, data };
+}
+
 export function addLithophanes(k: Kernel, r: BuildResult, p: ParamValues, pictures: Record<string, Luminance>, resolution: number): void {
   for (const slot of r.slots) {
     // a slot whose picture goes into another one's relief has none of its own
     if (slot.pictureOf) continue;
     const back = slot.wrap?.sphere?.back ? (pictures.back ?? null) : null;
-    let lum = pictures[slot.id];
+    let lum = pictures[slot.id] ? evenLight(pictures[slot.id], slot, p) : pictures[slot.id];
     if (!lum && !back) continue;
     const colour = inColour(slot, p);
     const area = pictureArea(slot, p);
@@ -146,6 +188,7 @@ export function addLithophanes(k: Kernel, r: BuildResult, p: ParamValues, pictur
       wrapOpen: slot.wrap?.open,
       outline: slot.outline,
       coneSlope: slot.wrap?.slope,
+      profile: slot.wrap?.profile,
       sphere: slot.wrap?.sphere,
     };
     const hm = heightMap(spec, lum ?? null, back);
@@ -171,10 +214,12 @@ export function addLithophanes(k: Kernel, r: BuildResult, p: ParamValues, pictur
       explode: out,
       // (an outline has no straight bottom edge to stand on, nor straight sides for the fins:
       // it prints lying, the picture up)
-      printRotation: o || colour ? [0, 0, 0] : slot.upsideDown ? [-90, 0, 0] : [90, 0, 0],
+      printRotation: (o && !slot.upright) || colour ? [0, 0, 0] : slot.upsideDown ? [-90, 0, 0] : [90, 0, 0],
+      // no slicer supports: inside a ball or a cylinder they could never come out, and flat
+      // panels get the app's own breakaway fins
       slicer: colour
-        ? { sparse_infill_density: '100%', layer_height: String(LAYER), brim_type: 'outer_only', brim_width: '5' }
-        : { sparse_infill_density: '100%', brim_type: 'no_brim' },
+        ? { sparse_infill_density: '100%', layer_height: String(LAYER), brim_type: 'outer_only', brim_width: '5', enable_support: '0' }
+        : { sparse_infill_density: '100%', brim_type: 'no_brim', enable_support: '0' },
     };
     r.parts = r.parts.filter((x) => x.id !== `panel-${slot.id}`);
     const grid: [number, number] = slot.wrap && !slot.wrap.open ? [hm.cols - 1, hm.rows] : [hm.cols, hm.rows];

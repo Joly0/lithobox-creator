@@ -17,6 +17,8 @@ interface ParamBase {
   advanced?: boolean;
   /** Shown only when this returns true for the current values. */
   visibleIf?: (p: ParamValues) => boolean;
+  /** A warning under the setting while `when` holds (a safety note, e.g. LED tea lights only). */
+  warn?: { when: (p: ParamValues) => boolean; key: string };
 }
 
 export interface NumberParam extends ParamBase {
@@ -131,7 +133,7 @@ export interface PartOutput {
   /** For relief parts on a ball (centre at the mesh origin): normals point out from it. */
   wrapSphere?: boolean;
   /** For relief parts on a ball: how the photo is laid on it (see litho/mesh.ts sphereUV). */
-  sphereProjection?: { projection: 'band' | 'conformal' | 'front'; lat: [number, number]; half: number; blend: number; around: number };
+  sphereProjection?: { projection: 'band' | 'conformal' | 'front'; lat: [number, number]; half: number; blend: number; around: number; flip: boolean; squash: number };
 }
 
 /**
@@ -153,9 +155,13 @@ export interface PanelSlot {
    * `open`: an arc over part of the way round (`width` is its length at half the thickness),
    * with side margins and side walls.
    */
-  wrap?: { radius: number; open?: boolean; slope?: number; sphere?: SphereSlot };
+  wrap?: { radius: number; open?: boolean; slope?: number; sphere?: SphereSlot; profile?: WrapProfile };
   /** Print this picture upside down (its top edge on the bed), e.g. a shade with a rim at the top. */
   upsideDown?: boolean;
+  /** An outlined picture that still prints standing (its shape brings its own supports). */
+  upright?: boolean;
+  /** What the picture is on (a tree's tier), for designs drawn to fit it. */
+  kind?: string;
   /** Where the lithophane moves in the exploded view, when not the usual way out of its slot. */
   explode?: Vec3;
   /** A flat picture that is not rectangular: its outline inside width × height (see Outline). */
@@ -192,8 +198,14 @@ export interface SphereSlot {
   /** 'band' and 'conformal': how far round the picture reaches (radians). */
   around?: number;
   picture: [number, number];
+  /** The ball hangs neck up, turned half over from how it is built: the photo is laid on it turned half round, so it reads upright as it hangs. */
+  flip?: boolean;
   /** 'front': the back half shows a second picture (slot 'back'), the ball turned half round. */
   back?: boolean;
+  /** A bauble stretched or squashed along its axis: its height over its width (1 a ball). */
+  squash?: number;
+  /** The plain parts outside the picture as a picture tone (1 white, thin: a lamp lets the most light out; a bauble's are a middle tone, so they do not outshine the picture). */
+  caps?: number;
 }
 
 /**
@@ -208,6 +220,21 @@ export interface Outline {
   points?: [number, number][];
   /** For a mask with `points`: how far inside the outline the picture stays (its margin). */
   inset?: number;
+  /** Which of the named outlines it is (a tree, a bell), for designs drawn to fit it. */
+  kind?: string;
+}
+
+/**
+ * A surface of revolution other than a cone (a 3D tree): the back's profile from the bottom up,
+ * as [radius, height (panel y), wave weight], and waves round it (`waves` of them, the radius
+ * `amp` more and less where the weight is 1). The picture's height is measured along it.
+ */
+export interface WrapProfile {
+  points: [number, number, number][];
+  waves: number;
+  amp: number;
+  /** The light's height on the axis (panel y): the picture is evened out for how much reaches each row. */
+  light?: number;
 }
 
 export interface BuildResult {

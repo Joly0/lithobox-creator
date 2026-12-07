@@ -95,7 +95,7 @@ export const panelShape: ShapeDefinition = {
       const parts: PartOutput[] = [{ id: 'panel-front', mesh: toMeshData(stand), color: COLORS.panel, explode: [0, 0, 0], printRotation: [0, 0, 0], preview: true, ghost: true }];
       if (bool(p, 'loop')) {
         // printed with the picture as one object (standing, like the picture), in its panel space
-        const ring = hangingLoop(k, { high: H / 2, low: H / 2 }, T, num(p, 'loopHole'));
+        const ring = hangingLoop(k, { high: H / 2, low: H / 2 }, T, num(p, 'loopHole'), 2, undefined, bool(p, 'loopHook'));
         parts.push({ id: 'loop', object: 'litho-front', mesh: toMeshData(ring), matrix: slot.matrix, color: COLORS.panel, explode: [0, 0, 0], printRotation: [90, 0, 0] });
       }
       return { parts, slots: [slot], warnings: [], info: [panelInfo] };

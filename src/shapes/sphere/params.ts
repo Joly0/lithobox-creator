@@ -2,10 +2,17 @@ import type { ParamGroup, ParamValues } from '../../core/types';
 import { boxGroups, COLOUR_KEYS } from '../box/params';
 import { clearanceGroup, fromBox, keys, powerGroup } from '../common/params';
 
-/** Standing on its own cut rim (over an existing lamp fitting), or in a base with a lamp. */
-export const MOUNTS = ['standalone', 'base'];
+/** Standing on its own cut rim (over an existing lamp fitting), in a base with a lamp, or hanging on a fairy light string. */
+export const MOUNTS = ['standalone', 'base', 'fairy'];
 
 export const standalone = (p: ParamValues) => p.mount === 'standalone';
+/** A bauble: neck up, with a screw cap that either clamps one bulb of a light string or carries its own loop. */
+export const fairy = (p: ParamValues) => p.mount === 'fairy';
+/** The cap clamps one bulb (the ball hangs on the string), or hangs the ball on a loop with a light string inside. */
+export const clampCap = (p: ParamValues) => fairy(p) && p.capStyle !== 'loop' && p.capStyle !== 'string';
+export const loopCap = (p: ParamValues) => fairy(p) && p.capStyle === 'loop';
+/** For a string with its LEDs moulded into the wire: a loop of the string goes in, the cap slides on from the side. */
+export const stringCap = (p: ParamValues) => fairy(p) && p.capStyle === 'string';
 export const onBase = (p: ParamValues) => p.mount === 'base';
 export const basePuck = (p: ParamValues) => onBase(p) && p.tableLamp === 'puck';
 export const baseSocket = (p: ParamValues) => onBase(p) && p.tableLamp === 'socket';
@@ -22,7 +29,7 @@ export const sphereGroups: ParamGroup[] = [
     id: 'panels',
     params: [
       { key: 'sphereDiameter', type: 'number', default: 200, min: 60, max: 300, step: 0.5, unit: 'mm' },
-      { key: 'sphereHeight', type: 'number', default: 185, min: 40, max: 300, step: 0.5, unit: 'mm' },
+      { key: 'sphereHeight', type: 'number', default: 185, min: 40, max: 300, step: 0.5, unit: 'mm', visibleIf: (p) => !fairy(p) },
       fromBox('panelThickness', () => true),
       { key: 'bandBottom', type: 'number', default: -40, min: -80, max: 70, step: 1, unit: 'deg' },
       { key: 'bandTop', type: 'number', default: 55, min: -70, max: 85, step: 1, unit: 'deg' },
@@ -33,6 +40,8 @@ export const sphereGroups: ParamGroup[] = [
       { key: 'frontBlend', type: 'number', default: 50, min: 0, max: 100, step: 5, unit: '%', visibleIf: (p) => p.projection !== 'conformal' },
       // a second photo on the back half (seen from behind)
       { key: 'backPhoto', type: 'bool', default: false, visibleIf: (p) => p.projection === 'front' },
+      // several photos side by side round the band, fading into each other
+      { key: 'pictureCount', type: 'number', default: 1, min: 1, max: 4, step: 1, visibleIf: (p) => p.projection !== 'front' },
     ],
   },
   // a ball stands on its own while it prints: no support fins
@@ -44,6 +53,22 @@ export const sphereGroups: ParamGroup[] = [
     params: [
       { key: 'mount', type: 'select', default: 'standalone', options: MOUNTS },
       { key: 'cableHole', type: 'bool', default: true, visibleIf: standalone },
+      { key: 'capStyle', type: 'select', default: 'clamp', options: ['clamp', 'string', 'loop'], visibleIf: fairy },
+      // the clamping cap: the bulb it holds and the slit the wire slides in by; the loop cap: the neck's opening
+      { key: 'bulbDiameter', type: 'number', default: 6, min: 2.5, max: 12, step: 0.5, unit: 'mm', visibleIf: clampCap },
+      { key: 'wireSlot', type: 'number', default: 2.2, min: 1, max: 4, step: 0.1, unit: 'mm', advanced: true, visibleIf: clampCap },
+      // the string cap: the string's wire, and the LED moulded into it (along the wire, and across)
+      { key: 'stringWire', type: 'number', default: 4, min: 1.5, max: 6, step: 0.1, unit: 'mm', visibleIf: stringCap },
+      { key: 'stringLedLength', type: 'number', default: 10, min: 3, max: 20, step: 0.5, unit: 'mm', visibleIf: stringCap },
+      { key: 'stringLedWidth', type: 'number', default: 6, min: 1.5, max: 12, step: 0.5, unit: 'mm', visibleIf: stringCap },
+      // an oval bauble: its height over its width, squashed below 100 %, stretched above
+      { key: 'baubleHeight', type: 'number', default: 100, min: 70, max: 140, step: 5, unit: '%', visibleIf: fairy },
+      { key: 'neckHole', type: 'number', default: 24, min: 12, max: 40, step: 0.5, unit: 'mm', visibleIf: loopCap },
+      // a battery string's wire cannot be threaded through a hole (its battery box is on it): a
+      // slit down to the cap's rim lets it slide in from the side
+      { key: 'wireExit', type: 'select', default: 'slit', options: ['slit', 'hole'], visibleIf: loopCap },
+      { key: 'loopHook', type: 'bool', default: false, visibleIf: loopCap },
+      { key: 'threadClearance', type: 'number', default: 0.4, min: 0.1, max: 1, step: 0.05, unit: 'mm', advanced: true, visibleIf: fairy },
       { key: 'tableLamp', type: 'select', default: 'puck', options: ['puck', 'socket'], visibleIf: onBase },
       { key: 'socket', type: 'select', default: 'e27', options: ['e27', 'e14'], visibleIf: baseSocket },
       { key: 'socketInside', type: 'bool', default: false, visibleIf: baseSocket },
@@ -56,7 +81,7 @@ export const sphereGroups: ParamGroup[] = [
   {
     id: 'base',
     params: [
-      ...keys(basePuck, 'baseHeight', 'lampDiameter', 'lampSeatDepth', 'steelDisc', 'discDiameter', 'discDepth', 'discKeepClear'),
+      ...keys(basePuck, 'baseHeight', 'lampKind', 'lampDiameter', 'lampSeatDepth', 'steelDisc', 'discDiameter', 'discDepth', 'discKeepClear'),
       fromBox('baseGroove', onBase, { default: 4 }),
       { key: 'baseRim', type: 'number', default: 6, min: 2, max: 30, step: 0.5, unit: 'mm', advanced: true, visibleIf: onBase },
       { key: 'baseFeet', type: 'bool', default: false, visibleIf: (p) => onBase(p) && !(basePuck(p) && p.powerBase === true) },

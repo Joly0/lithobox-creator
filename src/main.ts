@@ -12,8 +12,10 @@ import { getShape, shapes } from './shapes';
 import { ParamPanel } from './ui/panel';
 import { PicturesPanel } from './ui/pictures';
 import { PresetChips, ShapePicker } from './ui/shapepicker';
+import { CHRISTMAS, ChristmasRow } from './ui/christmas';
+import { christmasSeason } from './ui/season';
 import { loadLastShape, loadSettings, saveSettings } from './ui/storage';
-import { colourPicture, inColour, photoSlots, pictureArea, PREVIEW_RES, QUALITY_RES, stitchRound, thinnest } from './litho/build';
+import { colourPicture, evenLight, inColour, photoSlots, pictureArea, PREVIEW_RES, QUALITY_RES, stitchRound, thinnest } from './litho/build';
 import { sampleLuminance, sampleSize } from './litho/image';
 import { triangleEstimate, type Luminance } from './litho/mesh';
 import { browserFamily } from './ui/browser';
@@ -143,7 +145,13 @@ const client = new GeometryClient(
     if (printView) void showPrintView();
     else viewer.setParts(r.parts);
     updateLampMaps();
-    pictures.setSlots(photoSlots(r.slots, values).map((s) => ({ id: s.id, width: s.width, height: s.height, outline: s.slot.outline, margin: values.lithoMargin as number })));
+    pictures.setSlots(photoSlots(r.slots, values).map((s) => ({ id: s.id, width: s.width, height: s.height, outline: s.slot.outline, margin: values.lithoMargin as number, kind: s.slot.kind })));
+    // a Christmas card's design, once the sides it fits are built (an earlier build may still come in)
+    if (pendingDesign && pictures.slotsFit(pendingDesign)) {
+      const d = pendingDesign;
+      pendingDesign = null;
+      void pictures.useDesign(d);
+    }
     applyGhosts();
     hasReliefs = r.parts.some((p) => p.relief);
     document.body.classList.toggle('has-pictures', hasReliefs);
@@ -252,15 +260,42 @@ setStep('design');
 // A pick of the card that is checked already does nothing, like the old dropdown: its
 // change event never fired for the option that was selected.
 const shapePicker = new ShapePicker($('shapes'), shape.id, (id) => {
-  if (id === shape.id) return;
+  // the shape's own card takes the outline back from a Christmas card of the same shape
+  if (id === shape.id) {
+    christmasPicked = null;
+    syncChristmas();
+    return;
+  }
   setShape(id);
   track('shape', { shape: shape.id });
 });
 $('shapeRow').hidden = shapes.length < 2;
 
+// ------------------------------------------------------------ Christmas row
+// In season: ready-made ornaments, each a shape, a size and one of our designs (put on only
+// when there is no photo yet, so a pick never replaces the visitor's own).
+let pendingDesign: string | null = null;
+let christmasPicked: string | null = null;
+const christmasRow = new ChristmasRow($('christmas'), (card) => {
+  if (card.shape !== shape.id) setShape(card.shape);
+  pickPreset(card.preset);
+  if (card.values) {
+    values = sanitize(shape, { ...values, ...card.values });
+    panels.forEach((p) => p.setValues(values));
+    rebuild();
+  }
+  if (card.design && !pictures.placements.size) pendingDesign = card.design;
+  christmasPicked = card.id;
+  syncChristmas();
+  track('christmas', { card: card.id });
+});
+$('christmasRow').hidden = !christmasSeason();
+if (christmasSeason()) christmasRow.render();
+
 function renderShapes(): void {
   shapePicker.setSelected(shape.id);
   shapePicker.render();
+  if (christmasSeason()) christmasRow.render();
 }
 
 /** Switch to another shape, with the given settings or the ones last used for it. */
@@ -289,6 +324,21 @@ function renderPresets(): void {
 /** Show the preset the current values match, or "your own size". */
 function syncPreset(): void {
   chips.sync(matchingPreset(shape, values)?.id ?? null);
+  syncChristmas();
+}
+
+/**
+ * The Christmas card picked last keeps the outline while the settings still match it (its shape,
+ * its preset's values and its own); the shape card has it otherwise.
+ */
+function syncChristmas(): void {
+  const card = CHRISTMAS.find((c) => c.id === christmasPicked);
+  // the card's preset with its own values on top (a house's size overrides the preset's)
+  const want = card && card.shape === shape.id ? { ...shape.presets?.find((x) => x.id === card.preset)?.values, ...card.values } : null;
+  const still = !!want && Object.entries(want).every(([k, v]) => values[k] === v);
+  if (!still) christmasPicked = null;
+  christmasRow.sync(christmasPicked);
+  shapePicker.setSelected(christmasPicked ? '' : shape.id);
 }
 
 // The preset picked last for this shape, remembered in this browser: each setting's reset goes
@@ -492,7 +542,8 @@ function updateLampMaps(): void {
     const slot = last.slots.find((s) => s.id === id)!;
     const area = pictureArea(slot, values);
     // as in src/litho/build.ts: the thickness range, and a colour picture's stacks
-    let lum = grid, tint: LampMap['tint'];
+    // a tree's picture evened for the light, as it is built (evenLight in src/litho/build.ts)
+    let lum = evenLight(grid, slot, values), tint: LampMap['tint'];
     if (inColour(slot, values)) {
       const key = ['colourLayers', 'filamentCyan', 'filamentMagenta', 'filamentYellow'].map((k) => values[k]).join() + `:${slot.thickness}:${area.width}x${area.height}`;
       let c = colourCache.get(grid);
@@ -544,7 +595,9 @@ function pictureGrids(resolution: number): Record<string, Luminance> {
     if (ids.length < 2) continue;
     const strips = ids.map((id) => out[id]);
     for (const id of ids) delete out[id];
-    if (strips.some((g) => g)) out[s.id] = stitchRound(strips);
+    // a ball's photos fade into each other, and turn only when they go all the way round
+    const ball = s.wrap?.sphere;
+    if (strips.some((g) => g)) out[s.id] = stitchRound(strips, ball ? { blend: true, turn: (ball.around ?? 2 * Math.PI) > 2 * Math.PI - 1e-6 } : {});
   }
   return out;
 }

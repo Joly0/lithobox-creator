@@ -17,4 +17,8 @@ describe('translations', () => {
       expect(Object.entries(loc).filter(([, v]) => /[–—]/.test(v)).map(([k]) => k)).toEqual([]);
     });
   }
+  it('every preset has its short chip label', () => {
+    const presets = Object.keys(en).filter((k) => /^shape\.\w+\.preset\.\w+$/.test(k));
+    expect(presets.filter((k) => !(`${k}.chip` in en))).toEqual([]);
+  });
 });

@@ -4,7 +4,7 @@ import type { Outline } from '../../core/types';
 import { box, cylinder, type Kernel, type Manifold } from '../../geometry/kernel';
 import { outlinePoints } from '../../litho/mesh';
 
-export const OUTLINES = ['circle', 'star', 'hexagon', 'heart'];
+export const OUTLINES = ['circle', 'star', 'hexagon', 'heart', 'tree', 'bell', 'snowflake', 'snowflakeBroad', 'snowflakeRound', 'gingerbread'];
 
 /** Area of a polygon: positive when its corners run anticlockwise. */
 const area = (pts: [number, number][]) => pts.reduce((s, [x, y], i) => s + x * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * y, 0) / 2;
@@ -80,10 +80,93 @@ function clipBelow(pts: [number, number][], c: number): [number, number][] {
   return out;
 }
 
-/** An outline `size` across for one of OUTLINES (a heart is as tall as wide, pointed). */
+/** A right half (x >= 0, top to bottom) mirrored into a closed outline, scaled to `height`. */
+function mirrored(half: [number, number][], height: number): [number, number][] {
+  const left = half.filter(([x]) => x > 0).reverse().map(([x, y]): [number, number] => [-x, y]);
+  const ys = half.map((q) => q[1]), s = height / (Math.max(...ys) - Math.min(...ys));
+  return tidy([...half, ...left].map(([x, y]) => [x * s, y * s]));
+}
+
+/** A Christmas tree, `height` tall: three tiers and a trunk (about 0.84 as wide as tall). */
+export const treePoints = (height: number) =>
+  mirrored([[0, 1], [0.2, 0.78], [0.1, 0.78], [0.32, 0.5], [0.18, 0.5], [0.42, 0.18], [0.09, 0.18], [0.09, 0], [0, 0]], height);
+
+/** A bell, `height` tall, with the clapper below its rim. */
+export const bellPoints = (height: number) =>
+  mirrored([[0, 1], [0.1, 0.99], [0.18, 0.95], [0.23, 0.86], [0.26, 0.7], [0.29, 0.5], [0.35, 0.32], [0.44, 0.2], [0.5, 0.15], [0.5, 0.1], [0.1, 0.1], [0.09, 0.04], [0.05, 0.005], [0, 0]], height);
+
+/** A gingerbread man, `height` tall: round head, arms out, legs apart. Its head: centre height and radius (of `height`). */
+export const GINGER_HEAD = { cy: 0.79, r: 0.2 };
+export function gingerbreadPoints(height: number): [number, number][] {
+  const { cy, r } = GINGER_HEAD;
+  // the head's right half, from the top round to the neck
+  const head: [number, number][] = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI / 2 - (i * Math.PI * 0.78) / 10;
+    head.push([r * Math.cos(a), cy + r * Math.sin(a)]);
+  }
+  return mirrored([...head, [0.13, 0.56], [0.38, 0.53], [0.45, 0.49], [0.45, 0.43], [0.4, 0.4], [0.2, 0.38], [0.22, 0.22], [0.33, 0.06], [0.31, 0], [0.19, 0], [0.07, 0.16], [0, 0.17]], height);
+}
+
+/** A snowflake `size` across its arms' tips: a hexagonal core and six arms, each with a branch to either side (60 corners, within the lamp view's MASK_POINTS). */
+export function snowflakePoints(size: number): [number, number][] {
+  const R = size / 2, hw = R * 0.12, ri = hw / Math.tan(Math.PI / 6);
+  // one arm along +u from the core, right side up to the tip, then the left side back (v mirrored)
+  const right: [number, number][] = [[ri, -hw], [0.45 * R, -hw], [0.62 * R, -0.24 * R], [0.7 * R, -0.18 * R], [0.58 * R, -hw]];
+  const arm: [number, number][] = [...right, [R, 0], ...right.slice(1).reverse().map(([u, v]): [number, number] => [u, -v])];
+  const out: [number, number][] = [];
+  for (let k = 0; k < 6; k++) {
+    const a = Math.PI / 2 + (k * Math.PI) / 3, c = Math.cos(a), s = Math.sin(a);
+    // the core's corner between two arms is the first point of the next arm's right side
+    for (const [u, v] of arm) out.push([u * c - v * s, u * s + v * c]);
+  }
+  return tidy(out);
+}
+
+/** Six copies of one arm (its points along +u), the first pointing up. */
+function sixArms(arm: [number, number][]): [number, number][] {
+  const out: [number, number][] = [];
+  for (let k = 0; k < 6; k++) {
+    const a = Math.PI / 2 + (k * Math.PI) / 3, c = Math.cos(a), s = Math.sin(a);
+    for (const [u, v] of arm) out.push([u * c - v * s, u * s + v * c]);
+  }
+  return out;
+}
+
+/** The arm's right side, the tip, then the right side mirrored back (without its first point). */
+const mirroredArm = (right: [number, number][], tip: number): [number, number][] => [...right, [tip, 0], ...right.slice(1).reverse().map(([u, v]): [number, number] => [u, -v])];
+
+/** A snowflake with broad arms, more room in the middle for a photo (60 corners). */
+export function snowflakeBroadPoints(size: number): [number, number][] {
+  const R = size / 2, hw = R * 0.2, ri = hw / Math.tan(Math.PI / 6);
+  return tidy(sixArms(mirroredArm([[ri, -hw], [0.55 * R, -hw], [0.7 * R, -0.3 * R], [0.8 * R, -0.22 * R], [0.7 * R, -0.12 * R]], R)));
+}
+
+/** A snowflake as a round medallion with six short crystal arms, the most room for a photo (60 corners). */
+export function snowflakeRoundPoints(size: number): [number, number][] {
+  const R = size / 2, r = 0.62 * R, hw = 0.11 * R, a0 = Math.asin(hw / r);
+  // each arm (an arrowhead crystal), back onto the disc's rim, then three rim points to the next one
+  const arm: [number, number][] = [...mirroredArm([[r * Math.cos(a0), -hw], [0.78 * R, -hw], [0.86 * R, -0.17 * R]], R), [r * Math.cos(a0), hw], ...[1, 2, 3].map((i): [number, number] => {
+    const t = a0 + (i / 4) * (Math.PI / 3 - 2 * a0);
+    return [r * Math.cos(t), r * Math.sin(t)];
+  })];
+  return tidy(sixArms(arm));
+}
+
+/** An outline `size` across for one of OUTLINES (a heart is as tall as wide, pointed; a tree, bell and gingerbread man are `size` tall). */
 export function outlineFor(kind: string, size: number, flat = 0): Outline {
+  return { ...outlineShape(kind, size, flat), kind };
+}
+
+function outlineShape(kind: string, size: number, flat: number): Outline {
   if (kind === 'star') return { radius: size / 2, cy: 0, points: starPoints(size) };
   if (kind === 'heart') return { radius: size / 2, cy: 0, points: heartPoints(size, size * 0.9, flat) };
+  if (kind === 'tree') return { radius: size / 2, cy: 0, points: treePoints(size) };
+  if (kind === 'bell') return { radius: size / 2, cy: 0, points: bellPoints(size) };
+  if (kind === 'gingerbread') return { radius: size / 2, cy: 0, points: gingerbreadPoints(size) };
+  if (kind === 'snowflake') return { radius: size / 2, cy: 0, points: snowflakePoints(size) };
+  if (kind === 'snowflakeBroad') return { radius: size / 2, cy: 0, points: snowflakeBroadPoints(size) };
+  if (kind === 'snowflakeRound') return { radius: size / 2, cy: 0, points: snowflakeRoundPoints(size) };
   // a hexagon with a flat top and bottom, `size` across its corners
   if (kind === 'hexagon') return { radius: (size / 2) * Math.cos(Math.PI / 6), sides: 6, cy: 0 };
   return { radius: size / 2, cy: 0 };
@@ -121,17 +204,29 @@ export function loopAnchor(o: Outline, pts: [number, number][], width: number): 
 export const loopWidth = (hole: number) => hole + 2 * Math.max(2.5, hole * 0.5);
 
 /**
+ * A hook's opening in a loop round (0, 0) of outer radius `r` (hole `hole`, `thick` across): a
+ * gap out to the side, level with the loop's middle and above it. Hanging, the string bears on
+ * the loop's top; to slip out it would have to drop to the middle against its pull, then go
+ * sideways, so it stays on, and goes on without threading.
+ */
+export function hookGap(k: Kernel, r: number, hole: number, thick: number): Manifold {
+  const w = Math.max(1.2, hole * 0.45);
+  return box(k, [0, 0, -thick / 2 - 1], [r + 1, w, thick / 2 + 1]);
+}
+
+/**
  * A hanging loop in panel space, as thick as the picture: a tab from below the outline's top edge
  * (`at.low`, `overlap` into the picture's margin) up to a ring whose hole (`hole` mm) starts 1 mm
  * above the edge's highest point, so a ribbon always goes through, whatever the outline.
  * With the `outline` given, the loop keeps off the picture: it covers only the margin band
  * (`overlap` wide) inside the edge, also beside a dip such as a heart's, where the edge rises.
  */
-export function hangingLoop(k: Kernel, at: { high: number; low: number }, thick: number, hole: number, overlap = 2, outline?: [number, number][]): Manifold {
+export function hangingLoop(k: Kernel, at: { high: number; low: number }, thick: number, hole: number, overlap = 2, outline?: [number, number][], hook = false): Manifold {
   const r = loopWidth(hole) / 2;
   const cy = at.high + 1 + hole / 2;
   const tab = box(k, [-r, at.low - overlap, -thick / 2], [r, cy, thick / 2]);
-  const loop = cylinder(k, 0, cy, -thick / 2, thick, r).add(tab).subtract(cylinder(k, 0, cy, -thick / 2 - 1, thick + 2, hole / 2));
+  let loop = cylinder(k, 0, cy, -thick / 2, thick, r).add(tab).subtract(cylinder(k, 0, cy, -thick / 2 - 1, thick + 2, hole / 2));
+  if (hook) loop = loop.subtract(hookGap(k, r, hole, thick).translate([0, cy, 0]));
   if (!outline) return loop;
   const picture = new k.CrossSection([outline]).offset(-overlap, 'Round').extrude(thick + 2).translate([0, 0, -thick / 2 - 1]);
   return loop.subtract(picture);

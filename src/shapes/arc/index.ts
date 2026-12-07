@@ -8,7 +8,7 @@
 import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { box, cylinder, prism, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
-import { applyFrontText, cableCuts, cableSlot, type CableSlot, curvedText, lampCuts, puckLamp, roundSlotMatrix } from '../common/base';
+import { applyFrontText, cableCuts, cableSlot, type CableSlot, curvedText, lampCuts, puckLamp, roundSlotMatrix, seatDiameter } from '../common/base';
 import { ensureFont } from '../../geometry/text';
 import { buildPowerTray, PILLAR, powerFit, POWER_LIMITS, POWER_WARNS, POWER_LEDGE, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo } from '../common/power';
 import { SOCKET_FLOOR } from '../panel/layout';
@@ -90,7 +90,7 @@ export function arcLayout(p: ParamValues): ArcLayout {
   let cable: CableSlot | null = null;
   if (base) {
     if (groove + num(p, 'lampSeatDepth') > baseTop - 1) warnings.push({ key: 'warn.baseTooThin' });
-    const lampR = num(p, 'lampDiameter') / 2;
+    const lampR = seatDiameter(p) / 2;
     // the lamp sits behind the picture's middle, inside the curve
     lampY = -(rIn - gap - LAMP_GAP - lampR);
     // and must fit between the arc's ends
@@ -100,7 +100,7 @@ export function arcLayout(p: ParamValues): ArcLayout {
     cable = cableSlot(p, yBack - lampY - 2, warnings);
   } else if (stand) {
     // the flat stand's upright holder behind the picture's middle, inside the curve
-    const lampR = num(p, 'lampDiameter') / 2;
+    const lampR = seatDiameter(p) / 2;
     const wall = num(p, 'wallThickness');
     const floor = bool(p, 'steelDisc') ? Math.max(wall, num(p, 'discDepth') + 1.2) : wall;
     const w = 2 * (lampR + wall);
@@ -249,7 +249,7 @@ export const arcShape: ShapeDefinition = {
       if (t?.volume) parts.push({ id: 'text-base', object: 'base', extruder: 2, mesh: mesh(t.volume), color: COLORS.text, explode: [0, 0, 0], printRotation: [0, 0, 0] });
       // a puck light standing upright in the cup, its face a little in front of the holder
       const seat = num(p, 'holderDepth');
-      const lampR = num(p, 'lampDiameter') / 2 - 2;
+      const lampR = seatDiameter(p) / 2 - 2;
       const lampFront = H.front + seat - Math.min(16, seat + num(p, 'lampDistance') - 2);
       const lamp = cylY(k, 0, lampFront, H.front + seat, H.lampZ, lampR);
       parts.push({ id: 'lamp', mesh: mesh(lamp), color: COLORS.lamp, explode: [0, 30, 40], printRotation: [0, 0, 0], preview: true, ghost: true, light: [0, lampFront + shift, H.lampZ] });

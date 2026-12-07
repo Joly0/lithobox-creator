@@ -1,7 +1,7 @@
 // Flat panel dimensions: the light box (base and hood round the picture) and the open stand.
 import { bool, num, round } from '../../core/shape';
 import type { Message, ParamValues } from '../../core/types';
-import { cableSlot, type CableSlot } from '../common/base';
+import { cableSlot, type CableSlot, seatDiameter } from '../common/base';
 import { PILLAR, powerFit, POWER_LEDGE, POWER_WALL, powerLayout, type PowerLayout } from '../common/power';
 import { jointLayout, type JointLayout, type LatchFace, type Socket } from '../common/lid';
 
@@ -93,7 +93,7 @@ export function panelLayout(p: ParamValues): PanelLayout {
   // (and between the corner blocks that hold the hood's closure)
   const block = post + BLOCK;
   const room = Math.min(chamberBack - chamberFront, outerX - 2 * (wall + fit), outerX - 2 * block) - 2;
-  if (num(p, 'lampDiameter') > room)
+  if (seatDiameter(p) > room)
     warnings.push({ key: 'warn.lampTooBig', vars: { max: round(room) } });
   // the cable hole stops short of the back wall's ledge
   const cable = cableSlot(p, chamberBack - fit - 1.5 - lampY, warnings);
@@ -171,7 +171,7 @@ export function standLayout(p: ParamValues): StandLayout {
   const wall = num(p, 'wallThickness');
   const groove = num(p, 'baseGroove');
   const baseTop = num(p, 'baseHeight');
-  const lampR = num(p, 'lampDiameter') / 2;
+  const lampR = seatDiameter(p) / 2;
   // the cup floor also takes the steel disc recess
   const floor = bool(p, 'steelDisc') ? Math.max(wall, num(p, 'discDepth') + 1.2) : wall;
 
@@ -231,7 +231,7 @@ export function seatLayout(p: ParamValues): SeatLayout {
   const inset = num(p, 'faceInset');
   const groove = num(p, 'baseGroove');
   const baseTop = num(p, 'baseHeight');
-  const lampDiameter = num(p, 'lampDiameter');
+  const lampDiameter = seatDiameter(p);
   const lampR = lampDiameter / 2;
 
   const outerX = Math.max(panelW + 2 * (SIDE + wgap), lampDiameter + 2 * SIDE);

@@ -13,7 +13,9 @@ const cable = (p: ParamValues) => p.cableMode !== 'none';
 export const hasCableChannel = (p: ParamValues) => cable(p) && p.cableChannel === true;
 const channel = hasCableChannel;
 const power = (p: ParamValues) => p.powerBase === true;
-const disc = (p: ParamValues) => p.steelDisc === true;
+// an LED tea light has no steel disc and its own seat size (seatDiameter in common/base.ts)
+const puck = (p: ParamValues) => p.lampKind !== 'tealight';
+const disc = (p: ParamValues) => puck(p) && p.steelDisc === true;
 const pocket = (p: ParamValues) => power(p) && p.bankPocket === true;
 const sw = (...t: string[]) => (p: ParamValues) => power(p) && t.includes(p.switchType as string);
 const led = (p: ParamValues) => power(p) && p.ledWindow === true;
@@ -43,7 +45,9 @@ export const boxGroups: ParamGroup[] = [
       { key: 'rectangular', type: 'bool', default: false },
       { key: 'sideWidth', type: 'number', default: 156, min: 40, max: 300, step: 0.5, unit: 'mm', visibleIf: rect },
       { key: 'panelThickness', type: 'number', default: 3.2, min: 1, max: 8, step: 0.1, unit: 'mm' },
-      { key: 'topPanel', type: 'bool', default: true },
+      { key: 'topPanel', type: 'bool', default: true, visibleIf: (p) => p.roof !== true },
+      // a little house: a snowy gable roof instead of the lid (no top picture then)
+      { key: 'roof', type: 'bool', default: false },
       { key: 'slotEngage', type: 'number', default: 4, min: 2, max: 10, step: 0.5, unit: 'mm', advanced: true },
     ],
   },
@@ -102,9 +106,10 @@ export const boxGroups: ParamGroup[] = [
     id: 'base',
     params: [
       { key: 'baseHeight', type: 'number', default: 10, min: 5, max: 60, step: 0.5, unit: 'mm' },
-      { key: 'lampDiameter', type: 'number', default: 64, min: 20, max: 200, step: 0.5, unit: 'mm' },
+      { key: 'lampKind', type: 'select', default: 'puck', options: ['puck', 'tealight'], warn: { when: (p) => p.lampKind === 'tealight', key: 'warn.ledOnly' } },
+      { key: 'lampDiameter', type: 'number', default: 64, min: 20, max: 200, step: 0.5, unit: 'mm', visibleIf: puck },
       { key: 'lampSeatDepth', type: 'number', default: 1, min: 0, max: 20, step: 0.5, unit: 'mm' },
-      { key: 'steelDisc', type: 'bool', default: false },
+      { key: 'steelDisc', type: 'bool', default: false, visibleIf: puck },
       // a measured disc (35 × 0.8 mm, as it came with the user's magnetic bulbs)
       { key: 'discDiameter', type: 'number', default: 35, min: 5, max: 120, step: 0.5, unit: 'mm', visibleIf: disc },
       { key: 'discDepth', type: 'number', default: 0.8, min: 0.2, max: 5, step: 0.1, unit: 'mm', visibleIf: disc },

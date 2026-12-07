@@ -42,7 +42,7 @@ export const arcGroups: ParamGroup[] = [
   {
     id: 'base',
     params: [
-      ...keys(withFoot, 'baseHeight', 'lampDiameter'),
+      ...keys(withFoot, 'baseHeight', 'lampKind', 'lampDiameter'),
       fromBox('lampSeatDepth', withBase),
       ...keys(withFoot, 'steelDisc', 'discDiameter', 'discDepth'),
       fromBox('discKeepClear', withBase),

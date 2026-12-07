@@ -91,7 +91,7 @@ export const heartShape: ShapeDefinition = {
       const pts = outlinePoints(o);
       // into the margin only, never over the picture
       const margin = typeof p.lithoMargin === 'number' ? p.lithoMargin : 2;
-      const ring = hangingLoop(k, loopAnchor(o, pts, loopWidth(num(p, 'loopHole'))), T, num(p, 'loopHole'), margin, pts);
+      const ring = hangingLoop(k, loopAnchor(o, pts, loopWidth(num(p, 'loopHole'))), T, num(p, 'loopHole'), margin, pts, bool(p, 'loopHook'));
       // printed with the heart, lying flat like it, as one object
       r.parts.push({ id: 'loop', object: 'litho-front', mesh: toMeshData(ring), matrix: slot.matrix, color: COLORS.litho, explode: [0, 0, 0], printRotation: [0, 0, 0] });
     }

@@ -59,7 +59,7 @@ export async function loadPhoto(file: Blob, name = (file as File).name ?? 'photo
   return { id, name, bitmap, blob: file };
 }
 
-function canvas(w: number, h: number): OffscreenCanvas | HTMLCanvasElement {
+export function canvas(w: number, h: number): OffscreenCanvas | HTMLCanvasElement {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
   const c = document.createElement('canvas');
   c.width = w;

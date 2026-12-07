@@ -3,7 +3,7 @@
 import { bool, num, round } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { box, cylinder, prism, roundedRect, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
-import { applyFrontText, frontText, slotMatrix } from '../common/base';
+import { applyFrontText, frontText, slotMatrix, seatDiameter } from '../common/base';
 import { PILLAR, powerFit, POWER_LEDGE, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo, rectTray } from '../common/power';
 import { COLORS, NOTCH, SOCKET_FLOOR, type StandLayout, standLayout } from './layout';
 
@@ -51,7 +51,7 @@ export function standGroove(
 }
 
 export function buildHolder(k: Kernel, p: ParamValues, S: HolderDims): Manifold {
-  const lampR = num(p, 'lampDiameter') / 2;
+  const lampR = seatDiameter(p) / 2;
   const seat = num(p, 'holderDepth');
   const hw = S.holderW / 2;
   // upright post with a round top round the cup
@@ -108,7 +108,7 @@ export function buildStand(k: Kernel, p: ParamValues, panelInfo: Message, outlin
   parts.push({ id: 'panel-front', mesh: toMeshData(stand), color: COLORS.panel, explode: [0, -70, 0], printRotation: [0, 0, 0], preview: true, ghost: true });
   // a puck light in the cup, its face a little in front of the holder
   const seat = num(p, 'holderDepth');
-  const lampR = num(p, 'lampDiameter') / 2 - 2;
+  const lampR = seatDiameter(p) / 2 - 2;
   const lampFront = S.holderFront + seat - Math.min(16, seat + num(p, 'lampDistance') - 2);
   const lamp = cylY(k, 0, lampFront, S.holderFront + seat, S.lampZ, lampR);
   // the puck stands upright, so its light comes from its face, not its top

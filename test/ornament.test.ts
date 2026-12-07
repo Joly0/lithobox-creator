@@ -4,8 +4,8 @@ import type { MeshData } from '../src/core/types';
 import { loadKernel, withScope, type Kernel } from '../src/geometry/kernel';
 import { addLithophanes } from '../src/litho/build';
 import { insideOutline, outlinePoints, type Luminance } from '../src/litho/mesh';
-import { OUTLINES, heartPoints, loopAnchor, loopWidth } from '../src/shapes/common/outlines';
-import { ornamentShape } from '../src/shapes/ornament';
+import { OUTLINES, heartPoints, loopAnchor, loopWidth, outlineFor } from '../src/shapes/common/outlines';
+import { footLegs, ornamentShape } from '../src/shapes/ornament';
 import { MASK_POINTS } from '../src/ui/viewer';
 
 const grey: Luminance = { cols: 32, rows: 32, data: new Float32Array(32 * 32).fill(0.5) };
@@ -15,7 +15,7 @@ describe('ornament', () => {
   for (const outline of OUTLINES)
     it(`${outline}: cut to its outline, lying flat, loop joined and open`, async () => {
       const k = await loadKernel();
-      const p = sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline });
+      const p = sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, ornamentStand: 'none' });
       withScope(() => {
         const r = ornamentShape.build(k, p);
         const slot = r.slots[0];
@@ -65,7 +65,7 @@ describe('hanging loop', () => {
   for (const outline of OUTLINES)
     it(`keeps off the picture of a ${outline}`, async () => {
       const k = await loadKernel();
-      const p = sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, loop: true });
+      const p = sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, loop: true, ornamentStand: 'none' });
       withScope(() => {
         const r = ornamentShape.build(k, p);
         const loop = solid(k, r.parts.find((x) => x.id === 'loop')!.mesh);
@@ -78,3 +78,58 @@ describe('hanging loop', () => {
       });
     });
 });
+
+describe('universal foot', () => {
+  it('is the same foot under every ornament, and each stands in its grooves', async () => {
+    const k = await loadKernel();
+    const feet = new Set<number>();
+    for (const outline of OUTLINES)
+      withScope(() => {
+        const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, ornamentSize: 80 }));
+        const base = r.parts.find((x) => x.id === 'base')!;
+        feet.add(base.mesh.positions.length);
+        const legs = footLegs(outlinePoints(outlineFor(outline, 80)));
+        expect(legs.length, outline).toBeGreaterThan(0);
+        // a pointed or round figure leans on its middle groove, a gingerbread man on his feet only
+        if (outline === 'gingerbread') expect(legs.map((l) => l.x)).toEqual([-22, 22]);
+      });
+    expect(feet.size).toBe(1);
+  });
+
+  it('clicks its legs into the grooves without running into the foot, the star sunk so they hide', async () => {
+    const k = await loadKernel();
+    for (const outline of OUTLINES)
+      withScope(() => {
+        const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, ornamentSize: 80 }));
+        const at = (id: string) => {
+          const part = r.parts.find((x) => x.id === id)!;
+          const s = solid(k, part.mesh);
+          return part.matrix ? s.transform(part.matrix as Parameters<typeof s.transform>[0]) : s;
+        };
+        const legs = at('legs'), base = at('base');
+        // the ridges stand out past the grooves' walls, so no overlap means the channels are there
+        expect(legs.intersect(base).volume(), outline).toBeLessThan(1e-6);
+        if (outline === 'star') expect(legs.boundingBox().max[2] - base.boundingBox().max[2]).toBeLessThanOrEqual(0.5 + 1e-6);
+      });
+  });
+
+  it('prints standing in a cradle that only touches the figure at its tab tips', async () => {
+    const k = await loadKernel();
+    for (const outline of OUTLINES)
+      withScope(() => {
+        const p = sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, ornamentSize: 80 });
+        const r = ornamentShape.build(k, p);
+        addLithophanes(k, r, p, { front: grey }, 0.5);
+        const of = (id: string) => solid(k, r.parts.find((x) => x.id === id)!.mesh);
+        expect(r.parts.find((x) => x.id === 'litho-front')!.printRotation, outline).toEqual([90, 0, 0]);
+        const cradle = of('cradle');
+        // never into the loop or the figure: the tabs only touch its edge, as the fins touch a panel
+        expect(cradle.intersect(of('loop')).volume(), outline).toBeLessThan(1e-6);
+        expect(cradle.intersect(of('litho-front')).volume(), outline).toBeLessThan(1e-3);
+        // but they do reach it: grown by a hair, the cradle meets the figure at every tab
+        const near = cradle.intersect(of('litho-front').add(of('litho-front').translate([0.02, 0, 0])).add(of('litho-front').translate([-0.02, 0, 0])).add(of('litho-front').translate([0, 0.02, 0])).add(of('litho-front').translate([0, -0.02, 0])));
+        expect(near.volume(), outline).toBeGreaterThan(0);
+      });
+  });
+});
+

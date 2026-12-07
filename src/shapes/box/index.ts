@@ -157,6 +157,26 @@ function applyText(m: Manifold, g: TextGeometry, target: Target): Manifold {
 
 // ------------------------------------------------------------------ slots + previews
 
+/** The roof's eaves: how far they reach out over the side walls (mm), rising at 45°. */
+const EAVES = 5;
+
+/**
+ * A house's roof instead of the lid: the lid's plate with its grooves over the walls, a gable
+ * roof on it (45° both ways, the eaves' undersides too) and a chimney. It sits on the walls in
+ * its grooves and prints the right way up, nothing overhanging more than 45°.
+ */
+function buildRoof(k: Kernel, p: ParamValues, L: BoxLayout): Manifold {
+  const plate = prism(roundedRect(k, L.outerX, L.outerY, num(p, 'cornerRadius')), L.lidBottom, L.lidTop).subtract(k.Manifold.union(panelEnvelopes(k, L, L.gap + 0.3)));
+  const z0 = L.lidTop, half = L.outerX / 2, eave = half + EAVES;
+  const gable = new k.CrossSection([[[-half, z0], [half, z0], [eave, z0 + EAVES], [0, z0 + EAVES + eave], [-eave, z0 + EAVES]]]);
+  // the gable in x (across) and z (up), run front to back: the gable over the front wall's door
+  const roof = gable.extrude(L.outerY).translate([0, 0, -L.outerY / 2]).rotate([90, 0, 0]);
+  // the chimney on the right slope, from inside the roof up past the roof's height there
+  const cw = Math.max(6, L.outerY * 0.12), cx = half * 0.45, top = z0 + EAVES + eave - cx + cw * 0.9;
+  const chimney = box(k, [cx - cw / 2, L.outerY * 0.15, z0 + 1], [cx + cw / 2, L.outerY * 0.15 + cw, top]);
+  return k.Manifold.union([plate, roof, chimney]);
+}
+
 function panelSlots(L: BoxLayout, top: boolean): PanelSlot[] {
   const zc = (L.panelBottom + L.panelTop) / 2;
   const slots: PanelSlot[] = [
@@ -210,12 +230,17 @@ export const boxShape: ShapeDefinition = {
     if (str(p, 'baseText').trim() || str(p, 'topText').trim()) await ensureFont(str(p, 'textFont'));
   },
   build(k, p): BuildResult {
+    // a house has its roof where the lid and its top picture would be
+    const roof = bool(p, 'roof');
+    if (roof) p = { ...p, topPanel: false };
     const L = boxLayout(p);
     const joint = boxJoint(k, p, L);
     const text = textGeometry(k, p, L);
     const parts: PartOutput[] = [
       { id: 'body', mesh: toMeshData(applyText(buildBody(k, p, L, joint), text, 'body')), color: COLORS.body, explode: [0, 0, 0], printRotation: [0, 0, 0] },
-      { id: 'lid', mesh: toMeshData(applyText(buildLid(k, p, L, joint), text, 'lid')), color: COLORS.lid, explode: [0, 0, 130], printRotation: [180, 0, 0],
+      roof
+        ? { id: 'lid', mesh: toMeshData(buildRoof(k, p, L)), color: COLORS.lid, explode: [0, 0, 130], printRotation: [0, 0, 0] }
+        : { id: 'lid', mesh: toMeshData(applyText(buildLid(k, p, L, joint), text, 'lid')), color: COLORS.lid, explode: [0, 0, 130], printRotation: [180, 0, 0],
         // solid lid like the original recommends: infill patterns would cast shadows
         slicer: { sparse_infill_density: '100%' } },
     ];
@@ -225,6 +250,8 @@ export const boxShape: ShapeDefinition = {
       parts.push({ id: v.id, object: v.target, extruder: 2, mesh: toMeshData(v.solid), color: COLORS.text, explode: host.explode, printRotation: host.printRotation });
     }
     const slots = panelSlots(L, bool(p, 'topPanel'));
+    // a house's walls take the house design (boards, lit windows, a door on the front)
+    if (roof) for (const s of slots) s.kind = 'wall';
     parts.push(...previewParts(k, p, L, slots));
 
     const height = L.totalHeight + (L.power ? L.power.height - L.power.seat : 0);
