@@ -76,6 +76,10 @@ export function lampMaterial(panelNormal: THREE.Vector3, reach: number, minT: nu
       halfW: { value: proj?.half ?? 0 },
       blend: { value: proj?.blend ?? 0 },
       around: { value: proj?.around ?? 2 * Math.PI },
+      // a hanging ball's photo is laid on it turned half round (SphereWrap.flip in mesh.ts)
+      flipUv: { value: proj?.flip ? 1 : 0 },
+      // an oval bauble: its height over its width, undone to find a pixel's latitude
+      squash: { value: proj?.squash ?? 1 },
       sphere: { value: sphere ? 1 : 0 },
     },
     vertexShader: `uniform vec3 lampPos; uniform vec3 panelN; uniform float reach; uniform float wrapR; uniform float sphere;
@@ -106,7 +110,7 @@ export function lampMaterial(panelNormal: THREE.Vector3, reach: number, minT: nu
       uniform sampler2D map; uniform float hasMap; uniform sampler2D tint; uniform float hasTint; uniform sampler2D mapBack; uniform float hasBack; uniform vec2 pic; uniform float t0; uniform float tMax; uniform float curve; uniform float wrapR;
       uniform float maskN; uniform float maskR; uniform float maskCy;
       uniform vec2 maskPts[${MASK_POINTS}]; uniform int maskCount; uniform float maskInset;
-      uniform float sphere; uniform float projMode; uniform float lat0; uniform float lat1; uniform float halfW; uniform float blend; uniform float around;
+      uniform float sphere; uniform float flipUv; uniform float squash; uniform float projMode; uniform float lat0; uniform float lat1; uniform float halfW; uniform float blend; uniform float around;
       // a front picture's distance from its middle for a point c radians away (frontRadius in mesh.ts)
       float frontR(float c) { return (1.0 - blend) * sin(c) + blend * 2.0 * tan(c * 0.5); }
       // the band evened out towards the front (evened in mesh.ts)
@@ -159,13 +163,22 @@ export function lampMaterial(panelNormal: THREE.Vector3, reach: number, minT: nu
         if (abs(sy.x) < abs(dy.x)) dy.x = sy.x;
         return textureGrad(map, uv, dx, dy).r;
       }
+      // inside a closed ball the light bounces round the white shell: no part of it is unlit, also
+      // where the bulb in the neck only grazes it (the shoulder under the neck)
+      float fill(float e) { return sphere > 0.5 ? max(e, 0.6) : e; }
       void main() {
         #include <clipping_planes_fragment>
         // seen from the lamp's side (vN points the way the light travels): plain lit plastic.
         // The picture only shows on the far side; without this both faces showed it, which the
         // print view, where every part can be seen from all round, made plain.
-        if (dot(cameraPosition - vWorld, vN) < 0.0) {
-          vec3 lit = light * (irradiance(vWorld, normalize(vN)) / max(vIrr0, 1e-4));
+        // (a closed ball is always seen from outside, lit from inside, also where its bulb sits
+        // above the shoulder)
+        // round a cylinder, a cone or a tree that is its smooth inside (no relief), whichever way it
+        // leans: a direction straight out from the axis says the wrong side where a tree's layers
+        // lean, seen from above
+        bool lampSide = wrapR > 0.0 ? vT < 1e-3 : dot(cameraPosition - vWorld, vN) < 0.0;
+        if (sphere < 0.5 && lampSide) {
+          vec3 lit = light * fill(irradiance(vWorld, normalize(vN)) / max(vIrr0, 1e-4));
           lit = min(1.25 * lit / (1.0 + 0.25 * lit), vec3(1.0));
           gl_FragColor = vec4(pow(lit, vec3(1.0 / 2.2)), 1.0);
           return;
@@ -184,7 +197,7 @@ export function lampMaterial(panelNormal: THREE.Vector3, reach: number, minT: nu
           bool front = true;
           if (sphere > 0.5) {
             // a ball: longitude and latitude of this pixel, then the projection (sphereUV in mesh.ts)
-            vec3 d = normalize(vObj);
+            vec3 d = normalize(vec3(vObj.x, vObj.y / squash, vObj.z));
             float lam = atan(d.x, d.z), phi = asin(clamp(d.y, -1.0, 1.0));
             // a second photo on the back half: the ball turned half round (heightMap in mesh.ts)
             if (hasBack > 0.5 && projMode > 1.5 && abs(lam) > 1.5707963) {
@@ -206,13 +219,14 @@ export function lampMaterial(panelNormal: THREE.Vector3, reach: number, minT: nu
               float top = evened(lat1 - pm), bottom = evened(lat0 - pm);
               uv = vec2(evened(lam) / evened(0.5 * around) * 0.5 + 0.5, (top - evened(phi - pm)) / (top - bottom));
             }
+            if (flipUv > 0.5) uv = vec2(1.0) - uv;
           }
           bool inside = front && uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0 && inMask(vLocal);
           // outside the picture the relief's own thickness: a margin, or a ball's plain caps
           t = inside ? thick(rear ? texture(mapBack, uv).r : pictureAt(uv)) : vT;
           if (inside && hasTint > 0.5) filt = texture(tint, uv).rgb;
         }
-        vec3 lin = light * (irradiance(vWorld, normalize(vN)) / max(vIrr0, 1e-4)) * exp(-absorb * max(t - t0, 0.0)) * filt;
+        vec3 lin = light * fill(irradiance(vWorld, normalize(vN)) / max(vIrr0, 1e-4)) * exp(-absorb * max(t - t0, 0.0)) * filt;
         lin = min(1.25 * lin / (1.0 + 0.25 * lin), vec3(1.0));
         gl_FragColor = vec4(pow(lin, vec3(1.0 / 2.2)), 1.0);
       }`,

@@ -12,7 +12,7 @@ import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { box, cylinder, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
 import { ensureFont } from '../../geometry/text';
-import { annulus, applyFrontText, bulbShape, cableCuts, cableSlot, type CableSlot, curvedText, DRUM_WALL, lampCuts, puckLamp, roundSlotMatrix, SOCKET_PLATE, socketDrumCuts } from '../common/base';
+import { annulus, applyFrontText, bulbShape, cableCuts, cableSlot, type CableSlot, curvedText, DRUM_WALL, lampCuts, puckLamp, roundSlotMatrix, SOCKET_PLATE, socketDrumCuts, seatDiameter } from '../common/base';
 import { PILLAR, powerFit, POWER_LEDGE, POWER_LIMITS, POWER_WARNS, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo, roundTray } from '../common/power';
 import { cone, foot, footTop, pendant, shadeGroups, table, tablePuck, tableSocket } from './params';
 
@@ -91,7 +91,7 @@ export function shadeLayout(p: ParamValues): ShadeLayout {
   if (table(p) && !tableSocket(p)) {
     if (groove + num(p, 'lampSeatDepth') > baseTop - 1) warnings.push({ key: 'warn.baseTooThin' });
     const room = 2 * (rBi - gap) - 2;
-    if (num(p, 'lampDiameter') > room) warnings.push({ key: 'warn.lampTooBig', vars: { max: round(room) } });
+    if (seatDiameter(p) > room) warnings.push({ key: 'warn.lampTooBig', vars: { max: round(room) } });
     cable = cableSlot(p, rBi - gap - 1.5, warnings);
   }
   let power: PowerLayout | null = null;

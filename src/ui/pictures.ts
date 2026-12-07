@@ -5,6 +5,8 @@
 import { has, t } from '../i18n';
 import { round } from '../core/shape';
 import { DEFAULT_EDIT, loadPhoto, samplePhoto, type Photo, type PictureEdit, type Placement } from '../litho/image';
+import { designPhoto, designsFor } from '../litho/designs';
+import { christmasSeason } from './season';
 import { deletePhoto, loadPhotos, loadValue, savePhoto, saveValue, type StoredPhoto } from './storage';
 import { button, cleanEdit, pictureEditor, THUMB } from './editor';
 import { maskKey, paintPhoto, paintPlacement, type SlotInfo } from './paint';
@@ -239,7 +241,7 @@ export class PicturesPanel {
       demo.className = 'link pic-demo';
       demo.textContent = t('pictures.samples');
       demo.addEventListener('click', () => void this.useSamples());
-      lib.append(empty, fills, progress(), demo, file);
+      lib.append(empty, fills, progress(), demo, ...this.designsBlock(), file);
       return lib;
     }
 
@@ -296,7 +298,7 @@ export class PicturesPanel {
     const tip = document.createElement('p');
     tip.className = 'hint';
     tip.textContent = t(touch ? 'pictures.libraryHintTouch' : 'pictures.libraryHint');
-    lib.append(head, progress(), grid, tip, clearAll, file);
+    lib.append(head, progress(), grid, tip, ...this.designsBlock(), clearAll, file);
     return lib;
   }
 
@@ -324,6 +326,57 @@ export class PicturesPanel {
     // new photos fill the sides that are still empty, in order
     const queue = [...added];
     for (const s of this.slots) if (!this.placements.has(s.id) && queue.length) this.place(s.id, queue.shift()!);
+    this.render();
+    this.changed();
+  }
+
+  /** In the Christmas season: our own designs, any picture's and those drawn for its outline. */
+  private designsBlock(): HTMLElement[] {
+    if (!christmasSeason()) return [];
+    const ids = [...new Set(this.slots.flatMap((s) => designsFor(s).map((d) => d.id)))];
+    if (!ids.length) return [];
+    const box = document.createElement('div');
+    box.className = 'pic-designs';
+    const title = document.createElement('p');
+    title.className = 'hint';
+    title.textContent = t('pictures.designs');
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    for (const id of ids) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.textContent = t(`design.${id}`);
+      chip.disabled = this.adding !== null;
+      chip.addEventListener('click', () => void this.useDesign(id));
+      chips.append(chip);
+    }
+    box.append(title, chips);
+    return [box];
+  }
+
+  /** Whether a side of the current shape takes design `id`. */
+  slotsFit(id: string): boolean {
+    return this.slots.some((s) => designsFor(s).some((d) => d.id === id));
+  }
+
+  /** Put design `id` on every side that has no photo yet (or the first side when all have one); a fitted design only where it fits. */
+  async useDesign(id: string): Promise<void> {
+    const fits = this.slots.filter((s) => designsFor(s).some((d) => d.id === id));
+    const empty = fits.filter((s) => !this.placements.has(s.id));
+    const targets = empty.length ? empty : fits.slice(0, 1);
+    // a design for any picture is the same everywhere: one photo; a fitted one is drawn per side
+    let shared: Photo | null = null;
+    for (const s of targets) {
+      const fitted = !!designsFor(s).find((d) => d.id === id)?.kinds;
+      const photo: Photo = fitted || !shared ? await designPhoto(id, s, t(`design.${id}`)) : shared;
+      if (!fitted) shared = photo;
+      if (!this.library.includes(photo)) {
+        this.library.push(photo);
+        void savePhoto({ id: photo.id, name: photo.name, blob: photo.blob });
+      }
+      this.place(s.id, photo);
+    }
     this.render();
     this.changed();
   }

@@ -14,6 +14,46 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-07',
+    headline: {
+      en: 'Christmas: baubles, ornaments, a little house and a 3D tree, with our own designs.',
+      de: 'Weihnachten: Christbaumkugeln, Anhänger, ein kleines Haus und ein 3D-Baum, mit eigenen Motiven.',
+      fr: 'Noël : boules, décorations, une petite maison et un sapin 3D, avec nos propres motifs.',
+      es: 'Navidad: bolas, adornos, una casita y un árbol 3D, con nuestros propios diseños.',
+      it: 'Natale: palline, decorazioni, una casetta e un albero 3D, con i nostri motivi.',
+    },
+    items: [
+      {
+        en: 'A Christmas row above the shapes: a bauble, ornaments, a little house and a 3D tree, each ready with one of our designs. Pick one and download, or add your own photo.',
+        de: 'Eine Weihnachtsreihe über den Formen: eine Kugel, Anhänger, ein kleines Haus und ein 3D-Baum, jeweils fertig mit einem unserer Motive. Auswählen und herunterladen, oder ein eigenes Foto nehmen.',
+        fr: 'Une rangée Noël au-dessus des formes : une boule, des décorations, une petite maison et un sapin 3D, chacun prêt avec un de nos motifs. Choisissez et téléchargez, ou ajoutez votre propre photo.',
+        es: 'Una fila de Navidad sobre las formas: una bola, adornos, una casita y un árbol 3D, cada uno listo con uno de nuestros diseños. Elige y descarga, o añade tu propia foto.',
+        it: 'Una fila di Natale sopra le forme: una pallina, decorazioni, una casetta e un albero 3D, ognuno pronto con uno dei nostri motivi. Scegli e scarica, o aggiungi una tua foto.',
+      },
+      {
+        en: 'The ball lamp becomes a Christmas bauble: a screw cap clamps it onto a fairy light, or a cap with a loop holds a small battery light string inside. It can be oval, carry up to four photos that fade into each other, and every loop can be an open hook.',
+        de: 'Die Kugellampe wird zur Christbaumkugel: Eine Schraubkappe klemmt sie an eine Lichterkette, oder eine Kappe mit Öse hält eine kleine Batterie-Lichterkette im Inneren. Sie kann oval sein, bis zu vier ineinander übergehende Fotos tragen, und jede Öse kann ein offener Haken sein.',
+        fr: 'La lampe boule devient une boule de Noël : un bouchon à vis la serre sur une guirlande lumineuse, ou un bouchon à boucle tient une petite guirlande à piles à l\'intérieur. Elle peut être ovale, porter jusqu\'à quatre photos fondues l\'une dans l\'autre, et chaque boucle peut être un crochet ouvert.',
+        es: 'La lámpara de bola se convierte en una bola de Navidad: un tapón de rosca la sujeta a una guirnalda de luces, o un tapón con anilla sostiene dentro una pequeña guirnalda de pilas. Puede ser ovalada, llevar hasta cuatro fotos fundidas entre sí, y cada anilla puede ser un gancho abierto.',
+        it: 'La lampada a sfera diventa una pallina di Natale: un tappo a vite la fissa a una catena di luci, oppure un tappo con anello tiene dentro una piccola catena di luci a batteria. Può essere ovale, portare fino a quattro foto sfumate l\'una nell\'altra, e ogni anello può essere un gancio aperto.',
+      },
+      {
+        en: 'New ornament shapes: a Christmas tree, a bell, three snowflakes and a gingerbread man, with your photo as his face if you like.',
+        de: 'Neue Anhängerformen: ein Weihnachtsbaum, eine Glocke, drei Schneeflocken und ein Lebkuchenmann, auf Wunsch mit deinem Foto als Gesicht.',
+        fr: 'Nouvelles formes de décorations : un sapin, une cloche, trois flocons et un bonhomme en pain d\'épices, avec votre photo comme visage si vous voulez.',
+        es: 'Nuevas formas de adornos: un árbol de Navidad, una campana, tres copos de nieve y un hombre de jengibre, con tu foto como cara si quieres.',
+        it: 'Nuove forme di decorazioni: un albero di Natale, una campana, tre fiocchi di neve e un omino di pan di zenzero, con la tua foto come viso se vuoi.',
+      },
+      {
+        en: 'Ornaments now stand on one universal foot with an LED tea light, and print standing for a sharper picture.',
+        de: 'Anhänger stehen jetzt auf einem Universalfuß mit LED-Teelicht und werden stehend gedruckt, für ein schärferes Bild.',
+        fr: 'Les décorations tiennent maintenant sur un pied universel avec une bougie LED, et s\'impriment debout pour une image plus nette.',
+        es: 'Los adornos ahora se sostienen en un pie universal con una vela LED, y se imprimen de pie para una imagen más nítida.',
+        it: 'Le decorazioni ora stanno su un piede universale con un lumino LED, e si stampano in piedi per un\'immagine più nitida.',
+      },
+    ],
+  },
+  {
     date: '2026-12-05',
     headline: {
       en: 'A new, simpler design, photos by touch on phones and four new guides.',

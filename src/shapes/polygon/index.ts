@@ -8,7 +8,7 @@
 import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { box, prism, toMeshData, type CrossSection, type Kernel, type Manifold } from '../../geometry/kernel';
-import { applyFrontText, cableCuts, cableSlot, type CableSlot, frontText, lampCuts, lidText, puckLamp, slotMatrix } from '../common/base';
+import { applyFrontText, cableCuts, cableSlot, type CableSlot, frontText, lampCuts, lidText, puckLamp, slotMatrix, seatDiameter } from '../common/base';
 import { ensureFont } from '../../geometry/text';
 import { buildPowerTray, PILLAR, powerFit, POWER_LIMITS, POWER_WARNS, POWER_LEDGE, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo } from '../common/power';
 import { applyLidJoint, jointGeometry, type JointGeometry, jointLayout, type JointLayout, type LatchFace, snapTabs, type Socket, TOP_SKIN, topLidNeeds } from '../common/lid';
@@ -145,7 +145,7 @@ export function polygonLayout(p: ParamValues): PolygonLayout {
   // inside the grooves: the circle the lamp and the cable hole must stay in
   const inner = plane - thick / 2 - gap;
   const cable = cableSlot(p, inner - 1.5, warnings);
-  if (num(p, 'lampDiameter') > 2 * inner - 2) warnings.push({ key: 'warn.lampTooBig', vars: { max: round(2 * inner - 2) } });
+  if (seatDiameter(p) > 2 * inner - 2) warnings.push({ key: 'warn.lampTooBig', vars: { max: round(2 * inner - 2) } });
   // battery tray: the same polygon grown by the tray's wall, a square pillar in each corner
   let power: PowerLayout | null = null;
   if (bool(p, 'powerBase')) {

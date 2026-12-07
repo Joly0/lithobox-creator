@@ -36,6 +36,8 @@ export const panelGroups: ParamGroup[] = [
       { key: 'lighting', type: 'select', default: 'box', options: LIGHTING },
       // the picture on its own can hang: a loop on top (the box's loop settings)
       { key: 'loop', type: 'bool', default: false, visibleIf: (p) => p.lighting === 'plain' },
+      // an open hook instead of the closed loop: it goes onto a string without threading
+      { key: 'loopHook', type: 'bool', default: false, visibleIf: (p) => p.lighting === 'plain' && p.loop === true },
       { key: 'loopHole', type: 'number', default: 5, min: 2, max: 12, step: 0.5, unit: 'mm', visibleIf: (p) => p.lighting === 'plain' && p.loop === true },
       { key: 'lightDepth', type: 'number', default: 70, min: 30, max: 200, step: 1, unit: 'mm', visibleIf: lightBox },
       { key: 'lampDistance', type: 'number', default: 40, min: 10, max: 150, step: 1, unit: 'mm', visibleIf: lightStand },
@@ -52,7 +54,7 @@ export const panelGroups: ParamGroup[] = [
   {
     id: 'base',
     params: [
-      ...keys(withLamp, 'baseHeight', 'lampDiameter'),
+      ...keys(withLamp, 'baseHeight', 'lampKind', 'lampDiameter'),
       fromBox('lampSeatDepth', lightBox),
       ...keys(withLamp, 'steelDisc', 'discDiameter', 'discDepth'),
       fromBox('discKeepClear', lightBox),

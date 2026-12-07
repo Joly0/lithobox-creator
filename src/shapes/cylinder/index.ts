@@ -7,7 +7,7 @@
 import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { cylinder, prism, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
-import { annulus, applyFrontText, cableCuts, cableSlot, type CableSlot, curvedText, lampCuts, lidText, puckLamp, ringText, roundSlotMatrix } from '../common/base';
+import { annulus, applyFrontText, cableCuts, cableSlot, type CableSlot, curvedText, lampCuts, lidText, puckLamp, ringText, roundSlotMatrix, seatDiameter } from '../common/base';
 import { ensureFont } from '../../geometry/text';
 import { PILLAR, powerFit, POWER_LEDGE, POWER_LIMITS, POWER_WARNS, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo, roundTray } from '../common/power';
 import { snapTabs, TOP_SKIN, topLidNeeds } from '../common/lid';
@@ -68,7 +68,7 @@ export function cylinderLayout(p: ParamValues): CylinderLayout {
     if (groove + num(p, 'lampSeatDepth') > baseTop - 1) warnings.push({ key: 'warn.baseTooThin' });
     // the lamp must fit inside the cylinder
     const room = 2 * (rIn - gap) - 2;
-    if (num(p, 'lampDiameter') > room) warnings.push({ key: 'warn.lampTooBig', vars: { max: round(room) } });
+    if (seatDiameter(p) > room) warnings.push({ key: 'warn.lampTooBig', vars: { max: round(room) } });
     // the cable hole stays inside the ring groove
     cable = cableSlot(p, rIn - gap - 1.5, warnings);
   }

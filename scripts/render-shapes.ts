@@ -433,12 +433,67 @@ async function uiShots(shape: ShapeShot): Promise<void> {
   }
 }
 
+/** The Christmas row's cards (src/ui/christmas.ts), each seen from the angle of the shape it is. */
+const CHRISTMAS_CARDS: { id: string; angle: { az: number; el: number; zoom: number }; design: boolean }[] = [
+  { id: 'bauble', angle: { az: 0.55, el: 0.1, zoom: 0 }, design: true },
+  ...['star', 'tree', 'bell', 'snowflake'].map((id) => ({ id, angle: { az: 0.3, el: 0.14, zoom: 0 }, design: true })),
+  { id: 'gingerbread', angle: { az: 0.3, el: 0.14, zoom: 0 }, design: false },
+  { id: 'tree3d', angle: { az: 0.55, el: 0.2, zoom: 0 }, design: true },
+  { id: 'house', angle: { az: 0.6, el: 0.25, zoom: 0 }, design: true },
+];
+
+/**
+ * One Christmas card, picked from the row in December (the row shows only then): its shape, size
+ * and our design come with the pick; a card without a design (a photo face) gets the sample
+ * pictures. Lit, then shot like the shape cards.
+ */
+async function christmasCard(browser: Browser, card: (typeof CHRISTMAS_CARDS)[number]): Promise<void> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  try {
+    await page.clock.setFixedTime(new Date('2026-12-10T12:00:00'));
+    await page.route(/api\.lithobox\.app/, (route) => route.abort());
+    await page.route(/feedback\.lithobox\.app/, (route) => route.abort());
+    await page.goto(appUrl);
+    await built(page);
+    await page.locator(`#christmas [data-christmas="${card.id}"]`).click();
+    if (card.design) {
+      // the design goes on after the new shape is built, then the fine build with it
+      await page.waitForFunction(() => document.querySelectorAll('#pictures .pic-cell').length > 0, null, { timeout: 60_000 });
+      await builtFine(page);
+    } else {
+      await built(page);
+      await noSampleLabels(page);
+      await page.locator('#tab-pictures').click();
+      await armBuild(page);
+      await page.locator('.pic-demo').click();
+      await built(page);
+      await builtFine(page);
+    }
+    await page.locator('#lamp').check();
+    await page.locator('#viewToggle').click();
+    if (await page.locator('#showLamp').isVisible()) await page.locator('#showLamp').uncheck();
+    await page.locator('#viewToggle').click();
+    await page.waitForTimeout(800);
+    await stageShot(page, 320, 320);
+    await aimCamera(page, card.angle, 320, 320);
+    await hideUi(page);
+    await capture(page, context, { w: 320, h: 320, maxBytes: 0 }, `christmas-${card.id}-card.jpg`, { bg: BACKGROUND, glowFloor: 0.0008 });
+    process.stdout.write('\n');
+  } finally {
+    await page.close();
+    await context.close();
+  }
+}
+
 async function main(): Promise<void> {
   if (!existsSync(resolve(root, 'dist/index.html')))
     throw new Error('no build found in dist/: run npm run build first');
   const wanted = process.argv.slice(2);
   const shapes = wanted.length ? SHAPES.filter((s) => wanted.includes(s.id)) : SHAPES;
-  if (!shapes.length) throw new Error(`no shape matches ${wanted.join(', ')}`);
+  // `christmas` renders the Christmas row's cards
+  const christmas = (!wanted.length || wanted.includes('christmas')) && kindWanted('card');
+  if (!shapes.length && !christmas) throw new Error(`no shape matches ${wanted.join(', ')}`);
 
   mkdirSync(outDir, { recursive: true });
 
@@ -559,6 +614,7 @@ async function main(): Promise<void> {
         if (shape.ui && kindWanted('ui')) await uiShots(shape);
         process.stdout.write('\n');
       }
+      if (christmas) for (const card of CHRISTMAS_CARDS) await christmasCard(browser, card);
     } finally {
       await browser.close();
     }

@@ -96,6 +96,11 @@ export class Viewer implements ModelViewer {
     this.controls.screenSpacePanning = true;
     // double-click a part: rotate around that spot from now on
     this.renderer.domElement.addEventListener('dblclick', (ev) => this.focusAt(ev));
+    // the middle button pans the view: keep the browser's autoscroll (which moves the whole,
+    // now taller, page) from starting with it
+    this.renderer.domElement.addEventListener('mousedown', (ev) => {
+      if (ev.button === 1) ev.preventDefault();
+    });
     this.scene.add(this.root);
     const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.6);
     this.scene.add(hemi);

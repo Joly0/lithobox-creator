@@ -39,6 +39,9 @@ self.onmessage = async (ev: MessageEvent<BuildRequest>) => {
       if (pictures && Object.keys(pictures).length) addLithophanes(k, r, params, pictures, resolution ?? PREVIEW_RES);
       return r;
     });
+    // an LED tea light only, whatever the shape: a real candle's flame melts PLA
+    const kind = def.groups.flatMap((g) => g.params).find((d) => d.key === 'lampKind');
+    if (kind && (!kind.visibleIf || kind.visibleIf(params)) && params.lampKind === 'tealight') result.warnings.push({ key: 'warn.ledOnly' });
     // what the 3D view draws of each relief, worked out here so the page does not stall on it
     for (const p of result.parts) if (p.relief) p.view = reliefView(p);
     // (a relief small enough for one GPU buffer shares its mesh's buffers: each listed once)

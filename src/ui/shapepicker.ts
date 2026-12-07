@@ -70,7 +70,8 @@ export class ShapePicker {
   render(): void {
     this.host.replaceChildren();
     this.cards.clear();
-    for (const s of shapes) {
+    // the 3D tree is a Christmas design: it is offered in the Christmas row only
+    for (const s of shapes.filter((x) => x.id !== 'tree3d')) {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'shape';

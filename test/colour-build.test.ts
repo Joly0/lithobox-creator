@@ -80,7 +80,7 @@ describe('colour lithophanes', () => {
   });
 
   it('ornament: the colour cut to the outline', async () => {
-    const { k, r } = await build(ornamentShape, { lithoColour: true, outline: 'star' }, 'picture');
+    const { k, r } = await build(ornamentShape, { lithoColour: true, outline: 'star', ornamentStand: 'none' }, 'picture');
     withScope(() => {
       const white = solid(k, r.parts.find((x) => x.id === 'litho-picture')!);
       for (const c of ['cyan', 'magenta', 'yellow']) {

@@ -38,7 +38,7 @@ export const cylinderGroups: ParamGroup[] = [
   {
     id: 'base',
     params: [
-      ...keys(withBase, 'baseHeight', 'lampDiameter', 'lampSeatDepth', 'steelDisc', 'discDiameter', 'discDepth', 'discKeepClear'),
+      ...keys(withBase, 'baseHeight', 'lampKind', 'lampDiameter', 'lampSeatDepth', 'steelDisc', 'discDiameter', 'discDepth', 'discKeepClear'),
       fromBox('baseGroove', always, { default: 4 }),
       { key: 'baseRim', type: 'number', default: 4, min: 2, max: 20, step: 0.5, unit: 'mm', advanced: true },
     ],

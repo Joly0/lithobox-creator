@@ -191,6 +191,11 @@
         <section id="step-design" class="step-body" role="tabpanel" aria-labelledby="tab-design" tabindex="0">
           <!-- step 1's visual pickers (src/ui/shapepicker.ts): one card per shape,
                one chip per size preset, both radio groups driven with arrow keys -->
+          <!-- in the Christmas season (src/ui/christmas.ts): ready-made ornaments with our designs -->
+          <div class="picker" id="christmasRow" hidden>
+            <h2 class="sec" data-i18n="ui.christmas"></h2>
+            <div id="christmas" class="shapes"></div>
+          </div>
           <div class="picker" id="shapeRow">
             <h2 class="sec" data-i18n="ui.shape"></h2>
             <div id="shapes" class="shapes" role="radiogroup" data-i18n-aria-label="ui.shape"></div>

@@ -25,7 +25,7 @@ export interface CableSlot {
  * how far from the lamp centre the hole may reach before it hits something (a groove, a wall).
  */
 export function cableSlot(p: ParamValues, limit: number, warnings: Message[]): CableSlot {
-  const lampR = num(p, 'lampDiameter') / 2;
+  const lampR = seatDiameter(p) / 2;
   const mode = str(p, 'cableMode');
   let cw: number, inner: number, outer: number;
   if (mode === 'custom') {
@@ -70,12 +70,21 @@ export function bulbShape(k: Kernel, z: number, [d, len]: readonly [number, numb
   return (down ? up.scale([1, 1, -1]) : up).translate([0, 0, z]);
 }
 
+/**
+ * An LED tea light instead of a puck light: its seat fits the common 38 mm tea light with 1 mm of
+ * play. Only LED ones: a real candle's flame melts PLA (the build always warns, see worker.ts).
+ */
+export const TEALIGHT_SEAT = 39;
+export const teaLight = (p: ParamValues) => p.lampKind === 'tealight';
+/** The lamp seat's diameter: the tea light's, or the puck light's own setting. */
+export const seatDiameter = (p: ParamValues) => (teaLight(p) ? TEALIGHT_SEAT : num(p, 'lampDiameter'));
+
 /** Height of the puck light in the preview. */
 export const PUCK_H = 19;
 
 export function puckLamp(k: Kernel, p: ParamValues, cy: number, baseTop: number, mesh: (m: Manifold) => MeshData = toMeshData): PartOutput {
   // a flat puck with a bevelled top edge, PUCK_H tall: not a taller lamp body
-  const r = num(p, 'lampDiameter') / 2 - 2, z = baseTop - num(p, 'lampSeatDepth');
+  const r = seatDiameter(p) / 2 - 2, z = baseTop - num(p, 'lampSeatDepth');
   const lamp = cylinder(k, 0, cy, z, PUCK_H - 4, r).add(cylinder(k, 0, cy, z + PUCK_H - 4.01, 4.01, r, r - 4));
   return { id: 'lamp', mesh: mesh(lamp), color: '#8fb7ff', explode: [0, 0, 20], printRotation: [0, 0, 0], preview: true, ghost: true };
 }
@@ -100,8 +109,8 @@ export function socketDrumCuts(k: Kernel, baseTop: number, rOut: number, hole: n
 export function lampCuts(k: Kernel, p: ParamValues, cy: number, baseTop: number): Manifold[] {
   const cuts: Manifold[] = [];
   const seat = num(p, 'lampSeatDepth');
-  if (seat > 0) cuts.push(cylinder(k, 0, cy, baseTop - seat, seat + 1, num(p, 'lampDiameter') / 2));
-  if (bool(p, 'steelDisc')) {
+  if (seat > 0) cuts.push(cylinder(k, 0, cy, baseTop - seat, seat + 1, seatDiameter(p) / 2));
+  if (bool(p, 'steelDisc') && !teaLight(p)) {
     // recess for the steel disc of magnetic-base bulbs, in the floor of the lamp seat
     const dd = num(p, 'discDepth');
     cuts.push(cylinder(k, 0, cy, baseTop - seat - dd, dd + 0.01, num(p, 'discDiameter') / 2 + num(p, 'discClearance')));

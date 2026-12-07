@@ -4,7 +4,7 @@
 //
 // Panel space: x right, y up, z out of the box (towards the viewer), origin at the
 // panel centre. The back is at z = -thickness/2, the relief rises towards +z.
-import type { MeshData, Outline } from '../core/types';
+import type { MeshData, Outline, WrapProfile } from '../core/types';
 import { toLight } from './colour';
 
 export interface PanelSpec {
@@ -34,6 +34,8 @@ export interface PanelSpec {
    * measured along the slant and the relief stands at right angles to the wall.
    */
   coneSlope?: number;
+  /** With wrapRadius: the back follows this profile instead of a cylinder or a cone (see WrapProfile). */
+  profile?: WrapProfile;
   /** Not rectangular: the picture stays this outline's margin inside it (the mesh is cut to it later). */
   outline?: Outline;
   /**
@@ -64,6 +66,12 @@ export interface SphereWrap {
   around?: number;
   /** 'front': a second picture on the back half (see heightMap's `back`). */
   back?: boolean;
+  /** The ball hangs neck up, turned half over from how it is built: the photo is laid on it turned half round, so it reads upright as it hangs. */
+  flip?: boolean;
+  /** A bauble stretched or squashed along its axis: its height over its width (1 a ball). */
+  squash?: number;
+  /** The plain parts outside the picture as a picture tone (1 white, thin: a lamp lets the most light out; a bauble's are a middle tone, so they do not outshine the picture). */
+  caps?: number;
 }
 
 /**
@@ -231,6 +239,9 @@ export function thicknessFor(l: number, t0: number, T: number, curve: PanelSpec[
   return t0 - Math.log(floor + (1 - floor) * toLight(l)) / ABSORB_PER_MM;
 }
 
+/** How far in from a ball's band edge the relief reaches its full height (mm). */
+const BAND_RAMP = 4;
+
 /** Thickness at every grid point: dark = thick. Without a picture the panel is plain white. */
 export function heightMap(spec: PanelSpec, lum: Luminance | null, back: Luminance | null = null): HeightMap {
   const { cols, rows } = gridSize(spec);
@@ -249,13 +260,23 @@ export function heightMap(spec: PanelSpec, lum: Luminance | null, back: Luminanc
     for (let i = 0; i < cols; i++) {
       const x = -W / 2 + (i * W) / (cols - 1);
       if (sph) {
-        // a ball: the picture where the projection puts it, plain thin elsewhere, a margin at the cut
+        // a ball: the picture where the projection puts it, plain elsewhere, a margin at the cut
         // a second picture on the back half: the ball turned half round, so it reads from behind
         let lam = x / rm, pic = lum;
         if (sph.back && back && Math.abs(lam) > Math.PI / 2) (lam -= Math.sign(lam) * Math.PI), (pic = back);
-        const uv = sphereUV(sph.projection ?? 'band', lat, sph.half ?? 0, lam, (y + sph.sMid) / rm, sph.blend ?? 0, sph.around);
-        let t = y < sph.edge + m ? T : t0;
-        if (uv) t = thicknessFor(pic ? sample(pic, uv[0], uv[1]) : 1, t0, T, spec.curve);
+        const at = sphereUV(sph.projection ?? 'band', lat, sph.half ?? 0, lam, (y + sph.sMid) / rm, sph.blend ?? 0, sph.around);
+        const uv = at && sph.flip ? [1 - at[0], 1 - at[1]] : at;
+        // the plain parts: thin, or a bauble's middle tone (the cut edge's margin stays full)
+        const plain = sph.caps === undefined ? t0 : thicknessFor(sph.caps, t0, T, spec.curve);
+        let t = y < sph.edge + m ? T : plain;
+        if (uv) {
+          t = thicknessFor(pic ? sample(pic, uv[0], uv[1]) : 1, t0, T, spec.curve);
+          // a dark picture edge would stand out as a ledge, which droops where the ball overhangs:
+          // the band's lower edge as printed (next to the cut or a bauble's neck), so the relief
+          // rises over BAND_RAMP mm from there; the upper edge sits on its relief and stays sharp
+          const d = (y - sph.band[0]) / BAND_RAMP;
+          if (d < 1) t = plain + (t - plain) * Math.max(0, d);
+        }
         data[j * cols + i] = t;
         continue;
       }
@@ -336,6 +357,41 @@ export function panelMesh(spec: PanelSpec, hm: HeightMap): MeshData {
   return { positions: pos, indices: idx };
 }
 
+/** Total length of a profile, along it (mm). */
+export function profileLength(p: WrapProfile): number {
+  let L = 0;
+  for (let k = 1; k < p.points.length; k++) L += Math.hypot(p.points[k][0] - p.points[k - 1][0], p.points[k][1] - p.points[k - 1][1]);
+  return L;
+}
+
+/**
+ * The point `s` mm along a profile from its bottom: radius, height, wave weight, and the
+ * outward normal (radius and height parts), blended between segments so the relief has no cracks.
+ */
+export function profileAt(p: WrapProfile, s: number): [number, number, number, number, number] {
+  const P = p.points, n = P.length;
+  // each point's normal: the mean of its segments' (a segment going up and in leans out)
+  const segN = (k: number): [number, number] => {
+    const dr = P[k + 1][0] - P[k][0], dz = P[k + 1][1] - P[k][1], l = Math.hypot(dr, dz);
+    return [dz / l, -dr / l];
+  };
+  const ptN = (k: number): [number, number] => {
+    const a = segN(Math.max(0, k - 1)), b = segN(Math.min(n - 2, k));
+    const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y);
+    return [x / l, y / l];
+  };
+  let k = 0, at = 0;
+  for (; k < n - 2; k++) {
+    const l = Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]);
+    if (s <= at + l) break;
+    at += l;
+  }
+  const l = Math.hypot(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1]);
+  const t = Math.max(0, Math.min(1, (s - at) / l)), mix = (a: number, b: number) => a + (b - a) * t;
+  const [na, nb] = [ptN(k), ptN(k + 1)], nr = mix(na[0], nb[0]), nz = mix(na[1], nb[1]), nl = Math.hypot(nr, nz);
+  return [mix(P[k][0], P[k + 1][0]), mix(P[k][1], P[k + 1][1]), mix(P[k][2], P[k + 1][2]), nr / nl, nz / nl];
+}
+
 /**
  * Closed tube of a picture that runs all the way round a cylinder: axis along y, the picture's
  * middle (x = 0) facing +z, the smooth back inside at `spec.wrapRadius`, the relief outside.
@@ -365,6 +421,8 @@ export function wrapMesh(spec: PanelSpec, hm: HeightMap): MeshData {
   for (let j = 0; j < m; j++) {
     const y = H / 2 - (j * H) / (m - 1);
     const yv = y / sl, rb = R + slope * yv;
+    // a profile (a 3D tree): this row's place on it, the picture's height measured along it
+    const pr = spec.profile ? profileAt(spec.profile, y + H / 2) : null;
     const phi = sph ? Math.min((y + sph.sMid) / rMid, Math.PI / 2 - dPhi / 2) : 0;
     for (let i = 0; i < n; i++) {
       const x = -W / 2 + (i * W) / (hm.cols - 1);
@@ -375,11 +433,28 @@ export function wrapMesh(spec: PanelSpec, hm: HeightMap): MeshData {
         const k = (base + j * n + i) * 3;
         if (sph) {
           // out from the ball's centre; the bottom row's points on the flat cut
-          const rr = R + out;
-          const lat = j === m - 1 ? Math.asin(Math.max(-1, sph.cutY / rr)) : phi;
-          pos[k] = rr * Math.cos(lat) * s;
-          pos[k + 1] = rr * Math.sin(lat);
-          pos[k + 2] = rr * Math.cos(lat) * c;
+          const rr = R + out, f = sph.squash ?? 1;
+          if (f === 1) {
+            const lat = j === m - 1 ? Math.asin(Math.max(-1, sph.cutY / rr)) : phi;
+            pos[k] = rr * Math.cos(lat) * s;
+            pos[k + 1] = rr * Math.sin(lat);
+            pos[k + 2] = rr * Math.cos(lat) * c;
+          } else {
+            // an oval: the back on the stretched ball, the relief out along its own normal, so the
+            // wall keeps its thickness; the bottom row on the stretched cut
+            const lat = j === m - 1 ? Math.asin(Math.max(-1, sph.cutY / R)) : phi;
+            const cl = Math.cos(lat), sn = Math.sin(lat), nl = Math.hypot(cl, sn / f);
+            const rh = R * cl + (out * cl) / nl;
+            pos[k] = rh * s;
+            pos[k + 1] = j === m - 1 ? f * sph.cutY : f * R * sn + (out * sn) / f / nl;
+            pos[k + 2] = rh * c;
+          }
+        } else if (pr) {
+          const [pr0, pz, pw, nr, nz] = pr, pf = spec.profile!;
+          const rr = pr0 * (1 + pf.amp * pw * Math.cos(pf.waves * a)) + out * nr;
+          pos[k] = rr * s;
+          pos[k + 1] = pz + out * nz;
+          pos[k + 2] = rr * c;
         } else {
           pos[k] = r * s;
           pos[k + 1] = yv - (out * slope) / sl;
@@ -442,7 +517,8 @@ export function wrapMesh(spec: PanelSpec, hm: HeightMap): MeshData {
   if (sph) {
     const tp = hm.data[0];
     for (const [v, r, tt] of [[pole, R + tp, tp], [pole + 1, R, 0]]) {
-      pos[v * 3 + 1] = r;
+      // (an oval's pole: stretched with it, the relief straight on top)
+      pos[v * 3 + 1] = r + (R * ((sph.squash ?? 1) - 1));
       local[v * 3 + 1] = H / 2;
       local[v * 3 + 2] = tt;
     }

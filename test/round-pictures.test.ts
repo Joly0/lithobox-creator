@@ -26,3 +26,26 @@ describe('several pictures round a wrap', () => {
     expect(row).toEqual([0.5, 0.5, 0.1, 0.1, 0.1, 0.1, 0.5, 0.5].map(Math.fround));
   });
 });
+
+describe('photos round a ball fade into each other', () => {
+  const strip = (v: number) => ({ cols: 50, rows: 2, data: new Float32Array(100).fill(v) });
+  it('blends across the seam without a step, and keeps the order on a part band', () => {
+    const out = stitchRound([strip(0), strip(1)], { blend: true, turn: false });
+    const row = Array.from({ length: 100 }, (_, x) => out.data[x]);
+    // far from the seam each photo as it is, at the seam half way, no jump between columns
+    expect(row[10]).toBe(0);
+    expect(row[90]).toBe(1);
+    expect(row[49]).toBeCloseTo(0.5, 5);
+    expect(row[50]).toBeCloseTo(0.5, 5);
+    for (let x = 1; x < 100; x++) expect(Math.abs(row[x] - row[x - 1])).toBeLessThan(0.2);
+    // a part band is not turned: the outer edges are not a seam
+    expect(row[0]).toBe(0);
+    expect(row[99]).toBe(1);
+  });
+
+  it('keeps hard seams when not blending, as the lampshade and the cylinder have them', () => {
+    const out = stitchRound([strip(0), strip(1)]);
+    const vals = new Set(Array.from(out.data));
+    expect([...vals].sort()).toEqual([0, 1]);
+  });
+});

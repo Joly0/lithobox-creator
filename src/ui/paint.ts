@@ -11,6 +11,8 @@ export interface SlotInfo {
   /** A picture cut to an outline (centred on the area, mm), and the margin kept inside it. */
   outline?: Outline;
   margin?: number;
+  /** What the picture is on (a tree's tier), for designs drawn to fit it. */
+  kind?: string;
 }
 
 /** Identifies a slot's outline, so a changed outline repaints. */

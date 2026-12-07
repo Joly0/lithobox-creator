@@ -6,7 +6,7 @@
 // The cable leaves towards +Y (the back).
 import { bool, num, round, str } from '../../core/shape';
 import type { Message, ParamValues } from '../../core/types';
-import { cableSlot, type CableSlot } from '../common/base';
+import { cableSlot, type CableSlot, seatDiameter } from '../common/base';
 import { jointLayout, type LidJoint, topLidNeeds } from '../common/lid';
 import { PILLAR, powerFit, POWER_LEDGE, POWER_WALL, powerLayout, type PowerLayout } from '../common/power';
 
@@ -112,7 +112,7 @@ export function boxLayout(p: ParamValues): BoxLayout {
   const cable = cableSlot(p, planeY - thick / 2 - gap - 1.5, warnings);
   // the lamp seat must stay inside the panel grooves
   const innerSpace = 2 * Math.min(planeX, planeY) - thick - 2 * gap - 2;
-  if (num(p, 'lampDiameter') > innerSpace) warnings.push({ key: 'warn.lampTooBig', vars: { max: round(innerSpace) } });
+  if (seatDiameter(p) > innerSpace) warnings.push({ key: 'warn.lampTooBig', vars: { max: round(innerSpace) } });
 
   let topW = panelW;
   let topD = panelD;

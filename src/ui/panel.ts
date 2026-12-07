@@ -265,6 +265,14 @@ export class ParamPanel {
       this.updateVisibility();
     });
     row.append(reset);
+    if (def.warn) {
+      // read out when it appears: the setting changed into something that needs care
+      const warn = document.createElement('p');
+      warn.className = 'param-warn';
+      warn.setAttribute('role', 'alert');
+      warn.textContent = t(def.warn.key);
+      row.append(warn);
+    }
     sync();
     this.rows.set(def.key, { def, row, sync, reset });
     return row;
@@ -285,6 +293,8 @@ export class ParamPanel {
       // a format row shows the picture size, which other rows change
       if (def.type === 'select' && def.ratio) this.rows.get(def.key)!.sync();
       row.hidden = !vis;
+      const warn = row.querySelector<HTMLElement>(':scope > .param-warn');
+      if (warn) warn.hidden = !def.warn!.when(this.values);
       reset.hidden = this.values[def.key] === this.target(def);
       if (!reset.hidden) {
         const title = t(this.baseline ? 'ui.resetOnePreset' : 'ui.resetOne', { value: this.targetText(def), unit: def.type === 'number' && def.unit ? ` ${def.unit}` : '' });
