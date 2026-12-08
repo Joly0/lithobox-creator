@@ -243,7 +243,8 @@ export function seatLayout(p: ParamValues): SeatLayout {
   const panelTop = panelBottom + panelH;
   const lampY = planeY + thick / 2 + gap + lampGap + lampR;
 
-  if (num(p, 'lampSeatDepth') < baseTop && groove + num(p, 'lampSeatDepth') > baseTop - 1) warnings.push({ key: 'warn.baseTooThin' });
+  // (a light in a cup, `seatTilt`, stands on the cup's floor, not in a seat cut into the base)
+  if (typeof p.seatTilt !== 'number' && num(p, 'lampSeatDepth') < baseTop && groove + num(p, 'lampSeatDepth') > baseTop - 1) warnings.push({ key: 'warn.baseTooThin' });
   // the cable hole stops short of the back wall
   const cable = cableSlot(p, outerY / 2 - lampY - 2, warnings);
 

@@ -7,7 +7,7 @@ import { defaultValues, num, round, type ShapeDefinition } from '../../core/shap
 import type { BuildResult, Message, PanelSlot, ParamGroup, ParamValues, WrapProfile } from '../../core/types';
 import { cylinder, toMeshData, type Kernel } from '../../geometry/kernel';
 import { profileLength } from '../../litho/mesh';
-import { lampCuts, puckLamp, roundSlotMatrix, SEAT_THROUGH, seatDiameter, teaLight } from '../common/base';
+import { lampCuts, puckLamp, roundSlotMatrix, SEAT_DEEPEST, seatDiameter, teaLight } from '../common/base';
 import { always, clearanceGroup } from '../common/params';
 import { shadeShape } from '../shade';
 import { shadeGroups } from '../shade/params';
@@ -46,8 +46,8 @@ const groups: ParamGroup[] = [
     params: shadeGroups
       .find((g) => g.id === 'base')!
       .params.filter((d) => d.key !== 'baseGroove' && d.key !== 'baseRim')
-      // a tea light stands on the table in a hole through the base, as low as it goes
-      .map((d) => ({ ...d, visibleIf: d.key === 'lampSeatDepth' ? (p: ParamValues) => !teaLight(p) : undefined, ...(d.key === 'lampKind' ? { default: 'tealight' } : {}) }) as typeof d),
+      // a tea light sits as low in the base as it goes, a floor left under it
+      .map((d) => ({ ...d, visibleIf: d.key === 'lampSeatDepth' ? (p: ParamValues) => !teaLight(p) : d.visibleIf, ...(d.key === 'lampKind' ? { default: 'tealight' } : {}) }) as typeof d),
   },
   shadeGroups.find((g) => g.id === 'print')!,
 ];
@@ -91,7 +91,7 @@ export const tree3dShape: ShapeDefinition = {
   ],
   build(k: Kernel, p: ParamValues): BuildResult {
     const v0 = { ...defaultValues(shadeShape), ...p };
-    const v = teaLight(v0) ? { ...v0, lampSeatDepth: SEAT_THROUGH } : v0;
+    const v = teaLight(v0) ? { ...v0, lampSeatDepth: SEAT_DEEPEST } : v0;
     const T = num(v, 'panelThickness'), baseTop = num(v, 'baseHeight');
     const R = num(p, 'treeDiameter') / 2 - T, floor = baseTop - FOOT.groove;
     const prof = treeProfile(R, num(p, 'treeHeight'), floor);

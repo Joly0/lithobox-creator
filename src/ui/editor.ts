@@ -4,6 +4,9 @@ import { DEFAULT_EDIT, overflow, type PictureEdit, type Placement } from '../lit
 import { paintPlacement, type SlotInfo } from './paint';
 import { TOUCH_TARGETS_QUERY } from './breakpoints';
 
+/** Below 1 the photo is smaller than its area: it can be moved anywhere in it, white round it. */
+const MIN_ZOOM = 0.2;
+
 /** Sizes of a slot's thumbnail and of the editor's preview, in CSS pixels. */
 export const THUMB = 64;
 export const EDITOR = 280;
@@ -52,7 +55,7 @@ export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasEl
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
-      if (pinch.dist > 0) set({ zoom: clamp((pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.dist, 1, 5) });
+      if (pinch.dist > 0) set({ zoom: clamp((pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.dist, MIN_ZOOM, 5) });
       return;
     }
     if (!drag) return;
@@ -74,7 +77,7 @@ export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasEl
   view.addEventListener('pointerup', release);
   view.addEventListener('pointercancel', release);
   view.addEventListener('wheel', (e) => {
-    const zoom = clamp(pl.edit.zoom * Math.pow(1.1, -e.deltaY / 100), 1, 5);
+    const zoom = clamp(pl.edit.zoom * Math.pow(1.1, -e.deltaY / 100), MIN_ZOOM, 5);
     // at the zoom limits the wheel changes nothing: let the page scroll instead of trapping it
     if (zoom === pl.edit.zoom) return;
     e.preventDefault();
@@ -98,7 +101,7 @@ export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasEl
   const signed = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`;
   const groups: [string, Slider[]][] = [
     ['pictures.groupFrame', [
-      ['zoom', 1, 5, 0.01, pct],
+      ['zoom', MIN_ZOOM, 5, 0.01, pct],
       ['rotation', -180, 180, 1, (v) => `${Math.round(v)}°`],
     ]],
     ['pictures.groupTone', [

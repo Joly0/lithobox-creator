@@ -12,19 +12,17 @@ import { toMeshData } from '../../geometry/kernel';
 import { outlinePoints, type PanelSpec } from '../../litho/mesh';
 import { supportFins } from '../../litho/supports';
 import { boxGroups } from '../box/params';
-import { roundSlotMatrix, SEAT_THROUGH } from '../common/base';
+import { roundSlotMatrix } from '../common/base';
 import { fromBox } from '../common/params';
 import { ensureFont } from '../../geometry/text';
-import { buildStand } from '../panel/stand';
-import { footed, holderParams, lampKind, lightGroups, lightingOf, onHolder, standOf, teaLit } from './light';
+import { footed, lampKind, lightGroups, lightingOf, standOf, teaLit } from './light';
 import { buildSeatBase } from '../panel/seat';
 import { GINGER_HEAD, hangingLoop, loopAnchor, loopHook, loopWidth, outlineFor, outlineSize, OUTLINES } from '../common/outlines';
 
 const COLORS = { litho: '#f4ead7', panel: '#fff4dc' };
 const faceOnly = (p: Record<string, unknown>) => p.outline === 'gingerbread' && p.ornamentPicture === 'face';
-const shapedFoot = (p: Record<string, unknown>) => standOf(p) === 'shaped';
-// on the universal foot it keeps its loop, so it can hang on the tree as well
-const loop = (p: Record<string, unknown>) => p.loop === true && !shapedFoot(p);
+// on the foot it keeps its loop, so it can hang on the tree as well
+const loop = (p: Record<string, unknown>) => p.loop === true;
 const standing = (p: Record<string, unknown>) => standOf(p) !== 'none';
 const litho = boxGroups.find((g) => g.id === 'litho')!;
 /** Every ornament prints standing, in a breakaway cradle; a colour picture lies flat on its coloured back. */
@@ -43,18 +41,18 @@ export const ornamentGroups: ParamGroup[] = [
       { key: 'heartFlat', type: 'number', default: 0, min: 0, max: 80, step: 1, unit: 'mm', visibleIf: (p) => p.outline === 'heart' },
       fromBox('panelThickness', () => true, { default: 2.8 }),
       { key: 'gingerBody', type: 'select', default: 'iced', options: ['iced', 'plain'], visibleIf: faceOnly },
-      // 'shaped' is the first foot, a groove in this ornament's own shape: kept for old projects
-      { key: 'ornamentStand', type: 'select', default: 'universal', options: ['universal', 'stand', 'none', 'shaped'] },
+      // every ornament stands on its legs in the foot's grooves, unless it only hangs (old projects'
+      // 'stand' and 'shaped' feet, which had no legs, fall back to the foot)
+      { key: 'ornamentStand', type: 'select', default: 'universal', options: ['universal', 'none'] },
       lampKind,
-      { key: 'lampTilt', type: 'number', default: 30, min: 0, max: 45, step: 5, unit: 'deg', visibleIf: (p) => footed(p) && teaLit(p) },
+      { key: 'lampTilt', type: 'number', default: 30, min: 0, max: 45, step: 5, unit: 'deg', visibleIf: footed },
       { key: 'lampDistance', type: 'number', default: 2.5, min: 1, max: 60, step: 0.5, unit: 'mm', visibleIf: footed },
-      ...holderParams,
       { key: 'baseWidth', type: 'number', default: 0, min: 0, max: 250, step: 1, unit: 'mm', visibleIf: footed },
       { key: 'baseDepth', type: 'number', default: 0, min: 0, max: 250, step: 1, unit: 'mm', visibleIf: footed },
       // at least the grooves' 7 mm and 2 mm under them
       { key: 'baseHeight', type: 'number', default: 10, min: 9, max: 40, step: 0.5, unit: 'mm', visibleIf: standing },
-      { key: 'loop', type: 'bool', default: true, visibleIf: (p) => !shapedFoot(p) },
-      { key: 'loopHook', type: 'bool', default: false, visibleIf: (p) => !shapedFoot(p) && p.loop === true },
+      { key: 'loop', type: 'bool', default: true },
+      { key: 'loopHook', type: 'bool', default: false, visibleIf: (p) => p.loop === true },
       { key: 'loopHole', type: 'number', default: 5, min: 2, max: 12, step: 0.5, unit: 'mm', visibleIf: loop },
     ],
   },
@@ -96,7 +94,6 @@ export const ornamentShape: ShapeDefinition = {
       o = { radius: r, cy: 0 };
     }
     const [pw, ph] = outlineSize(o);
-    if (onHolder(p)) return inHolder(k, p, figure, o, dy, w, h, T);
     if (standOf(p) !== 'none') return onFoot(k, p, figure, o, dy, w, h, T);
     const matrix = roundSlotMatrix(h / 2 + dy);
     const slot: PanelSlot = { id: 'picture', width: pw, height: ph, thickness: T, matrix, outline: o, explode: [0, 0, 0], upright: upright(p) };
@@ -205,8 +202,8 @@ const LEG_PLAY = 0.15;
 const LEG_MAX = 10;
 /** Up to this size (mm, the largest preset) the universal foot is the same for every ornament; a bigger one spreads its grooves and the foot with it, so the legs still land under the figure. */
 const SPREAD_FROM = 90;
-/** The shaped foot's tab under the figure (mm). */
-const SHAPED_TAB_W = 16;
+/** The foot's wall in front of the grooves: thick enough not to give when the figure leans on it (mm). */
+const FRONT_WALL = 5;
 /** How far a figure on its foot leans back towards the tea light, so the light reaches its top and it rests against its grooves instead of rocking (degrees). */
 const LEAN = 4;
 /** The legs grow this much thicker from their feet up to the foot's top, so they wedge in (mm). */
@@ -293,28 +290,6 @@ function gingerBody(k: Kernel, p: ParamValues, fig: CrossSection, headR: number,
   return body.subtract(icing.extrude(T).translate([0, 0, -T / 2 + t0]));
 }
 
-/**
- * The ornament standing in a foot with a tea light behind it, the heart's foot. The universal foot
- * has three grooves; the figure gets legs into those its lower edge reaches, so one foot holds any
- * ornament (of the same thickness) and they can be swapped. The shaped foot (the first design) has a
- * groove in the figure's own lower edge, the figure a tab under it. The foot's settings are the heart's
- * defaults (not shown for an ornament).
- */
-/** On the stand the figure stands on at least this much of its lower edge, or half its width (mm). */
-const STAND_FLAT = 20;
-
-/** How far up from its lowest point a figure is cut flat to stand on STAND_FLAT of edge (0: it already does). */
-export function flatCut(k: Kernel, pts: [number, number][], w: number, h: number): number {
-  const fig = new k.CrossSection([pts]), low = Math.min(...pts.map((q) => q[1]));
-  const want = Math.min(STAND_FLAT, w / 2), band = 0.5;
-  for (let c = 0; c < h / 3; c += 0.25) {
-    // how much edge a cut at this height leaves to stand on, the feet of a figure together
-    const on = fig.intersect(k.CrossSection.square([w + 2, band]).translate([-w / 2 - 1, low + c])).area() / band;
-    if (on >= want) return c;
-  }
-  return h / 3;
-}
-
 /** A slot matrix moved `d` up its picture's own up axis. */
 function up(m: number[], d: number): number[] {
   const n = [...m];
@@ -323,68 +298,20 @@ function up(m: number[], d: number): number[] {
 }
 
 /**
- * On the stand: the figure in a groove of its own shape, a puck (or tea light) upright in a holder
- * behind it, as the flat picture's stand. It prints standing in its cradle, with its loop.
+ * The ornament standing in the universal foot, its light behind it: three grooves, leaned back LEAN
+ * degrees, and the figure gets legs into those its lower edge reaches, so one foot holds any
+ * ornament (of the same thickness) and they can be swapped.
  */
-function inHolder(k: Kernel, p: ParamValues, figure: Outline, o: Outline, dy: number, w: number, h: number, T: number): BuildResult {
-  // its groove is shallow: a point or a round bottom would only dip its tip in, so the figure is cut
-  // flat until it stands on enough of its edge, and stays centred in its box
-  const c = flatCut(k, outlinePoints(figure), w, h);
-  if (c > 0) {
-    const low = Math.min(...outlinePoints(figure).map((q) => q[1]));
-    const cut = new k.CrossSection([outlinePoints(figure)]).intersect(k.CrossSection.square([w + 2, h]).translate([-w / 2 - 1, low + c])).translate([0, -c / 2]);
-    const flat: Outline = { radius: figure.radius, cy: 0, points: cut.toPolygons().reduce((a, b) => (b.length > a.length ? b : a)).map(([x, y]) => [x, y] as [number, number]) };
-    if (o === figure) o = flat;
-    figure = flat;
-    h -= c;
-    dy -= c / 2;
-  }
-  const pts = outlinePoints(figure);
-  const info: Message = { key: infoKey(p), vars: { w: round(w), h: round(h), t: T } };
-  const r = buildStand(k, { ...defaultValues(ornamentShape), ...p, lighting: 'stand', panelWidth: w, panelHeight: h, panelThickness: T, lampDistance: num(p, 'standDistance'), loop: false }, info, pts);
-  const slot = r.slots[0];
-  const matrix = slot.matrix;
-  // the stand-in: the figure, plain
-  const ghost = new k.CrossSection([pts]).extrude(T).translate([0, 0, -T / 2]);
-  const i = r.parts.findIndex((x) => x.id === 'panel-front');
-  const ghostPart: PartOutput = { id: 'panel-front', mesh: toMeshData(ghost), matrix, color: COLORS.panel, explode: r.parts[i]?.explode ?? [0, 0, 0], printRotation: [0, 0, 0], preview: true, ghost: true };
-  if (i >= 0) r.parts[i] = ghostPart;
-  else r.parts.push(ghostPart);
-  // the picture on the figure, or on a photo face's head (the body then round it, and the head's
-  // frame `sy` above the figure's)
-  const sy = o !== figure ? dy : 0;
-  slot.upright = upright(p);
-  if (o !== figure) {
-    Object.assign(slot, { width: 2 * o.radius, height: 2 * o.radius, matrix: up(matrix, dy), outline: o });
-    const body = gingerBody(k, p, new k.CrossSection([pts]), o.radius, dy, h, T).translate([0, -dy, 0]);
-    r.parts.push({ id: 'body', object: 'litho-front', mesh: toMeshData(body), matrix: slot.matrix, color: COLORS.litho, explode: [0, 0, 0], printRotation: printRot(p) });
-  } else slot.outline = figure;
-  let ringCs: CrossSection | null = null;
-  if (bool(p, 'loop')) {
-    const opts = outlinePoints(o);
-    const at = loopAnchor(o, opts, loopWidth(num(p, 'loopHole')));
-    const ring = hangingLoop(k, at, T, num(p, 'loopHole'), typeof p.lithoMargin === 'number' ? p.lithoMargin : 2, opts, bool(p, 'loopHook'));
-    // printed with the picture, as one object
-    r.parts.push({ id: 'loop', object: 'litho-front', mesh: toMeshData(ring), matrix: slot.matrix, color: COLORS.litho, explode: [0, 0, 0], printRotation: printRot(p) });
-    if (bool(p, 'loopHook')) r.parts.push({ id: 'hook', mesh: toMeshData(loopHook(k, at, T, num(p, 'loopHole'))), matrix: slot.matrix, color: COLORS.litho, explode: [0, 0, 15], printRotation: [0, 90, 0] });
-    ringCs = ring.project().translate([0, sy]);
-  }
-  if (upright(p)) r.parts.push({ id: 'cradle', object: 'litho-front', mesh: toMeshData(cradle(k, pts, ringCs, T, cradleSize(p)).translate([0, -sy, 0])), matrix: slot.matrix, color: '#8fb7ff', explode: [0, 0, 0], printRotation: printRot(p), printOnly: true });
-  return r;
-}
-
 function onFoot(k: Kernel, p: ParamValues, figure: Outline, o: Outline, dy: number, w: number, h: number, T: number): BuildResult {
   const fig = outlinePoints(figure);
   const low = Math.min(...fig.map((q) => q[1]));
-  const shaped = shapedFoot(p);
-  const spread = shaped ? 1 : Math.max(1, num(p, 'ornamentSize') / SPREAD_FROM), spots = SPOTS.map((x) => x * spread);
-  const legs = shaped ? [{ x: 0, top: low + 0.5 }] : footLegs(fig, spread);
-  const tabW = shaped ? SHAPED_TAB_W : TAB_W;
+  const spread = Math.max(1, num(p, 'ornamentSize') / SPREAD_FROM), spots = SPOTS.map((x) => x * spread);
+  const legs = footLegs(fig, spread);
   // the grooves' floor: the figure stands sunk into them, so it looks to stand on the foot itself
-  const floor = low + (shaped ? 0 : sinkDepth(k, fig, legs, low)) - GROOVE;
+  const floor = low + sinkDepth(k, fig, legs, low) - GROOVE;
   // each leg ends half a millimetre inside the figure all along its edge, so it never covers the picture
   const inside = new k.CrossSection([fig]).offset(-0.5, 'Round');
-  const legCs = legs.map((l) => k.CrossSection.square([tabW, l.top + 0.5 - floor]).translate([l.x - tabW / 2, floor]).subtract(inside));
+  const legCs = legs.map((l) => k.CrossSection.square([TAB_W, l.top + 0.5 - floor]).translate([l.x - TAB_W / 2, floor]).subtract(inside));
   const merged = new k.CrossSection([fig]).add(k.CrossSection.union(legCs)).toPolygons();
   const outer = merged.reduce((a, b) => (b.length > a.length ? b : a)).map(([x, y]) => [x, y] as [number, number]);
   // centred in its W x H box, as a foot's slot holds it
@@ -392,28 +319,25 @@ function onFoot(k: Kernel, p: ParamValues, figure: Outline, o: Outline, dy: numb
   const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
   const pts = outer.map(([x, y]) => [x, y - cy] as [number, number]);
   const H = Math.max(...ys) - Math.min(...ys);
-  const base = { ...defaultValues(ornamentShape), ...p, lighting: 'base', ...(teaLit(p) ? { lampKind: 'tealight', lampSeatDepth: SEAT_THROUGH } : {}), seatTilt: num(p, 'lampTilt'), seatGap: num(p, 'lampDistance'), baseGroove: GROOVE, slotClearance: LEG_PLAY, panelThickness: T, loop: false };
+  const base = { ...defaultValues(ornamentShape), ...p, lighting: 'base', ...(teaLit(p) ? { lampKind: 'tealight' } : {}), faceInset: FRONT_WALL, seatTilt: num(p, 'lampTilt'), seatGap: num(p, 'lampDistance'), baseGroove: GROOVE, slotClearance: LEG_PLAY, panelThickness: T, loop: false };
   const info: Message = { key: infoKey(p), vars: { w: round(w), h: round(h), t: T } };
   let r: BuildResult, lift = 0;
-  if (shaped) r = buildSeatBase(k, { ...base, panelWidth: w, panelHeight: H }, info, pts, LEAN);
-  else {
-    // the foot is built round a comb of the three grooves (its back bar is above the foot and cut
-    // away), then the figure is put in the comb's place, its legs' feet where the comb's teeth were
-    const combH = GROOVE + 3;
-    const comb = k.CrossSection.union([
-      ...spots.map((x) => k.CrossSection.square([TAB_W, GROOVE + 2]).translate([x - TAB_W / 2, -combH / 2])),
-      k.CrossSection.square([2 * BAR * spread, 1]).translate([-BAR * spread, combH / 2 - 1]),
-      k.CrossSection.square([2 * BAR * spread, 2]).translate([-BAR * spread, -combH / 2 + GROOVE + 1.5]),
-    ]).toPolygons();
-    const teeth = comb.reduce((a, b) => (b.length > a.length ? b : a)).map(([x, y]) => [x, y] as [number, number]);
-    r = buildSeatBase(k, { ...base, panelWidth: 2 * BAR * spread, panelHeight: combH }, info, teeth, LEAN);
-    lift = (H - combH) / 2;
-    // each groove's channel for the legs' ridges, built in the comb's frame
-    const foot = r.parts.find((x) => x.id === 'base')!;
-    const room = k.Manifold.union(spots.map((x) => ridge(k, x, -combH / 2 + CLICK.at, T + LEG_PLAY, CLICK.out + CLICK_ROOM.out - LEG_PLAY / 2, CLICK.half + CLICK_ROOM.half, CLICK.len + CLICK_ROOM.len)));
-    const solid = new k.Manifold(new k.wasm.Mesh({ numProp: 3, vertProperties: foot.mesh.positions, triVerts: foot.mesh.indices }));
-    foot.mesh = toMeshData(solid.subtract(room.transform(r.slots[0].matrix as Parameters<Manifold['transform']>[0])));
-  }
+  // the foot is built round a comb of the three grooves (its back bar is above the foot and cut
+  // away), then the figure is put in the comb's place, its legs' feet where the comb's teeth were
+  const combH = GROOVE + 3;
+  const comb = k.CrossSection.union([
+    ...spots.map((x) => k.CrossSection.square([TAB_W, GROOVE + 2]).translate([x - TAB_W / 2, -combH / 2])),
+    k.CrossSection.square([2 * BAR * spread, 1]).translate([-BAR * spread, combH / 2 - 1]),
+    k.CrossSection.square([2 * BAR * spread, 2]).translate([-BAR * spread, -combH / 2 + GROOVE + 1.5]),
+  ]).toPolygons();
+  const teeth = comb.reduce((a, b) => (b.length > a.length ? b : a)).map(([x, y]) => [x, y] as [number, number]);
+  r = buildSeatBase(k, { ...base, panelWidth: 2 * BAR * spread, panelHeight: combH }, info, teeth, LEAN);
+  lift = (H - combH) / 2;
+  // each groove's channel for the legs' ridges, built in the comb's frame
+  const foot = r.parts.find((x) => x.id === 'base')!;
+  const room = k.Manifold.union(spots.map((x) => ridge(k, x, -combH / 2 + CLICK.at, T + LEG_PLAY, CLICK.out + CLICK_ROOM.out - LEG_PLAY / 2, CLICK.half + CLICK_ROOM.half, CLICK.len + CLICK_ROOM.len)));
+  const solid = new k.Manifold(new k.wasm.Mesh({ numProp: 3, vertProperties: foot.mesh.positions, triVerts: foot.mesh.indices }));
+  foot.mesh = toMeshData(solid.subtract(room.transform(r.slots[0].matrix as Parameters<Manifold['transform']>[0])));
   const slot = r.slots[0];
   const matrix = up(slot.matrix, lift);
   // the outer size: up to the figure's top, not the comb's
@@ -435,15 +359,12 @@ function onFoot(k: Kernel, p: ParamValues, figure: Outline, o: Outline, dy: numb
   const sy = head ? dy : 0;
   const inSlot = { object, matrix: slot.matrix, color: COLORS.litho, explode: ghostPart.explode, printRotation: printRot(p) };
   slot.upright = upright(p);
-  // the legs (or the shaped foot's tab): plain, full thickness, half a millimetre into the figure;
+  // the legs: plain, full thickness, half a millimetre into the figure;
   // a leg swells towards the foot's top and has a ridge low down that clicks into its groove
   let legPart = k.CrossSection.union(legCs).extrude(T + LEG_SWELL).translate([0, 0, -(T + LEG_SWELL) / 2]);
-  if (shaped) legPart = legPart.intersect(k.Manifold.cube([1000, 1000, T], true));
-  else {
-    const top = floor + GROOVE, s = LEG_SWELL / 2, h = T / 2;
-    const swell = new k.CrossSection([[[-h, floor], [h, floor], [h + s, top], [h + s, top + 1000], [-h - s, top + 1000], [-h - s, top]]]).extrude(1000).rotate([0, 90, 0]).translate([-500, 0, 0]);
-    legPart = legPart.intersect(swell).add(k.Manifold.union(legs.map((l) => ridge(k, l.x, floor + CLICK.at, T, CLICK.out, CLICK.half, CLICK.len))));
-  }
+  const top = floor + GROOVE, s = LEG_SWELL / 2, half = T / 2;
+  const swell = new k.CrossSection([[[-half, floor], [half, floor], [half + s, top], [half + s, top + 1000], [-half - s, top + 1000], [-half - s, top]]]).extrude(1000).rotate([0, 90, 0]).translate([-500, 0, 0]);
+  legPart = legPart.intersect(swell).add(k.Manifold.union(legs.map((l) => ridge(k, l.x, floor + CLICK.at, T, CLICK.out, CLICK.half, CLICK.len))));
   legPart = legPart.translate([0, -sy, 0]);
   r.parts.push({ ...inSlot, id: 'legs', mesh: toMeshData(legPart) });
   if (head) {

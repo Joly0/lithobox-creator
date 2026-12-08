@@ -4,7 +4,7 @@ import type { ParamValues } from '../../core/types';
 const DROP = new Set(['panelWidth', 'panelHeight', 'lighting', 'lampDistance', 'picFormat']);
 
 export function heartToOrnament(v: ParamValues): ParamValues {
-  const ornamentStand = v.lighting === 'base' ? 'universal' : v.lighting === 'plain' ? 'none' : 'stand';
+  const ornamentStand = v.lighting === 'plain' ? 'none' : 'universal';
   const rest = Object.fromEntries(Object.entries(v).filter(([key]) => !DROP.has(key)));
   return {
     ...rest,
@@ -13,6 +13,5 @@ export function heartToOrnament(v: ParamValues): ParamValues {
     heartFlat: v.heartFlat ?? 25,
     ornamentStand,
     lampKind: v.lampKind ?? 'puck',
-    ...(ornamentStand === 'stand' ? { standDistance: v.lampDistance ?? 40 } : {}),
   };
 }

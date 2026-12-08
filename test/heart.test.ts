@@ -30,26 +30,18 @@ async function build(values: ParamValues, shape: ShapeDefinition = ornamentShape
 }
 
 describe('heart outline ornament', () => {
-  it("on the stand: held in its own groove, standing to print", async () => {
-    const { k, r, litho } = await build({ ornamentStand: 'stand' });
+  it('on the foot with a puck: its legs in the grooves, standing to print', async () => {
+    const { k, r, litho } = await build({ ornamentStand: 'universal', lampKind: 'puck' });
     expect(r.warnings.map((w) => w.key)).toEqual([]);
-    expect(r.slots[0].outline?.points).toBeDefined();
     expect(litho.printRotation).toEqual([90, 0, 0]);
     withScope(() => {
-      const figure = placed(k, litho);
-      expect(figure.status()).toBe('NoError');
+      const legs = placed(k, r.parts.find((x) => x.id === 'legs')!);
       const foot = placed(k, r.parts.find((x) => x.id === 'base')!);
-      expect(figure.intersect(foot).volume(), 'fits').toBeLessThan(1e-3);
-      for (const dx of [-1, 1]) expect(figure.translate([dx, 0, 0]).intersect(foot).volume(), `held at ${dx} mm`).toBeGreaterThan(0.1);
-      const solids = r.parts.filter((x) => !x.preview && !x.printOnly && !x.id.startsWith('litho-') && x.id !== 'loop').map((x) => placed(k, x));
-      expect(solids.length).toBeGreaterThan(0);
-      for (const s of solids) expect(figure.intersect(s).volume(), 'apart').toBeLessThan(1e-3);
-      // it rests on the groove's bottom with its flat point
-      const down = figure.translate([0, 0, -0.5]);
-      expect(solids.reduce((v, s) => v + down.intersect(s).volume(), 0)).toBeGreaterThan(1);
+      expect(legs.intersect(foot).volume(), 'fits').toBeLessThan(1e-3);
+      // held front and back: a leg moved half a millimetre runs into its groove's wall
+      for (const dy of [-0.5, 0.5]) expect(legs.translate([0, dy, 0]).intersect(foot).volume(), `held at ${dy} mm`).toBeGreaterThan(0.1);
     });
   });
-
   it('on its own: a loop on top, joined, its hole open', async () => {
     const { k, p, r, litho } = await build({ ornamentStand: 'none', heartFlat: 0 });
     withScope(() => {

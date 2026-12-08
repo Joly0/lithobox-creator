@@ -45,7 +45,7 @@ test('an old heart share link opens a heart outline ornament on its stand', asyn
   await built(page);
   await expect(page.locator(card('ornament'))).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#p-outline')).toHaveValue('heart');
-  await expect(page.locator('#p-ornamentStand')).toHaveValue('stand');
+  await expect(page.locator('#p-ornamentStand')).toHaveValue('universal');
 });
 
 for (const id of SHAPE_IDS) {

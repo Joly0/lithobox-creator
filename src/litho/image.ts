@@ -8,7 +8,7 @@ import type { Luminance } from './mesh';
 export interface PictureEdit {
   /** true: the photo covers the whole area (cropped); false: it fits inside (white bars). */
   fill: boolean;
-  /** 1 = covers (or fits) exactly; larger zooms in. */
+  /** 1 = covers (or fits) exactly; larger zooms in, smaller leaves white round it. */
   zoom: number;
   /** -1 .. 1: how far the photo is moved within the part that sticks out. */
   offsetX: number;

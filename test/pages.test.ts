@@ -146,7 +146,7 @@ describe('localized shape page addresses', () => {
     const page = SHAPE_PAGES.find((p) => p.slug === 'lithophane-heart')!;
     expect(page.shape).toBe('ornament');
     expect(page.textShape).toBe('heart');
-    expect(page.values).toEqual({ outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'stand', lampKind: 'puck' });
+    expect(page.values).toEqual({ outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'universal', lampKind: 'puck' });
     expect(shapePagePath('ornament', 'en')).toBe('/lithophane-ornament/');
   });
 });

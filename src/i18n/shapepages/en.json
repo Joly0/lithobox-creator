@@ -39,19 +39,19 @@
     "title": "Lithophane ornament generator (STL/3MF) | Lithobox Creator",
     "heading": "Lithophane ornament generator",
     "description": "Free lithophane ornament maker in the browser: turn a photo into a small 3D printable ornament shaped as a circle, star, hexagon, heart, Christmas tree, bell, gingerbread man or snowflake, to hang or to stand with a light behind it. Download STL or 3MF, nothing is uploaded.",
-    "intro": "Turn a photo into a small lithophane ornament you can 3D print, for the Christmas tree, a window or as a gift. Pick a circle, star, hexagon, heart, Christmas tree, bell, gingerbread man or snowflake outline, from 3 to 30 cm, with presets from 6 to 9 cm. Hang it by its loop, stand it on a universal foot with an LED tea light or a puck light behind it, or stand it on an open stand with an upright puck light holder behind it. Every ornament prints standing up in a breakaway cradle, and only a multicolour picture prints lying flat. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.",
-    "shapes": "Ornament shapes: a circle, star, hexagon, heart, Christmas tree, bell, gingerbread man and three snowflakes, with a loop for hanging, a universal foot for a tea light or puck light, or an open stand with a puck light holder, and presets from 6 to 9 cm.",
-    "features": "Features: ten outlines, a hanging loop, a universal foot for a tea light or puck light, an open stand with an upright puck light holder, sizes from 3 to 30 cm, a breakaway cradle and a lamp preview of the glow.",
+    "intro": "Turn a photo into a small lithophane ornament you can 3D print, for the Christmas tree, a window or as a gift. Pick a circle, star, hexagon, heart, Christmas tree, bell, gingerbread man or snowflake outline, from 3 to 30 cm, with presets from 6 to 9 cm. Hang it by its loop, or stand it with its legs pressed into the three grooves of a universal foot, with an LED tea light or a puck light in a pocket in the foot behind it. Every ornament prints standing up in a breakaway cradle, and only a multicolour picture prints lying flat. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.",
+    "shapes": "Ornament shapes: a circle, star, hexagon, heart, Christmas tree, bell, gingerbread man and three snowflakes, with a loop for hanging or a universal foot for an LED tea light or a puck light, and presets from 6 to 9 cm.",
+    "features": "Features: ten outlines, a hanging loop, a universal foot with a pocket for an LED tea light or a puck light, sizes from 3 to 30 cm, a breakaway cradle and a lamp preview of the glow.",
     "imageAlt": "A 3D printed round lithophane ornament with a hanging loop, glowing with a sun and hills photo"
   },
   "heart": {
     "title": "Heart lithophane generator (STL/3MF) | Lithobox Creator",
     "heading": "Heart lithophane generator",
-    "description": "Free heart lithophane maker in the browser: turn a photo into a 3D printable heart lithophane to hang, or to stand on a foot or open stand with a light behind it. Download STL or 3MF, nothing is uploaded.",
-    "intro": "Turn a photo into a heart shaped lithophane you can 3D print, a personal gift for Valentine's Day, a wedding or an anniversary. This page opens the ornament with a heart outline, 12 cm wide, a flat bottom, on the open stand with a puck light behind it. The heart can also hang by its loop or stand on the universal foot with a tea light. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.",
-    "shapes": "Heart shapes: a heart lithophane to hang by its loop, or standing on an open stand with a puck light or on a universal foot with a tea light.",
-    "features": "Features: a heart outline, a hanging loop, an open stand with a puck light holder, a universal foot for a tea light, a flat bottom, a breakaway cradle and a lamp preview that shows the glow.",
-    "imageAlt": "A 3D printed heart lithophane standing on its open stand, glowing with a sun and hills photo lit from behind"
+    "description": "Free heart lithophane maker in the browser: turn a photo into a 3D printable heart lithophane to hang, or to stand on a universal foot with a light behind it. Download STL or 3MF, nothing is uploaded.",
+    "intro": "Turn a photo into a heart shaped lithophane you can 3D print, a personal gift for Valentine's Day, a wedding or an anniversary. This page opens the ornament with a heart outline, 12 cm wide, a flat bottom, standing on the universal foot with a puck light behind it. The heart can also hang by its loop or use a tea light. Download it as STL or 3MF for Bambu Studio, OrcaSlicer or any slicer. Free, open source, and your photos never leave your device.",
+    "shapes": "Heart shapes: a heart lithophane to hang by its loop, or standing on a universal foot with a puck light or a tea light.",
+    "features": "Features: a heart outline, a hanging loop, a universal foot with a pocket for a puck light or a tea light, a flat bottom, a breakaway cradle and a lamp preview that shows the glow.",
+    "imageAlt": "A 3D printed heart lithophane standing on its foot, glowing with a sun and hills photo lit from behind"
   },
   "cylinder": {
     "title": "Cylinder lithophane lamp generator (STL/3MF) | Lithobox Creator",

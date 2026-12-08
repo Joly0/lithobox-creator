@@ -54,7 +54,7 @@ export const shadeGroups: ParamGroup[] = [
   {
     id: 'base',
     params: [
-      ...keys(tablePuck, 'baseHeight', 'lampKind', 'lampDiameter', 'lampSeatDepth', 'steelDisc', 'discDiameter', 'discDepth', 'discKeepClear'),
+      ...keys(tablePuck, 'baseHeight', 'lampKind', 'lampDiameter', 'tealightDiameter', 'lampSeatDepth', 'steelDisc', 'discDiameter', 'discDepth', 'discKeepClear'),
       fromBox('baseGroove', table, { default: 4 }),
       { key: 'baseRim', type: 'number', default: 4, min: 2, max: 20, step: 0.5, unit: 'mm', advanced: true, visibleIf: table },
     ],

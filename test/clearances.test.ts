@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { allParams, defaultValues, sanitize, type ShapeDefinition } from '../src/core/shape';
-import type { ParamValues, PartOutput } from '../src/core/types';
-import { loadKernel, withScope, type Kernel } from '../src/geometry/kernel';
-import { addLithophanes } from '../src/litho/build';
-import type { Luminance } from '../src/litho/mesh';
+import type { ParamValues } from '../src/core/types';
 import { boxLayout } from '../src/shapes/box/layout';
-import { ornamentShape } from '../src/shapes/ornament';
 import { shapes } from '../src/shapes';
 
-const grey: Luminance = { cols: 32, rows: 32, data: new Float32Array(32 * 32).fill(0.5) };
 
 /** Every clearance and its default: 0.05 mm per side looser than the exact fits used before. */
 const DEFAULTS: Record<string, number> = {
@@ -26,14 +21,6 @@ const DEFAULTS: Record<string, number> = {
 };
 /** A shape's own defaults: the 3D tree's round foot wobbles with a box panel's play. */
 const OWN: Record<string, Record<string, number>> = { tree3d: { slotClearance: 0.3 } };
-
-function placed(k: Kernel, part: PartOutput) {
-  const pos = part.mesh.positions, m = part.matrix;
-  const out = new Float32Array(pos.length);
-  for (let i = 0; i < pos.length; i += 3)
-    for (let a = 0; a < 3; a++) out[i + a] = m ? m[a] * pos[i] + m[4 + a] * pos[i + 1] + m[8 + a] * pos[i + 2] + m[12 + a] : pos[i + a];
-  return new k.Manifold(new k.wasm.Mesh({ numProp: 3, vertProperties: out, triVerts: part.mesh.indices }));
-}
 
 describe('clearances', () => {
   for (const s of shapes as ShapeDefinition[])
@@ -69,19 +56,4 @@ describe('clearances', () => {
     expect(b.gap).toBeCloseTo(a.gap, 6);
   });
 
-  it('a heart outline ornament on its stand: room along its edges by the width play, held beyond it', async () => {
-    const k = await loadKernel();
-    const p = sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'stand', lampKind: 'puck' });
-    const r = withScope(() => ornamentShape.build(k, p));
-    withScope(() => addLithophanes(k, r, p, { front: grey }, 0.5));
-    withScope(() => {
-      const heart = placed(k, r.parts.find((x) => x.id === 'litho-front')!);
-      const foot = placed(k, r.parts.find((x) => x.id === 'base')!);
-      const wg = (p.slotWidthClearance as number) / 2;
-      for (const dx of [-1, 1]) {
-        expect(heart.translate([dx * (wg - 0.05), 0, 0]).intersect(foot).volume(), 'free within the play').toBeLessThan(1e-3);
-        expect(heart.translate([dx * 1, 0, 0]).intersect(foot).volume(), 'held beyond it').toBeGreaterThan(0.1);
-      }
-    });
-  });
 });

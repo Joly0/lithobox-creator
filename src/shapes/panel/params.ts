@@ -54,7 +54,7 @@ export const panelGroups: ParamGroup[] = [
   {
     id: 'base',
     params: [
-      ...keys(withLamp, 'baseHeight', 'lampKind', 'lampDiameter'),
+      ...keys(withLamp, 'baseHeight', 'lampKind', 'lampDiameter', 'tealightDiameter'),
       fromBox('lampSeatDepth', lightBox),
       ...keys(withLamp, 'steelDisc', 'discDiameter', 'discDepth'),
       fromBox('discKeepClear', lightBox),

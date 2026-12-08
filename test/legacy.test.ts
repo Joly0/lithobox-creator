@@ -4,7 +4,7 @@ import { resolveShapeId } from '../src/shapes';
 
 describe('heart to ornament migration', () => {
   it('uses the old heart defaults when values are missing', () => {
-    expect(heartToOrnament({})).toEqual({ outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'stand', lampKind: 'puck', standDistance: 40 });
+    expect(heartToOrnament({})).toEqual({ outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'universal', lampKind: 'puck' });
   });
 
   it('maps each lighting and drops only the retired panel settings', () => {
@@ -12,8 +12,8 @@ describe('heart to ornament migration', () => {
       outline: 'heart', ornamentSize: 140, heartFlat: 0, ornamentStand: 'universal', lampKind: 'tealight', lithoMargin: 3,
     });
     expect(heartToOrnament({ lighting: 'plain' })).toEqual({ outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'none', lampKind: 'puck' });
-    for (const lighting of ['stand', 'future']) expect(heartToOrnament({ lighting, lampDistance: 55 }).ornamentStand).toBe('stand');
-    expect(heartToOrnament({ lighting: 'stand', lampDistance: 55 }).standDistance).toBe(55);
+    // the stand had no legs: every standing heart goes on the foot
+    for (const lighting of ['stand', 'box', 'future']) expect(heartToOrnament({ lighting, lampDistance: 55 }).ornamentStand).toBe('universal');
   });
 });
 

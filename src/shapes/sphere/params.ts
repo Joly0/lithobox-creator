@@ -81,7 +81,7 @@ export const sphereGroups: ParamGroup[] = [
   {
     id: 'base',
     params: [
-      ...keys(basePuck, 'baseHeight', 'lampKind', 'lampDiameter', 'lampSeatDepth', 'steelDisc', 'discDiameter', 'discDepth', 'discKeepClear'),
+      ...keys(basePuck, 'baseHeight', 'lampKind', 'lampDiameter', 'tealightDiameter', 'lampSeatDepth', 'steelDisc', 'discDiameter', 'discDepth', 'discKeepClear'),
       fromBox('baseGroove', onBase, { default: 4 }),
       { key: 'baseRim', type: 'number', default: 6, min: 2, max: 30, step: 0.5, unit: 'mm', advanced: true, visibleIf: onBase },
       { key: 'baseFeet', type: 'bool', default: false, visibleIf: (p) => onBase(p) && !(basePuck(p) && p.powerBase === true) },

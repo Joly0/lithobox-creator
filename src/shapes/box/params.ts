@@ -108,6 +108,7 @@ export const boxGroups: ParamGroup[] = [
       { key: 'baseHeight', type: 'number', default: 10, min: 5, max: 60, step: 0.5, unit: 'mm' },
       { key: 'lampKind', type: 'select', default: 'puck', options: ['puck', 'tealight'], warn: { when: (p) => p.lampKind === 'tealight', key: 'warn.ledOnly' } },
       { key: 'lampDiameter', type: 'number', default: 64, min: 20, max: 200, step: 0.5, unit: 'mm', visibleIf: puck },
+      { key: 'tealightDiameter', type: 'number', default: 38, min: 20, max: 80, step: 0.5, unit: 'mm', visibleIf: (p) => p.lampKind === 'tealight' },
       { key: 'lampSeatDepth', type: 'number', default: 1, min: 0, max: 20, step: 0.5, unit: 'mm' },
       { key: 'steelDisc', type: 'bool', default: false, visibleIf: puck },
       // a measured disc (35 × 0.8 mm, as it came with the user's magnetic bulbs)

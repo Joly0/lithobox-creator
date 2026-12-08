@@ -156,22 +156,82 @@ describe('universal foot', () => {
     });
   });
 
-  it('stands every outline on a flat bottom on the puck stand, not on a point', async () => {
+  it('backs every groove with a solid wall in front, so a leg cannot push it over', async () => {
     const k = await loadKernel();
-    for (const outline of OUTLINES)
+    for (const ornamentSize of [60, 90, 200])
+      for (const outline of OUTLINES)
+        withScope(() => {
+          const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, ornamentSize }));
+          const at = (id: string) => {
+            const part = r.parts.find((x) => x.id === id)!;
+            const s = solid(k, part.mesh);
+            return part.matrix ? s.transform(part.matrix as Parameters<typeof s.transform>[0]) : s;
+          };
+          // (the lean moves a groove's bottom half a millimetre forwards)
+          expect(at('legs').boundingBox().min[1] - at('base').boundingBox().min[1], `${outline} ${ornamentSize}`).toBeGreaterThan(4);
+        });
+  });
+
+  it('keeps a floor under the light, a tea light or a puck, never a hole through the foot', async () => {
+    const k = await loadKernel();
+    for (const [lampKind, lampTilt] of [['tealight', 0], ['tealight', 30], ['puck', 30]] as const)
       withScope(() => {
-        const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, ornamentStand: 'stand', lampKind: 'puck' }));
-        const pts = outlinePoints(r.slots[0].outline!);
-        const xs = pts.map((q) => q[0]), low = Math.min(...pts.map((q) => q[1]));
-        const w = Math.max(...xs) - Math.min(...xs);
-        const on = new k.CrossSection([pts]).intersect(k.CrossSection.square([1000, 0.5]).translate([-500, low])).area() / 0.5;
-        expect(on, outline).toBeGreaterThanOrEqual(Math.min(20, w / 2) - 1);
+        const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'star', lampKind, lampTilt, lampSeatDepth: 1000 }));
+        const lamp = solid(k, r.parts.find((x) => x.id === 'lamp')!.mesh).boundingBox();
+        const cx = (lamp.min[0] + lamp.max[0]) / 2, cy = (lamp.min[1] + lamp.max[1]) / 2;
+        const under = solid(k, r.parts.find((x) => x.id === 'base')!.mesh).slice(0.5).intersect(k.CrossSection.square([4, 4]).translate([cx - 2, cy - 2]));
+        expect(under.area(), `${lampKind} ${lampTilt}`).toBeCloseTo(16, 1);
       });
+  });
+
+  it('tilts a puck in its cup like a tea light, its cable led up through the cup into the seat', async () => {
+    const k = await loadKernel();
+    for (const cableMode of ['bottom', 'none'])
+      withScope(() => {
+        const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'star', lampKind: 'puck', lampTilt: 30, cableMode }));
+        const base = solid(k, r.parts.find((x) => x.id === 'base')!.mesh), lamp = solid(k, r.parts.find((x) => x.id === 'lamp')!.mesh);
+        expect(lamp.intersect(base).volume(), cableMode).toBeLessThan(1e-3);
+        // the cable's hole is the one way through the foot, from under it into the seat
+        expect(base.genus(), cableMode).toBe(cableMode === 'none' ? 0 : 1);
+      });
+  });
+
+  it('sits the light as deep in its cup as the seat depth says', async () => {
+    const k = await loadKernel();
+    for (const lampKind of ['tealight', 'puck'])
+      withScope(() => {
+        const top = (lampSeatDepth: number) =>
+          solid(k, ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'star', lampKind, lampSeatDepth })).parts.find((x) => x.id === 'base')!.mesh).boundingBox().max[2];
+        // at 30 degrees the rim rises by the depth's cosine
+        expect(top(12) - top(6), lampKind).toBeCloseTo(6 * Math.cos(Math.PI / 6), 1);
+        // a cup too shallow to hold a tilted light is not allowed
+        expect(top(1), lampKind).toBeCloseTo(top(4), 3);
+      });
+  });
+
+  it('sinks the light into the foot from its top, however tall the foot', async () => {
+    const k = await loadKernel();
+    for (const lampKind of ['tealight', 'puck'])
+      withScope(() => {
+        const low = (baseHeight: number) =>
+          solid(k, ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'star', lampKind, baseHeight })).parts.find((x) => x.id === 'lamp')!.mesh).boundingBox().min[2];
+        expect(low(40) - low(10), lampKind).toBeCloseTo(30, 3);
+      });
+  });
+
+  it('fits the tea light its seat is set for', async () => {
+    const k = await loadKernel();
+    withScope(() => {
+      const width = (tealightDiameter: number) =>
+        solid(k, ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'star', lampKind: 'tealight', lampTilt: 0, tealightDiameter })).parts.find((x) => x.id === 'lamp')!.mesh).boundingBox();
+      const w = (b: { min: number[]; max: number[] }) => b.max[0] - b.min[0];
+      expect(w(width(44)) - w(width(38))).toBeCloseTo(6, 3);
+    });
   });
 
   it('prints standing on every stand, and lying flat without a cradle only in colour', async () => {
     const k = await loadKernel();
-    for (const ornamentStand of ['none', 'universal', 'stand'])
+    for (const ornamentStand of ['none', 'universal'])
       for (const lithoColour of [false, true])
         withScope(() => {
           const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'heart', ornamentStand, lithoColour }));

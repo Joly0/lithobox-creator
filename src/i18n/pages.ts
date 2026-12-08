@@ -69,7 +69,7 @@ export const SHAPE_PAGES: ShapePage[] = [
     slugs: { de: 'lithophanie-herz', fr: 'lithophanie-coeur', es: 'litofania-corazon', it: 'litofania-cuore' },
     shape: 'ornament',
     textShape: 'heart',
-    values: { outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'stand', lampKind: 'puck' },
+    values: { outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'universal', lampKind: 'puck' },
     image: 'lithophane-heart',
   },
   {

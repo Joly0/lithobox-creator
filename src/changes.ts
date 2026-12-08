@@ -14,6 +14,39 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-08',
+    headline: {
+      en: 'Ornaments hold firmly in their foot, the puck light can tilt too, and photos move freely.',
+      de: 'Anhänger sitzen fest in ihrem Fuß, auch die Puck-Lampe lässt sich neigen, und Fotos lassen sich frei verschieben.',
+      fr: 'Les décorations tiennent fermement dans leur socle, la lampe palet peut aussi pencher, et les photos se déplacent librement.',
+      es: 'Los adornos quedan firmes en su pie, la luz puck también se puede inclinar y las fotos se mueven libremente.',
+      it: 'Le decorazioni stanno salde nel loro piede, anche la luce puck si può inclinare e le foto si spostano liberamente.',
+    },
+    items: [
+      {
+        en: 'The foot\'s grooves have a solid wall in front, so an ornament no longer rocks back and forth. Every ornament stands on its legs in the foot, and no base has a hole through it for the light any more.',
+        de: 'Die Nuten des Fußes haben vorne eine feste Wand, so kippelt ein Anhänger nicht mehr vor und zurück. Jeder Anhänger steht mit seinen Beinen im Fuß, und kein Sockel hat mehr ein durchgehendes Loch für das Licht.',
+        fr: 'Les rainures du socle ont une paroi pleine à l\'avant : une décoration ne bascule plus d\'avant en arrière. Chaque décoration tient sur ses pieds dans le socle, et aucun socle n\'a plus de trou traversant pour la lumière.',
+        es: 'Las ranuras del pie tienen una pared sólida delante, así que un adorno ya no se balancea adelante y atrás. Cada adorno se sostiene con sus patas en el pie, y ninguna base tiene ya un agujero pasante para la luz.',
+        it: 'Le scanalature del piede hanno una parete piena davanti, così una decorazione non dondola più avanti e indietro. Ogni decorazione sta con le sue gambe nel piede, e nessuna base ha più un foro passante per la luce.',
+      },
+      {
+        en: 'A puck light can lean towards the ornament in a cup, like the tea light. You can set the tea light\'s diameter on every shape, and on the ornament\'s foot how deep the light sits in its cup.',
+        de: 'Eine Puck-Lampe kann sich wie das Teelicht in einer Schale zum Anhänger neigen. Den Durchmesser des Teelichts kannst du bei jeder Form einstellen, und am Fuß des Anhängers, wie tief das Licht in seiner Schale sitzt.',
+        fr: 'Une lampe palet peut pencher vers la décoration dans une coupelle, comme la bougie. Vous pouvez régler le diamètre de la bougie sur chaque forme, et sur le socle de la décoration la profondeur de la lumière dans sa coupelle.',
+        es: 'Una luz puck puede inclinarse hacia el adorno en una cubeta, como la vela. Puedes ajustar el diámetro de la vela en todas las formas, y en el pie del adorno la profundidad a la que se asienta la luz en su cubeta.',
+        it: 'Una luce puck può inclinarsi verso la decorazione in una coppa, come il lumino. Puoi impostare il diametro del lumino su ogni forma, e sul piede della decorazione quanto in profondità la luce sta nella sua coppa.',
+      },
+      {
+        en: 'Photos can be zoomed out below their full size, then moved anywhere in the picture, up and down as well as sideways.',
+        de: 'Fotos lassen sich unter ihre volle Größe verkleinern und dann überall im Bild verschieben, nach oben und unten wie zur Seite.',
+        fr: 'Les photos peuvent être réduites sous leur pleine taille, puis déplacées n\'importe où dans l\'image, vers le haut et le bas comme sur les côtés.',
+        es: 'Las fotos se pueden reducir por debajo de su tamaño completo y luego mover a cualquier parte de la imagen, arriba y abajo además de a los lados.',
+        it: 'Le foto si possono rimpicciolire sotto la loro piena grandezza e poi spostare ovunque nell\'immagine, in alto e in basso oltre che di lato.',
+      },
+    ],
+  },
+  {
     date: '2026-12-07',
     headline: {
       en: 'Christmas: baubles, ornaments, a little house and a 3D tree, with our own designs.',
@@ -52,11 +85,11 @@ export const CHANGES: ChangeDay[] = [
         it: 'Le decorazioni ora stanno su un piede universale con un lumino LED, e si stampano in piedi per un\'immagine più nitida.',
       },
       {
-        en: 'The heart is now one of the ornaments, and every ornament can have its lights: on the foot an LED tea light or a puck light, or on a stand with an upright puck light behind it. The foot\'s size and the distance to the light can be set, and hanging ornaments print standing too.',
-        de: 'Das Herz ist jetzt einer der Anhänger, und jeder Anhänger kann sein Licht bekommen: auf dem Fuß ein LED-Teelicht oder eine Puck-Lampe, oder auf einem Ständer mit aufrechter Puck-Lampe dahinter. Größe des Fußes und Abstand zum Licht sind einstellbar, und hängende Anhänger werden ebenfalls stehend gedruckt.',
-        fr: 'Le cœur est maintenant une des décorations, et chaque décoration peut avoir sa lumière : sur le pied une bougie LED ou une lampe palet, ou sur un support avec une lampe palet debout derrière. La taille du pied et la distance à la lumière se règlent, et les décorations à suspendre s\'impriment aussi debout.',
-        es: 'El corazón es ahora uno de los adornos, y cada adorno puede tener su luz: en el pie una vela LED o una luz puck, o en un soporte con una luz puck de pie detrás. El tamaño del pie y la distancia a la luz se pueden ajustar, y los adornos para colgar también se imprimen de pie.',
-        it: 'Il cuore è ora una delle decorazioni, e ogni decorazione può avere la sua luce: sul piede un lumino LED o una luce puck, oppure su un supporto con una luce puck in piedi dietro. La misura del piede e la distanza dalla luce si possono regolare, e anche le decorazioni da appendere si stampano in piedi.',
+        en: 'The heart is now one of the ornaments. Every ornament stands with its legs in the three grooves of the foot, with an LED tea light or a puck light in a pocket behind it, or just hangs. The foot\'s size and the distance to the light can be set, the grooves hold the legs firmly, and hanging ornaments print standing too.',
+        de: 'Das Herz ist jetzt einer der Anhänger. Jeder Anhänger steht mit seinen Beinen in den drei Nuten des Fußes, mit einem LED-Teelicht oder einer Puck-Lampe in einer Mulde dahinter, oder hängt einfach. Größe des Fußes und Abstand zum Licht sind einstellbar, die Nuten halten die Beine fest, und hängende Anhänger werden ebenfalls stehend gedruckt.',
+        fr: 'Le cœur est maintenant une des décorations. Chaque décoration tient par ses pieds dans les trois rainures du socle, avec une bougie LED ou une lampe palet dans un creux derrière, ou se suspend simplement. La taille du socle et la distance à la lumière se règlent, les rainures tiennent fermement les pieds, et les décorations à suspendre s\'impriment aussi debout.',
+        es: 'El corazón es ahora uno de los adornos. Cada adorno se sostiene con sus patas en las tres ranuras del pie, con una vela LED o una luz puck en un hueco detrás, o simplemente cuelga. El tamaño del pie y la distancia a la luz se pueden ajustar, las ranuras sujetan firmemente las patas, y los adornos para colgar también se imprimen de pie.',
+        it: 'Il cuore è ora una delle decorazioni. Ogni decorazione sta con le sue gambe nelle tre scanalature del piede, con un lumino LED o una luce puck in un incavo dietro, oppure si appende e basta. La misura del piede e la distanza dalla luce si possono regolare, le scanalature tengono salde le gambe, e anche le decorazioni da appendere si stampano in piedi.',
       },
     ],
   },
