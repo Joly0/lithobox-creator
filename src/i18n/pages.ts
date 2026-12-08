@@ -1,6 +1,8 @@
 // The build writes copies of index.html for search: one per language (/de/, /fr/, ...) and one per
 // shape page in every language (/lithophane-lamp/, /de/lithophanie-zylinderlampe/, ...), each with
 // its own title, description and intro. The seven live English shape pages keep their addresses.
+import type { ParamValues } from '../core/types';
+
 export const SITE = 'https://lithobox.app/';
 
 /** What the page builder needs to know of a guide to link it: the type only, so the browser bundle never loads the guide code. */
@@ -23,6 +25,10 @@ export interface ShapePage {
   /** The localized ASCII slugs, one per language (en is `slug` and not repeated here). */
   slugs: Record<string, string>;
   shape: string;
+  /** The text file key when a page keeps its own copy but opens another shape. */
+  textShape?: string;
+  /** The settings this page adds to the shape's defaults. */
+  values?: ParamValues;
   /** The public/img/ base name of this shape's share and gallery images, e.g. "lithophane-cylinder-lamp". */
   image: string;
 }
@@ -61,7 +67,9 @@ export const SHAPE_PAGES: ShapePage[] = [
   {
     slug: 'lithophane-heart',
     slugs: { de: 'lithophanie-herz', fr: 'lithophanie-coeur', es: 'litofania-corazon', it: 'litofania-cuore' },
-    shape: 'heart',
+    shape: 'ornament',
+    textShape: 'heart',
+    values: { outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'stand', lampKind: 'puck' },
     image: 'lithophane-heart',
   },
   {
@@ -100,11 +108,16 @@ export function shapePagePath(shape: string, lang: string): string | null {
   return page ? `/${lang === 'en' ? '' : `${lang}/`}${pageSlug(page, lang)}/` : null;
 }
 
-/** The shape a shape page's address stands for, in any language, if it is one. */
-export function shapeFromPath(path: string): string | null {
+/** The shape page an address stands for, in any language, if it is one. */
+export function shapePageFromPath(path: string): ShapePage | null {
   for (const page of SHAPE_PAGES)
-    for (const slug of [page.slug, ...Object.values(page.slugs)]) if (path.endsWith(`/${slug}/`)) return page.shape;
+    for (const slug of [page.slug, ...Object.values(page.slugs)]) if (path.endsWith(`/${slug}/`)) return page;
   return null;
+}
+
+/** The shape a shape page's address opens, in any language, if it is one. */
+export function shapeFromPath(path: string): string | null {
+  return shapePageFromPath(path)?.shape ?? null;
 }
 
 /**

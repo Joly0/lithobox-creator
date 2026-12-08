@@ -6,7 +6,7 @@
 // Model space: millimetres, Z up, the ball's axis on x = y = 0, its cut on the floor or in the
 // base, the picture's middle facing -Y.
 import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
-import { hookGap } from '../common/outlines';
+import { sHook } from '../common/outlines';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { box, cylinder, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
 import { ensureFont } from '../../geometry/text';
@@ -59,6 +59,8 @@ const SQUEEZE = 0.35;
 const LOOP_R = 5;
 const LOOP_HOLE = 2.75;
 const LOOP_T = 3;
+/** The loop cap's crown: its flat roof inside, and its top outside where the loop stands (radii, mm). */
+const CROWN = { roof: 5, top: 6 };
 const STRING_PLATE = 3.5;
 const STRING_GROOVE = 1;
 const STRING_SQUEEZE = 0.4;
@@ -266,7 +268,7 @@ function buildBase(k: Kernel, p: ParamValues, L: SphereLayout): Manifold {
  * cap are built in the ball's panel space neck down; the slot's matrix turns them half over for
  * the preview, and the photo is laid on turned half round to match, so it reads upright as it
  * hangs. The ball prints standing on its neck; the clamping cap on its plate, the loop cap on
- * its ring with the loop up.
+ * its ring with its crown and loop up.
  */
 function buildBauble(k: Kernel, p: ParamValues, L: SphereLayout): BuildResult {
   const N = L.neck!;
@@ -303,6 +305,7 @@ function buildBauble(k: Kernel, p: ParamValues, L: SphereLayout): BuildResult {
   // the ring with the neck's thread inside, a little short of the ball
   const ring = cylinder(k, 0, 0, zNeck, NECK_H - 0.6, N.ringOut).subtract(threadSolid(k, N.thread + N.clear, zNeck, NECK_H));
   let cap: Manifold;
+  let hook: Manifold | null = null;
   let lampZ: number;
   if (N.clamp) {
     // the tube the bulb goes up into, open towards the ball; then the slit from the rim to the
@@ -339,10 +342,16 @@ function buildBauble(k: Kernel, p: ParamValues, L: SphereLayout): BuildResult {
     const notch = box(k, [0, -1.5, zNeck - 1], [N.ringOut + 1, 1.5, notchTop]);
     // the loop stands on the plate, across it, half a radius into it
     // as a hook its gap is on the plate's side of the middle: hanging, the plate is below
-    let eye = cylinder(k, 0, 0, -LOOP_T / 2, LOOP_T, LOOP_R).subtract(cylinder(k, 0, 0, -LOOP_T / 2 - 1, LOOP_T + 2, LOOP_HOLE));
-    if (bool(p, 'loopHook')) eye = eye.subtract(hookGap(k, LOOP_R, 2 * LOOP_HOLE, LOOP_T));
-    const loop = eye.rotate([90, 0, 0]).translate([0, 0, zNeck - CAP_PLATE - LOOP_R + 1.5]);
-    cap = k.Manifold.union([plate, ring, loop]).subtract(notch);
+    const eye = cylinder(k, 0, 0, -LOOP_T / 2, LOOP_T, LOOP_R).subtract(cylinder(k, 0, 0, -LOOP_T / 2 - 1, LOOP_T + 2, LOOP_HOLE));
+    // a crown instead of a flat plate: it prints upside down, and its inside rises at 45° from the
+    // ring to a small flat roof, so nothing is printed over a wide gap
+    const rIn = N.thread + N.clear + THREAD_E, hi = Math.max(0, rIn - CROWN.roof), ho = hi + CAP_PLATE;
+    const crown = cylinder(k, 0, 0, zNeck - ho, ho, Math.max(CROWN.top, N.ringOut - ho), N.ringOut).subtract(cylinder(k, 0, 0, zNeck - hi, hi + 0.01, rIn - hi, rIn));
+    const zEye = zNeck - ho - LOOP_R + 1.5;
+    const loop = eye.rotate([90, 0, 0]).translate([0, 0, zEye]);
+    cap = k.Manifold.union([crown, ring, loop]).subtract(notch);
+    // the S-hook on the loop's bar, standing across it (up is -z here)
+    if (bool(p, 'loopHook')) hook = sHook(k, [LOOP_T / 2, (LOOP_R - LOOP_HOLE) / 2]).rotate([0, 90, 0]).rotate([-90, 0, 0]).translate([0, 0, zEye - (LOOP_R + LOOP_HOLE) / 2]);
     // a light string inside lights the ball from its middle
     lampZ = centre;
   }
@@ -365,6 +374,8 @@ function buildBauble(k: Kernel, p: ParamValues, L: SphereLayout): BuildResult {
     // no slicer supports in the cap's thread
     { id: 'cap', mesh: toMeshData(toPanel(cap)), matrix, color: COLORS.base, explode: [0, 0, 40], printRotation: N.clamp || stringCap(p) ? [90, 0, 0] : [-90, 0, 0], slicer: { enable_support: '0' } },
     { id: 'lamp', mesh: toMeshData(k.Manifold.sphere(N.clamp ? N.bulb : stringCap(p) ? 3 : 4, 24).translate([0, 0, lampZ])), color: COLORS.lamp, explode: N.clamp || stringCap(p) ? [0, 0, 40] : [0, 0, 0], printRotation: [0, 0, 0], preview: true, ghost: true, light: [0, 0, lampZ] },
+    // printed lying flat on its own
+    ...(hook ? [{ id: 'hook', mesh: toMeshData(toPanel(hook)), matrix, color: COLORS.base, explode: [0, 0, 55], printRotation: [0, 90, 0] } satisfies PartOutput] : []),
   ];
   const top = f * (L.rOut + L.c) + coneH + NECK_H + (stringCap(p) ? stringLayout(p).gap + STRING_PLATE : CAP_PLATE + (N.clamp ? 0 : 2 * LOOP_R - 1.5));
   const info: Message[] = [

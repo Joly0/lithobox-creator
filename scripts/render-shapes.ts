@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type ElementHandle, type Page } from '@playwright/test';
+import type { ParamValues } from '../src/core/types';
 
 type Handle = ElementHandle<Node>;
 
@@ -22,6 +23,9 @@ const appUrl = `http://127.0.0.1:${port}/`;
 // per shape; the object stays framed, so small angles keep their margin.
 interface ShapeShot {
   id: string;
+  /** The card and settings to open when this shot keeps a retired shape's name. */
+  shape?: string;
+  values?: ParamValues;
   slug: string;
   az: number;
   el: number;
@@ -45,7 +49,7 @@ const SHAPES: ShapeShot[] = [
   { id: 'shade', slug: 'lithophane-lampshade', az: 3.0, el: 0.02, zoom: 1, minGlow: 0.0002 },
   { id: 'sphere', slug: 'lithophane-ball-lamp', az: 0.55, el: 0.2, zoom: 1, card: { az: 0.55, el: -0.3, zoom: 0 } },
   { id: 'ornament', slug: 'lithophane-ornament', az: 0.5, el: 0.25, zoom: 0, card: { az: -0.55, el: -0.15, zoom: -1 } },
-  { id: 'heart', slug: 'lithophane-heart', az: 0.3, el: 0.14, zoom: 0 },
+  { id: 'heart', shape: 'ornament', values: { outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'stand', lampKind: 'puck' }, slug: 'lithophane-heart', az: 0.3, el: 0.14, zoom: 0 },
 ];
 
 // The images every shape needs. The share image must stay under about 300 KB.
@@ -532,13 +536,15 @@ async function main(): Promise<void> {
         await page.route(/api\.lithobox\.app/, (route) => route.abort());
         await page.route(/feedback\.lithobox\.app/, (route) => route.abort());
         try {
+          const shapeId = shape.shape ?? shape.id;
+          const hash = shape.values ? `#${new URLSearchParams({ s: shapeId, p: Buffer.from(JSON.stringify(shape.values)).toString('base64') })}` : '';
           process.stdout.write(`- ${shape.id}: `);
-          await page.goto(appUrl);
+          await page.goto(appUrl + hash);
           await built(page);
           // the shape cards replaced the dropdown: pick the shape's card, unless it
           // is checked already (the first shape, box, is), because a pick of the
           // checked card builds nothing
-          const pick = page.locator(`#shapes .shape[data-shape="${shape.id}"]`);
+          const pick = page.locator(`#shapes .shape[data-shape="${shapeId}"]`);
           if ((await pick.getAttribute('aria-checked')) !== 'true') {
             await armBuild(page);
             await pick.click();
@@ -561,7 +567,7 @@ async function main(): Promise<void> {
           await page.locator('#lamp').check();
           // the lamp socket toggle lives in the View menu: open it, untick, close it
           await page.locator('#viewToggle').click();
-          // single-part shapes (ornament, heart) hide the toggle: there is no socket to show
+          // a single-part hanging ornament hides the toggle: there is no socket to show
           if (await page.locator('#showLamp').isVisible()) await page.locator('#showLamp').uncheck();
           await page.locator('#viewToggle').click();
           await page.waitForTimeout(800);

@@ -5,7 +5,7 @@ import { loadKernel, withScope, type Kernel } from '../src/geometry/kernel';
 import { addLithophanes } from '../src/litho/build';
 import type { Luminance } from '../src/litho/mesh';
 import { boxLayout } from '../src/shapes/box/layout';
-import { heartShape } from '../src/shapes/heart';
+import { ornamentShape } from '../src/shapes/ornament';
 import { shapes } from '../src/shapes';
 
 const grey: Luminance = { cols: 32, rows: 32, data: new Float32Array(32 * 32).fill(0.5) };
@@ -24,6 +24,8 @@ const DEFAULTS: Record<string, number> = {
   frameClearance: 0.25,
   spiderClearance: 0.35,
 };
+/** A shape's own defaults: the 3D tree's round foot wobbles with a box panel's play. */
+const OWN: Record<string, Record<string, number>> = { tree3d: { slotClearance: 0.3 } };
 
 function placed(k: Kernel, part: PartOutput) {
   const pos = part.mesh.positions, m = part.matrix;
@@ -37,11 +39,10 @@ describe('clearances', () => {
   for (const s of shapes as ShapeDefinition[])
     it(`${s.id}: one clearances category, not advanced, with the shared defaults`, () => {
       const groups = s.groups.filter((g) => g.id === 'clearances');
-      if (s.id === 'ornament') return expect(groups).toEqual([]);
       expect(groups.length).toBe(1);
       for (const d of groups[0].params) {
         expect(d.advanced, d.key).toBeFalsy();
-        expect(d.default, d.key).toBe(DEFAULTS[d.key]);
+        expect(d.default, d.key).toBe(OWN[s.id]?.[d.key] ?? DEFAULTS[d.key]);
       }
       // a clearance lives only in this category
       const elsewhere = s.groups.filter((g) => g.id !== 'clearances').flatMap((g) => g.params).filter((d) => d.key in DEFAULTS);
@@ -68,10 +69,10 @@ describe('clearances', () => {
     expect(b.gap).toBeCloseTo(a.gap, 6);
   });
 
-  it('the heart on its stand: room along its edges by the width play, held beyond it', async () => {
+  it('a heart outline ornament on its stand: room along its edges by the width play, held beyond it', async () => {
     const k = await loadKernel();
-    const p = sanitize(heartShape, { ...defaultValues(heartShape), lighting: 'stand' });
-    const r = withScope(() => heartShape.build(k, p));
+    const p = sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'stand', lampKind: 'puck' });
+    const r = withScope(() => ornamentShape.build(k, p));
     withScope(() => addLithophanes(k, r, p, { front: grey }, 0.5));
     withScope(() => {
       const heart = placed(k, r.parts.find((x) => x.id === 'litho-front')!);

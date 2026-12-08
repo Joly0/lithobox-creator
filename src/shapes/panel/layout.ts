@@ -88,7 +88,7 @@ export function panelLayout(p: ParamValues): PanelLayout {
   const topInner = panelTop - groove;
   const top = panelTop + TOP;
 
-  if (groove + num(p, 'lampSeatDepth') > baseTop - 1) warnings.push({ key: 'warn.baseTooThin' });
+  if (num(p, 'lampSeatDepth') < baseTop && groove + num(p, 'lampSeatDepth') > baseTop - 1) warnings.push({ key: 'warn.baseTooThin' });
   // the lamp must fit between the picture's lip and the back wall, and between the side walls
   // (and between the corner blocks that hold the hood's closure)
   const block = post + BLOCK;
@@ -234,14 +234,16 @@ export function seatLayout(p: ParamValues): SeatLayout {
   const lampDiameter = seatDiameter(p);
   const lampR = lampDiameter / 2;
 
-  const outerX = Math.max(panelW + 2 * (SIDE + wgap), lampDiameter + 2 * SIDE);
-  const outerY = inset + thick + 2 * gap + LAMP_GAP + lampDiameter + BACK_WALL;
+  const lampGap = typeof p.seatGap === 'number' ? p.seatGap : LAMP_GAP;
+  // a foot may be asked to be bigger than it needs: wider both sides, deeper at the back
+  const outerX = Math.max(panelW + 2 * (SIDE + wgap), lampDiameter + 2 * SIDE, typeof p.baseWidth === 'number' ? p.baseWidth : 0);
+  const outerY = Math.max(inset + thick + 2 * gap + lampGap + lampDiameter + BACK_WALL, typeof p.baseDepth === 'number' ? p.baseDepth : 0);
   const planeY = -outerY / 2 + inset + thick / 2;
   const panelBottom = baseTop - groove;
   const panelTop = panelBottom + panelH;
-  const lampY = planeY + thick / 2 + gap + LAMP_GAP + lampR;
+  const lampY = planeY + thick / 2 + gap + lampGap + lampR;
 
-  if (groove + num(p, 'lampSeatDepth') > baseTop - 1) warnings.push({ key: 'warn.baseTooThin' });
+  if (num(p, 'lampSeatDepth') < baseTop && groove + num(p, 'lampSeatDepth') > baseTop - 1) warnings.push({ key: 'warn.baseTooThin' });
   // the cable hole stops short of the back wall
   const cable = cableSlot(p, outerY / 2 - lampY - 2, warnings);
 

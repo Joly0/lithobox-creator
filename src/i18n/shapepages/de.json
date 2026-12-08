@@ -38,20 +38,20 @@
   "ornament": {
     "title": "Lithophanie-Anhänger erstellen (STL/3MF) | Lithobox Creator",
     "heading": "Lithophanie-Anhänger erstellen",
-    "description": "Kostenloser Anhänger-Generator im Browser: Mach aus einem Foto einen kleinen 3D-druckbaren Anhänger als Kreis, Stern, Sechseck oder Herz, mit Aufhängung. STL oder 3MF herunterladen, nichts wird hochgeladen.",
-    "intro": "Mach aus einem Foto einen kleinen Lithophanie-Anhänger für den 3D-Drucker, für den Weihnachtsbaum, ein Fenster oder als Geschenk. Wähle eine Kreis-, Stern-, Sechseck- oder Herzform, von der 6-cm-Kugel bis zum 8-cm-Stern, füge eine Aufhängung hinzu und druck ihn flach liegend. Lade ihn als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
-    "shapes": "Anhänger-Formen: eine Kreis-, Stern-, Sechseck- oder Herzform mit Aufhängung, von der 6-cm-Kugel bis zum 8-cm-Stern.",
-    "features": "Funktionen: vier Formen, eine Aufhängung, Größen von 6 bis 8 cm, eine flache Druckausrichtung und eine Lampenvorschau des Leuchtens.",
+    "description": "Kostenloser Anhänger-Generator im Browser: Mach aus einem Foto einen kleinen 3D-druckbaren Anhänger als Kreis, Stern, Sechseck, Herz, Weihnachtsbaum, Glocke, Lebkuchenmann oder Schneeflocke, zum Aufhängen oder mit Licht dahinter aufgestellt. STL oder 3MF herunterladen, nichts wird hochgeladen.",
+    "intro": "Mach aus einem Foto einen kleinen Lithophanie-Anhänger für den 3D-Drucker, für den Weihnachtsbaum, ein Fenster oder als Geschenk. Wähle eine Kreis-, Stern-, Sechseck-, Herz-, Weihnachtsbaum-, Glocken-, Lebkuchenmann- oder Schneeflockenform, von 3 bis 30 cm, mit Vorlagen von 6 bis 9 cm. Häng ihn an der Aufhängung auf, stell ihn auf einen Universalfuß mit LED-Teelicht oder Puck-Lampe dahinter, oder auf einen offenen Ständer mit aufrechtem Halter für eine Puck-Lampe. Jeder Anhänger wird stehend in einer abbrechbaren Halterung gedruckt, nur ein mehrfarbiges Bild wird flach liegend gedruckt. Lade ihn als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
+    "shapes": "Anhänger-Formen: Kreis, Stern, Sechseck, Herz, Weihnachtsbaum, Glocke, Lebkuchenmann und drei Schneeflocken, mit Aufhängung, Universalfuß für Teelicht oder Puck-Lampe oder offenem Ständer mit Halter für eine Puck-Lampe, mit Vorlagen von 6 bis 9 cm.",
+    "features": "Funktionen: zehn Formen, eine Aufhängung, ein Universalfuß für Teelicht oder Puck-Lampe, ein offener Ständer mit aufrechtem Halter für eine Puck-Lampe, Größen von 3 bis 30 cm, eine abbrechbare Halterung und eine Lampenvorschau des Leuchtens.",
     "imageAlt": "Ein runder 3D-gedruckter Lithophanie-Anhänger mit Aufhängung, auf dem ein Foto von Sonne über Hügeln leuchtet"
   },
   "heart": {
     "title": "Herz-Lithophanie erstellen (STL/3MF) | Lithobox Creator",
     "heading": "Herz-Lithophanie erstellen",
-    "description": "Kostenloser Herz-Lithophanie-Generator im Browser: Mach aus einem Foto eine 3D-druckbare Herz-Lithophanie zum Aufhängen, beleuchtet mit Leuchtbox, Ständer oder Sockel. STL oder 3MF herunterladen, nichts wird hochgeladen.",
-    "intro": "Mach aus einem Foto eine herzförmige Lithophanie für den 3D-Drucker, ein persönliches Geschenk für den Valentinstag, eine Hochzeit oder einen Jahrestag. Häng das Herz allein auf oder beleuchte es von hinten mit einer Leuchtbox, einem offenen Ständer mit Halterung für eine Puck-Lampe oder einem Sockel, in dem das Licht dahinter liegt. Größen von 9 bis 16 cm, oder leg deine eigenen fest. Lade es als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
-    "shapes": "Herz-Formen: eine Herz-Lithophanie, die allein hängt oder von hinten beleuchtet durch eine Leuchtbox, einen offenen Ständer oder einen Sockel.",
-    "features": "Funktionen: ein Aufhängeloch, Leuchtbox-, Ständer- und Sockel-Optionen, Größen von 9 bis 16 cm und eine Lampenvorschau, die das Leuchten zeigt.",
-    "imageAlt": "Eine 3D-gedruckte Herz-Lithophanie auf ihrem Sockel, auf der ein Foto von Sonne über Hügeln leuchtet, von hinten beleuchtet"
+    "description": "Kostenloser Herz-Lithophanie-Generator im Browser: Mach aus einem Foto eine 3D-druckbare Herz-Lithophanie zum Aufhängen oder zum Aufstellen auf einem Fuß oder offenen Ständer mit Licht dahinter. STL oder 3MF herunterladen, nichts wird hochgeladen.",
+    "intro": "Mach aus einem Foto eine herzförmige Lithophanie für den 3D-Drucker, ein persönliches Geschenk für den Valentinstag, eine Hochzeit oder einen Jahrestag. Diese Seite öffnet den Anhänger mit Herzform, 12 cm breit, flachem Boden, auf dem offenen Ständer mit einer Puck-Lampe dahinter. Das Herz kann auch an der Aufhängung hängen oder auf dem Universalfuß mit Teelicht stehen. Lade es als STL oder 3MF für Bambu Studio, OrcaSlicer oder jeden anderen Slicer herunter. Kostenlos, Open Source, und deine Fotos verlassen nie dein Gerät.",
+    "shapes": "Herz-Formen: eine Herz-Lithophanie zum Aufhängen an der Aufhängung oder aufgestellt auf einem offenen Ständer mit Puck-Lampe oder einem Universalfuß mit Teelicht.",
+    "features": "Funktionen: eine Herzform, eine Aufhängung, ein offener Ständer mit Halter für eine Puck-Lampe, ein Universalfuß für ein Teelicht, ein flacher Boden, eine abbrechbare Halterung und eine Lampenvorschau, die das Leuchten zeigt.",
+    "imageAlt": "Eine 3D-gedruckte Herz-Lithophanie auf ihrem offenen Ständer, auf der ein Foto von Sonne über Hügeln leuchtet, von hinten beleuchtet"
   },
   "cylinder": {
     "title": "Zylinderlampe aus Lithophanien erstellen (STL/3MF) | Lithobox Creator",

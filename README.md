@@ -10,14 +10,14 @@
 
 ![A 3D printed lithophane ball lamp glowing with a photo wrapped around it.](public/img/lithophane-ball-lamp-gallery.jpg)
 
-Pick one of nine shapes, from a light box with five pictures to a cylinder lamp, ball
+Pick one of eight shapes, from a light box with five pictures to a cylinder lamp, ball
 lamp, lampshade or ornament, add your photos, set the sizes and closures, and
 download print ready STL or 3MF files. Any size works, from a small ornament to a
 21 cm box. Free, open source, and your photos never leave your device.
 
 ## How it works
 
-1. **Pick a shape and size.** Nine shapes from a 6 cm ornament to a 21 cm light box,
+1. **Pick a shape and size.** Eight shapes from a 6 cm ornament to a 21 cm light box,
    with preset sizes for common print beds.
 2. **Add your photos.** Crop, tone and place each photo. The preview lights them from
    inside, so you see the result before printing.
@@ -40,8 +40,7 @@ to start with that shape already chosen.
 - **[Ball lamp](https://lithobox.app/lithophane-ball-lamp/)**: a photo band around a ball, with an optional second photo on
   the back.
 - **[Ornament](https://lithobox.app/lithophane-ornament/)**: small flat picture cut to a circle, star, hexagon or heart,
-  printing lying flat.
-- **[Heart](https://lithobox.app/lithophane-heart/)**: flat picture with a heart outline and a flat bottom.
+  printing lying flat. It can stand on a foot with a tea light or puck, or on a stand with an upright puck holder.
 
 ## Features
 

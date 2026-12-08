@@ -48,7 +48,7 @@ function languagePages(): Plugin {
         for (const lang of languages) {
           const dir = lang === 'en' ? `dist/${page.slug}` : `dist/${lang}/${pageSlug(page, lang)}`;
           mkdirSync(dir, { recursive: true });
-          writeFileSync(`${dir}/index.html`, shapePage(html, page, lang, dicts[lang], shapeTexts(lang, page.shape), languages, guides));
+          writeFileSync(`${dir}/index.html`, shapePage(html, page, lang, dicts[lang], shapeTexts(lang, page.textShape ?? page.shape), languages, guides));
         }
       }
       // the guide pages: the Markdown in content/guides/<slug>/<lang>.md, rendered into the
@@ -84,7 +84,7 @@ function languagePages(): Plugin {
         notFoundPage(
           stylesheet,
           [
-            ...SHAPE_PAGES.map((page) => ({ slug: page.slug, heading: shapeTexts('en', page.shape)['seo.heading'] })),
+            ...SHAPE_PAGES.map((page) => ({ slug: page.slug, heading: shapeTexts('en', page.textShape ?? page.shape)['seo.heading'] })),
             ...notFoundGuideLinks(guides),
           ],
         ),

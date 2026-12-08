@@ -38,20 +38,20 @@
   "ornament": {
     "title": "Créer un pendentif à lithophanie (STL/3MF) | Lithobox Creator",
     "heading": "Créer un pendentif à lithophanie",
-    "description": "Générateur de pendentifs gratuit dans le navigateur : transformez une photo en petit pendentif imprimable en 3D, en cercle, étoile, hexagone ou cœur, avec un anneau pour le suspendre. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
-    "intro": "Transformez une photo en petit pendentif à lithophanie que vous pouvez imprimer en 3D, pour le sapin de Noël, une fenêtre ou en cadeau. Choisissez une forme cercle, étoile, hexagone ou cœur, de la boule de 6 cm à l'étoile de 8 cm, ajoutez un anneau et imprimez-le à plat. Téléchargez-le en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
-    "shapes": "Formes de pendentif : une forme cercle, étoile, hexagone ou cœur avec un anneau, de la boule de 6 cm à l'étoile de 8 cm.",
-    "features": "Fonctions : quatre formes, un anneau, des tailles de 6 à 8 cm, une impression à plat et un aperçu de la lampe qui montre la lumière.",
+    "description": "Générateur de pendentifs gratuit dans le navigateur : transformez une photo en petit pendentif imprimable en 3D, en cercle, étoile, hexagone, cœur, sapin de Noël, cloche, bonhomme en pain d'épice ou flocon, à suspendre ou à poser avec une lumière derrière. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
+    "intro": "Transformez une photo en petit pendentif à lithophanie que vous pouvez imprimer en 3D, pour le sapin de Noël, une fenêtre ou en cadeau. Choisissez une forme cercle, étoile, hexagone, cœur, sapin de Noël, cloche, bonhomme en pain d'épice ou flocon, de 3 à 30 cm, avec des préréglages de 6 à 9 cm. Suspendez-le par son anneau, posez-le sur un pied universel avec une bougie chauffe-plat LED ou une lampe palet derrière, ou sur un support ouvert avec un porte-lampe palet vertical derrière. Chaque pendentif s'imprime debout, dans un berceau détachable, et seul un motif multicolore s'imprime à plat. Téléchargez-le en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
+    "shapes": "Formes de pendentif : cercle, étoile, hexagone, cœur, sapin de Noël, cloche, bonhomme en pain d'épice et trois flocons, avec un anneau, un pied universel pour bougie chauffe-plat ou lampe palet, ou un support ouvert avec porte-lampe palet, et des préréglages de 6 à 9 cm.",
+    "features": "Fonctions : dix formes, un anneau, un pied universel pour bougie chauffe-plat ou lampe palet, un support ouvert avec porte-lampe palet vertical, des tailles de 3 à 30 cm, un berceau détachable et un aperçu de la lampe qui montre la lumière.",
     "imageAlt": "Un pendentif à lithophanie rond imprimé en 3D avec son attache, qui brille avec une photo d'un soleil sur des collines"
   },
   "heart": {
     "title": "Créer un cœur à lithophanie (STL/3MF) | Lithobox Creator",
     "heading": "Créer un cœur à lithophanie",
-    "description": "Générateur de cœur à lithophanie gratuit dans le navigateur : transformez une photo en cœur à lithophanie imprimable en 3D à suspendre, éclairé par une boîte lumineuse, un pied ou un socle. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
-    "intro": "Transformez une photo en cœur à lithophanie que vous pouvez imprimer en 3D, un cadeau personnel pour la Saint-Valentin, un mariage ou un anniversaire de mariage. Suspendez le cœur seul, ou éclairez-le par derrière avec une boîte lumineuse, un support ouvert avec porte-lampe palet ou un socle où la lumière est posée derrière. Tailles de 9 à 16 cm, ou fixez la vôtre. Téléchargez-le en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
-    "shapes": "Formes de cœur : un cœur à lithophanie à suspendre seul, ou éclairé par derrière par une boîte lumineuse, un support ouvert ou un socle.",
-    "features": "Fonctions : un trou de suspension, des options boîte lumineuse, pied et socle, des tailles de 9 à 16 cm et un aperçu de la lampe qui montre la lumière.",
-    "imageAlt": "Un cœur à lithophanie imprimé en 3D sur son socle, qui brille avec une photo d'un soleil sur des collines, éclairé par derrière"
+    "description": "Générateur de cœur à lithophanie gratuit dans le navigateur : transformez une photo en cœur à lithophanie imprimable en 3D à suspendre, ou à poser sur un pied ou un support ouvert avec une lumière derrière. Téléchargez en STL ou 3MF, rien n'est envoyé en ligne.",
+    "intro": "Transformez une photo en cœur à lithophanie que vous pouvez imprimer en 3D, un cadeau personnel pour la Saint-Valentin, un mariage ou un anniversaire de mariage. Cette page ouvre le pendentif avec une forme de cœur, 12 cm de large, un fond plat, sur le support ouvert avec une lampe palet derrière. Le cœur peut aussi se suspendre par son anneau ou se poser sur le pied universel avec une bougie chauffe-plat. Téléchargez-le en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre slicer. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.",
+    "shapes": "Formes de cœur : un cœur à lithophanie à suspendre par son anneau, ou posé sur un support ouvert avec une lampe palet ou sur un pied universel avec une bougie chauffe-plat.",
+    "features": "Fonctions : une forme de cœur, un anneau, un support ouvert avec porte-lampe palet, un pied universel pour bougie chauffe-plat, un fond plat, un berceau détachable et un aperçu de la lampe qui montre la lumière.",
+    "imageAlt": "Un cœur à lithophanie imprimé en 3D sur son support ouvert, qui brille avec une photo d'un soleil sur des collines, éclairé par derrière"
   },
   "cylinder": {
     "title": "Créer une lampe cylindrique à lithophanie (STL/3MF) | Lithobox Creator",

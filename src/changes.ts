@@ -51,6 +51,13 @@ export const CHANGES: ChangeDay[] = [
         es: 'Los adornos ahora se sostienen en un pie universal con una vela LED, y se imprimen de pie para una imagen más nítida.',
         it: 'Le decorazioni ora stanno su un piede universale con un lumino LED, e si stampano in piedi per un\'immagine più nitida.',
       },
+      {
+        en: 'The heart is now one of the ornaments, and every ornament can have its lights: on the foot an LED tea light or a puck light, or on a stand with an upright puck light behind it. The foot\'s size and the distance to the light can be set, and hanging ornaments print standing too.',
+        de: 'Das Herz ist jetzt einer der Anhänger, und jeder Anhänger kann sein Licht bekommen: auf dem Fuß ein LED-Teelicht oder eine Puck-Lampe, oder auf einem Ständer mit aufrechter Puck-Lampe dahinter. Größe des Fußes und Abstand zum Licht sind einstellbar, und hängende Anhänger werden ebenfalls stehend gedruckt.',
+        fr: 'Le cœur est maintenant une des décorations, et chaque décoration peut avoir sa lumière : sur le pied une bougie LED ou une lampe palet, ou sur un support avec une lampe palet debout derrière. La taille du pied et la distance à la lumière se règlent, et les décorations à suspendre s\'impriment aussi debout.',
+        es: 'El corazón es ahora uno de los adornos, y cada adorno puede tener su luz: en el pie una vela LED o una luz puck, o en un soporte con una luz puck de pie detrás. El tamaño del pie y la distancia a la luz se pueden ajustar, y los adornos para colgar también se imprimen de pie.',
+        it: 'Il cuore è ora una delle decorazioni, e ogni decorazione può avere la sua luce: sul piede un lumino LED o una luce puck, oppure su un supporto con una luce puck in piedi dietro. La misura del piede e la distanza dalla luce si possono regolare, e anche le decorazioni da appendere si stampano in piedi.',
+      },
     ],
   },
   {

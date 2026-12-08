@@ -3,6 +3,10 @@
 // call is allowed to fail (private windows, blocked storage): the app then simply starts
 // empty next time.
 
+import { resolveShapeId } from '../shapes';
+import { heartToOrnament } from '../shapes/ornament/legacy';
+import type { ParamValues } from '../core/types';
+
 const DB = 'lithobox';
 const PHOTOS = 'photos';
 const KV = 'kv';
@@ -72,7 +76,10 @@ export function saveSettings(shape: string, changed: Record<string, unknown>): v
 export function loadSettings(shape: string): Record<string, unknown> | null {
   try {
     const s = localStorage.getItem(settingsKey(shape));
-    return s ? JSON.parse(s) : null;
+    if (s) return JSON.parse(s);
+    // An old heart's settings become the ornament's only when it has none of its own.
+    const old = shape === 'ornament' ? localStorage.getItem(settingsKey('heart')) : null;
+    return old ? heartToOrnament(JSON.parse(old) as ParamValues) : null;
   } catch {
     return null;
   }
@@ -81,7 +88,8 @@ export function loadSettings(shape: string): Record<string, unknown> | null {
 /** The shape used on the last visit, if any. */
 export function loadLastShape(): string | null {
   try {
-    return localStorage.getItem(LAST_SHAPE);
+    const shape = localStorage.getItem(LAST_SHAPE);
+    return shape ? resolveShapeId(shape).id : null;
   } catch {
     return null;
   }

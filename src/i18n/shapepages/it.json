@@ -38,20 +38,20 @@
   "ornament": {
     "title": "Creare un pendente a litofania (STL/3MF) | Lithobox Creator",
     "heading": "Creare un pendente a litofania",
-    "description": "Generatore di pendenti gratuito nel browser: trasforma una foto in un piccolo pendente da stampare in 3D a forma di cerchio, stella, esagono o cuore, con un'asola per appenderlo. Scarica in STL o 3MF, non viene caricato nulla.",
-    "intro": "Trasforma una foto in un piccolo pendente a litofania da stampare in 3D, per l'albero di Natale, una finestra o come regalo. Scegli una forma a cerchio, stella, esagono o cuore, dalla pallina da 6 cm alla stella da 8 cm, aggiungi un'asola per appenderlo e stampalo sdraiato in piano. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
-    "shapes": "Forme del pendente: una forma a cerchio, stella, esagono o cuore con un'asola per appenderlo, dalla pallina da 6 cm alla stella da 8 cm.",
-    "features": "Funzioni: quattro forme, un'asola, dimensioni da 6 a 8 cm, un orientamento di stampa in piano e un'anteprima della lampada che mostra il bagliore.",
+    "description": "Generatore di pendenti gratuito nel browser: trasforma una foto in un piccolo pendente da stampare in 3D a forma di cerchio, stella, esagono, cuore, albero di Natale, campana, omino di pan di zenzero o fiocco di neve, da appendere o da mettere in piedi con una luce dietro. Scarica in STL o 3MF, non viene caricato nulla.",
+    "intro": "Trasforma una foto in un piccolo pendente a litofania da stampare in 3D, per l'albero di Natale, una finestra o come regalo. Scegli una forma a cerchio, stella, esagono, cuore, albero di Natale, campana, omino di pan di zenzero o fiocco di neve, da 3 a 30 cm, con preset da 6 a 9 cm. Appendilo con l'asola, mettilo in piedi su un piede universale con un lumino LED o una luce puck dietro, oppure su un supporto aperto con un portalampada per luce puck verticale dietro. Ogni pendente si stampa in piedi, in una culla staccabile, e solo un'immagine multicolore si stampa sdraiata. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
+    "shapes": "Forme del pendente: cerchio, stella, esagono, cuore, albero di Natale, campana, omino di pan di zenzero e tre fiocchi di neve, con un'asola, un piede universale per lumino o luce puck, o un supporto aperto con portalampada per luce puck, e preset da 6 a 9 cm.",
+    "features": "Funzioni: dieci forme, un'asola, un piede universale per lumino o luce puck, un supporto aperto con portalampada per luce puck verticale, dimensioni da 3 a 30 cm, una culla staccabile e un'anteprima della lampada che mostra il bagliore.",
     "imageAlt": "Un pendente a litofania rotondo stampato in 3D con la sua asola, che brilla con una foto di un sole sulle colline"
   },
   "heart": {
     "title": "Creare un cuore a litofania (STL/3MF) | Lithobox Creator",
     "heading": "Creare un cuore a litofania",
-    "description": "Generatore di cuori a litofania gratuito nel browser: trasforma una foto in un cuore a litofania da stampare in 3D da appendere, illuminato da una scatola luminosa, un piede o una base. Scarica in STL o 3MF, non viene caricato nulla.",
-    "intro": "Trasforma una foto in un cuore a litofania da stampare in 3D, un regalo personale per San Valentino, un matrimonio o un anniversario. Appendi il cuore da solo, o illuminalo da dietro con una scatola luminosa, un supporto aperto con portalampada per luce puck o una base con la luce dietro. Dimensioni da 9 a 16 cm, oppure imposta le tue. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
-    "shapes": "Forme del cuore: un cuore a litofania da appendere da solo, o illuminato da dietro da una scatola luminosa, un supporto aperto o una base.",
-    "features": "Funzioni: un foro per appenderlo, opzioni scatola luminosa, piede e base, dimensioni da 9 a 16 cm e un'anteprima della lampada che mostra il bagliore.",
-    "imageAlt": "Un cuore a litofania stampato in 3D sulla sua base, che brilla con una foto di un sole sulle colline illuminata da dietro"
+    "description": "Generatore di cuori a litofania gratuito nel browser: trasforma una foto in un cuore a litofania da stampare in 3D da appendere, o da mettere in piedi su un piede o un supporto aperto con una luce dietro. Scarica in STL o 3MF, non viene caricato nulla.",
+    "intro": "Trasforma una foto in un cuore a litofania da stampare in 3D, un regalo personale per San Valentino, un matrimonio o un anniversario. Questa pagina apre il pendente con una forma a cuore, 12 cm di larghezza, fondo piatto, sul supporto aperto con una luce puck dietro. Il cuore può anche essere appeso con l'asola o messo in piedi sul piede universale con un lumino. Scaricalo in STL o 3MF per Bambu Studio, OrcaSlicer o qualsiasi slicer. È gratuito, open source, e le tue foto non lasciano mai il tuo dispositivo.",
+    "shapes": "Forme del cuore: un cuore a litofania da appendere con l'asola, o in piedi su un supporto aperto con una luce puck o su un piede universale con un lumino.",
+    "features": "Funzioni: una forma a cuore, un'asola, un supporto aperto con portalampada per luce puck, un piede universale per lumino, un fondo piatto, una culla staccabile e un'anteprima della lampada che mostra il bagliore.",
+    "imageAlt": "Un cuore a litofania stampato in 3D sul suo supporto aperto, che brilla con una foto di un sole sulle colline illuminata da dietro"
   },
   "cylinder": {
     "title": "Creare una lampada cilindrica a litofania (STL/3MF) | Lithobox Creator",

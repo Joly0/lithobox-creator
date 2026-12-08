@@ -7,8 +7,8 @@ import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from '.
 import { PROJECT_EXT, ProjectError, readProject, writeProject } from './export/project';
 import { GeometryClient } from './geometry/client';
 import { detectLanguage, languageFromPath, languages, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
-import { shapeFromPath, shapePagePath } from './i18n/pages';
-import { getShape, shapes } from './shapes';
+import { shapeFromPath, shapePageFromPath, shapePagePath } from './i18n/pages';
+import { getShape, resolveShapeId, shapes } from './shapes';
 import { ParamPanel } from './ui/panel';
 import { PicturesPanel } from './ui/pictures';
 import { PresetChips, ShapePicker } from './ui/shapepicker';
@@ -46,13 +46,16 @@ function writeHash(): void {
 }
 
 const fromLink = readHash(location.hash);
+const fromPage = shapePageFromPath(location.pathname);
 // a shape page (/lithophane-lamp/) opens its shape, unless a share link names another
-const initial = { shape: fromLink.shape ?? shapeFromPath(location.pathname) ?? loadLastShape() ?? shapes[0].id, params: fromLink.params };
-let shape = getShape(initial.shape);
+const initial = resolveShapeId(fromLink.shape ?? fromPage?.shape ?? loadLastShape() ?? shapes[0].id, fromLink.params);
+let shape = getShape(initial.id);
 // a share link (settings in the address) wins; otherwise the last visit's settings
 const hasLink = new URLSearchParams(location.hash.slice(1)).has('p');
 const storedValues = (id: string) => (loadSettings(id) as Partial<ParamValues> | null) ?? {};
-let values = sanitize(shape, hasLink ? initial.params : storedValues(shape.id));
+// a page for one kind of a shape (the heart page opens the ornament) shows that kind, whatever was last made
+const pageValues = !fromLink.shape && fromPage?.shape === initial.id ? fromPage.values : {};
+let values = sanitize(shape, hasLink ? { ...pageValues, ...initial.values } : { ...storedValues(shape.id), ...pageValues, ...initial.values });
 /** The values as last built: a 'custom' picture format keeps their proportions. */
 let before: ParamValues = { ...values };
 let last: BuildResult | null = null;
@@ -1046,7 +1049,8 @@ $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
     return;
   }
   const { project } = read;
-  if (!shapes.some((s) => s.id === project.shape)) {
+  const resolved = resolveShapeId(project.shape, project.params);
+  if (!shapes.some((s) => s.id === resolved.id)) {
     alert(t('project.errShape'));
     return;
   }
@@ -1054,7 +1058,7 @@ $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
   const hasWork = pictures.library.length > 0 || Object.entries(values).some(([k, v]) => defs[k] !== v);
   if (hasWork && !confirm(t('project.replaceConfirm'))) return;
   // settings first; the photos land on the project's slots once its shape's first build is back
-  setShape(project.shape, project.params);
+  setShape(resolved.id, resolved.values);
   const failed = await pictures.replace(project.photos, project.slots);
   if (read.missing + failed) alert(t('project.photosMissing', { n: read.missing + failed }));
 });

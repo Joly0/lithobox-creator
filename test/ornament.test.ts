@@ -13,7 +13,7 @@ const solid = (k: Kernel, m: MeshData) => new k.Manifold(new k.wasm.Mesh({ numPr
 
 describe('ornament', () => {
   for (const outline of OUTLINES)
-    it(`${outline}: cut to its outline, lying flat, loop joined and open`, async () => {
+    it(`${outline}: cut to its outline, standing in its cradle, loop joined and open`, async () => {
       const k = await loadKernel();
       const p = sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, ornamentStand: 'none' });
       withScope(() => {
@@ -23,7 +23,8 @@ describe('ornament', () => {
         if (o.points) expect(o.points.length).toBeLessThanOrEqual(MASK_POINTS);
         addLithophanes(k, r, p, { picture: grey }, 0.5);
         const litho = r.parts.find((x) => x.id === 'litho-picture')!;
-        expect(litho.printRotation).toEqual([0, 0, 0]);
+        expect(litho.printRotation).toEqual([90, 0, 0]);
+        expect(r.parts.find((x) => x.id === 'cradle')!.printRotation).toEqual([90, 0, 0]);
         const s = solid(k, litho.mesh);
         expect(s.status()).toBe('NoError');
         const pos = litho.mesh.positions;
@@ -108,9 +109,77 @@ describe('universal foot', () => {
         };
         const legs = at('legs'), base = at('base');
         // the ridges stand out past the grooves' walls, so no overlap means the channels are there
-        expect(legs.intersect(base).volume(), outline).toBeLessThan(1e-6);
-        if (outline === 'star') expect(legs.boundingBox().max[2] - base.boundingBox().max[2]).toBeLessThanOrEqual(0.5 + 1e-6);
+        expect(legs.intersect(base).volume(), outline).toBeLessThan(1e-4);
+        // (leaning back, a leg's front edge rises by a hair)
+        if (outline === 'star') expect(legs.boundingBox().max[2] - base.boundingBox().max[2]).toBeLessThanOrEqual(0.7);
       });
+  });
+
+  it('tilts the tea light towards the figure in a cup on the foot, or stands it upright in it', async () => {
+    const k = await loadKernel();
+    withScope(() => {
+      const foot = (lampTilt: number) => {
+        const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'star', lampTilt }));
+        const lamp = solid(k, r.parts.find((x) => x.id === 'lamp')!.mesh).boundingBox();
+        return { base: solid(k, r.parts.find((x) => x.id === 'base')!.mesh), lamp };
+      };
+      const tilted = foot(30), upright = foot(0);
+      // the cup under and round the tilted light
+      expect(tilted.base.volume() - upright.base.volume()).toBeGreaterThan(1000);
+      expect(upright.lamp.min[2]).toBeCloseTo(1.5, 6);
+      // blind seat and grooves, and no cable hole for a tea light
+      for (const f of [tilted, upright]) expect(f.base.genus()).toBe(0);
+      // leaning forwards (-Y): its top reaches further to the front than its foot
+      expect(tilted.lamp.min[1]).toBeLessThan(upright.lamp.min[1]);
+    });
+  });
+
+  it('spreads the foot for a big figure, and takes the foot size and light distance asked for', async () => {
+    const k = await loadKernel();
+    // 200 mm: the grooves move out under his feet, no leg reaching up into him
+    const big = outlinePoints(outlineFor('gingerbread', 200));
+    const low = Math.min(...big.map((q) => q[1]));
+    const legs = footLegs(big, 200 / 90);
+    expect(legs.map((l) => Math.round(l.x * 10) / 10)).toEqual([-48.9, 48.9]);
+    for (const l of legs) expect(l.top - low).toBeLessThanOrEqual(10 * 200 / 90);
+    withScope(() => {
+      const build = (v: Record<string, unknown>) => {
+        const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'star', lampTilt: 0, ...v }));
+        return { base: solid(k, r.parts.find((x) => x.id === 'base')!.mesh).boundingBox(), lamp: solid(k, r.parts.find((x) => x.id === 'lamp')!.mesh).boundingBox() };
+      };
+      const plain = build({}), sized = build({ baseWidth: 150, baseDepth: 90, baseHeight: 14 }), far = build({ lampDistance: 20 });
+      expect(sized.base.max[0] - sized.base.min[0]).toBeCloseTo(150, 3);
+      expect(sized.base.max[1] - sized.base.min[1]).toBeCloseTo(90, 3);
+      expect(sized.base.max[2]).toBeCloseTo(14, 3);
+      // (the figure keeps its place at the foot's front)
+      expect(far.lamp.min[1] - far.base.min[1] - (plain.lamp.min[1] - plain.base.min[1])).toBeCloseTo(17.5, 3);
+    });
+  });
+
+  it('stands every outline on a flat bottom on the puck stand, not on a point', async () => {
+    const k = await loadKernel();
+    for (const outline of OUTLINES)
+      withScope(() => {
+        const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline, ornamentStand: 'stand', lampKind: 'puck' }));
+        const pts = outlinePoints(r.slots[0].outline!);
+        const xs = pts.map((q) => q[0]), low = Math.min(...pts.map((q) => q[1]));
+        const w = Math.max(...xs) - Math.min(...xs);
+        const on = new k.CrossSection([pts]).intersect(k.CrossSection.square([1000, 0.5]).translate([-500, low])).area() / 0.5;
+        expect(on, outline).toBeGreaterThanOrEqual(Math.min(20, w / 2) - 1);
+      });
+  });
+
+  it('prints standing on every stand, and lying flat without a cradle only in colour', async () => {
+    const k = await loadKernel();
+    for (const ornamentStand of ['none', 'universal', 'stand'])
+      for (const lithoColour of [false, true])
+        withScope(() => {
+          const r = ornamentShape.build(k, sanitize(ornamentShape, { ...defaultValues(ornamentShape), outline: 'heart', ornamentStand, lithoColour }));
+          const label = `${ornamentStand} ${lithoColour ? 'colour' : 'plain'}`;
+          expect(r.slots[0].upright, label).toBe(!lithoColour);
+          expect(r.parts.some((x) => x.id === 'cradle'), label).toBe(!lithoColour);
+          expect(r.parts.find((x) => x.id === 'loop')!.printRotation, label).toEqual(lithoColour ? [0, 0, 0] : [90, 0, 0]);
+        });
   });
 
   it('prints standing in a cradle that only touches the figure at its tab tips', async () => {

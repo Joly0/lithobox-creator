@@ -75,6 +75,29 @@ export function bulbShape(k: Kernel, z: number, [d, len]: readonly [number, numb
  * play. Only LED ones: a real candle's flame melts PLA (the build always warns, see worker.ts).
  */
 export const TEALIGHT_SEAT = 39;
+/** A lampSeatDepth deeper than any base: the seat goes through, the light stands on the table, held all round. */
+export const SEAT_THROUGH = 1000;
+/** The tilted tea light's holder: its floor's least thickness, the rim round the light, the rim's wall (mm). */
+const HOLDER = { floor: 1.5, rim: 6, wall: 2 };
+/**
+ * A tea light in a cup, tilted towards -Y by `seatTilt` degrees (set by a shape, not a setting; 0 stands it upright): it lies in
+ * a tilted cup, its floor HOLDER.floor over the table at the front, HOLDER.rim of wall all round.
+ * It sits back as far as it leans forwards at the base's top, so the wall in front keeps its
+ * thickness. `m` is built round the light's bottom middle, its axis up.
+ */
+const seatTilt = (p: ParamValues) => (teaLight(p) && typeof p.seatTilt === 'number' ? p.seatTilt : 0);
+const cup = (p: ParamValues) => teaLight(p) && typeof p.seatTilt === 'number';
+function tiltSeat(m: Manifold, p: ParamValues, cy: number, baseTop: number): Manifold {
+  const a = (seatTilt(p) * Math.PI) / 180, r = seatDiameter(p) / 2, f = HOLDER.floor;
+  const front = cy - r + (baseTop - f) * Math.tan(a);
+  return m.rotate([seatTilt(p), 0, 0]).translate([0, front + r * Math.cos(a), f + r * Math.sin(a)]);
+}
+
+/** The cup a tilted tea light lies in (before its seat is cut), or null; cut it off at the foot's outline. */
+export function lampHolder(k: Kernel, p: ParamValues, cy: number, baseTop: number): Manifold | null {
+  if (!cup(p)) return null;
+  return tiltSeat(cylinder(k, 0, 0, -100, 100 + HOLDER.rim, seatDiameter(p) / 2 + HOLDER.wall), p, cy, baseTop);
+}
 export const teaLight = (p: ParamValues) => p.lampKind === 'tealight';
 /** The lamp seat's diameter: the tea light's, or the puck light's own setting. */
 export const seatDiameter = (p: ParamValues) => (teaLight(p) ? TEALIGHT_SEAT : num(p, 'lampDiameter'));
@@ -84,8 +107,9 @@ export const PUCK_H = 19;
 
 export function puckLamp(k: Kernel, p: ParamValues, cy: number, baseTop: number, mesh: (m: Manifold) => MeshData = toMeshData): PartOutput {
   // a flat puck with a bevelled top edge, PUCK_H tall: not a taller lamp body
-  const r = seatDiameter(p) / 2 - 2, z = baseTop - num(p, 'lampSeatDepth');
-  const lamp = cylinder(k, 0, cy, z, PUCK_H - 4, r).add(cylinder(k, 0, cy, z + PUCK_H - 4.01, 4.01, r, r - 4));
+  const r = seatDiameter(p) / 2 - 2, z = Math.max(0, baseTop - num(p, 'lampSeatDepth'));
+  let lamp = cylinder(k, 0, cy, z, PUCK_H - 4, r).add(cylinder(k, 0, cy, z + PUCK_H - 4.01, 4.01, r, r - 4));
+  if (cup(p)) lamp = tiltSeat(lamp.translate([0, -cy, -z]), p, cy, baseTop);
   return { id: 'lamp', mesh: mesh(lamp), color: '#8fb7ff', explode: [0, 0, 20], printRotation: [0, 0, 0], preview: true, ghost: true };
 }
 
@@ -105,11 +129,13 @@ export function socketDrumCuts(k: Kernel, baseTop: number, rOut: number, hole: n
   return [chamber, through, notch];
 }
 
-/** Lamp seat and steel disc recess, centred on (0, cy), cut down from the base top. */
+/** Lamp seat and steel disc recess, centred on (0, cy), cut down from the base top; a seat as deep as the base goes through it, the light standing on the table. */
 export function lampCuts(k: Kernel, p: ParamValues, cy: number, baseTop: number): Manifold[] {
   const cuts: Manifold[] = [];
   const seat = num(p, 'lampSeatDepth');
-  if (seat > 0) cuts.push(cylinder(k, 0, cy, baseTop - seat, seat + 1, seatDiameter(p) / 2));
+  const z0 = seat >= baseTop ? -1 : baseTop - seat;
+  if (cup(p)) cuts.push(tiltSeat(cylinder(k, 0, 0, 0, 200, seatDiameter(p) / 2), p, cy, baseTop));
+  else if (seat > 0) cuts.push(cylinder(k, 0, cy, z0, baseTop + 1 - z0, seatDiameter(p) / 2));
   if (bool(p, 'steelDisc') && !teaLight(p)) {
     // recess for the steel disc of magnetic-base bulbs, in the floor of the lamp seat
     const dd = num(p, 'discDepth');
@@ -123,7 +149,8 @@ export function lampCuts(k: Kernel, p: ParamValues, cy: number, baseTop: number)
  * runs out at the back edge `backY`.
  */
 export function cableCuts(k: Kernel, p: ParamValues, c: CableSlot, cy: number, baseTop: number, backY: number): Manifold[] {
-  if (str(p, 'cableMode') === 'none') return [];
+  // a tea light has no cable
+  if (str(p, 'cableMode') === 'none' || teaLight(p)) return [];
   const cuts = [stadiumY(k, 0, cy + c.offset, -1, baseTop + 1, c.width, c.length)];
   if (hasCableChannel(p)) {
     const cw = num(p, 'cableChannelWidth');

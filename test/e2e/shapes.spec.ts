@@ -6,7 +6,7 @@ import { armBuild, blockExternals, built, canvasShot, loadSamples, open, setNumb
 // The registry in src/shapes/index.ts cannot be imported here (its modules load font
 // files through Vite's `?url`), so the list is copied. The first test fails when the
 // two drift apart, and says to add the new shape to this list.
-const SHAPE_IDS = ['box', 'panel', 'cylinder', 'arc', 'polygon', 'shade', 'sphere', 'ornament', 'heart'];
+const SHAPE_IDS = ['box', 'panel', 'cylinder', 'arc', 'polygon', 'shade', 'sphere', 'ornament'];
 /** The shape card's stable selector: one card per id, in the radio group. */
 const card = (id: string) => `#shapes .shape[data-shape="${id}"]`;
 
@@ -25,19 +25,27 @@ test('picking a shape by card switches the model and the URL hash', async ({ pag
   await open(page, '/');
   await built(page);
   await armBuild(page);
-  await page.locator(card('heart')).click();
+  await page.locator(card('ornament')).click();
   await built(page);
-  await expect(page.locator(card('heart'))).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator(card('ornament'))).toHaveAttribute('aria-checked', 'true');
   // the app writes the design into the address bar, as with the old dropdown
-  await expect(page).toHaveURL(/#s=heart/);
+  await expect(page).toHaveURL(/#s=ornament/);
 
   // the cards are a radio group: the arrow keys move the selection and pick
-  await page.locator(card('heart')).focus();
+  await page.locator(card('ornament')).focus();
   await armBuild(page);
   await page.keyboard.press('ArrowRight'); // the last card wraps around to the first
   await built(page);
   await expect(page.locator(card('box'))).toHaveAttribute('aria-checked', 'true');
   await expect(page).toHaveURL(/#s=box/);
+});
+
+test('an old heart share link opens a heart outline ornament on its stand', async ({ page }) => {
+  await open(page, '/#s=heart');
+  await built(page);
+  await expect(page.locator(card('ornament'))).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#p-outline')).toHaveValue('heart');
+  await expect(page.locator('#p-ornamentStand')).toHaveValue('stand');
 });
 
 for (const id of SHAPE_IDS) {

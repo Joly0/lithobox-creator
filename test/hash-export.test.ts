@@ -17,6 +17,14 @@ describe('share link', () => {
     expect(readHash('#s=box&p=%%%')).toEqual({ shape: 'box', params: {} });
     expect(readHash('')).toEqual({ shape: null, params: {} });
   });
+
+  it('opens an old heart link as an ornament with converted settings', () => {
+    const hash = hashFor('heart', { panelWidth: 100, lighting: 'base' });
+    expect(readHash('#' + hash)).toEqual({
+      shape: 'ornament',
+      params: { outline: 'heart', ornamentSize: 100, heartFlat: 25, ornamentStand: 'universal', lampKind: 'puck' },
+    });
+  });
 });
 
 describe('export grouping', () => {

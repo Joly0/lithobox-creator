@@ -1,30 +1,37 @@
 // Ornament: a small flat lithophane cut to an outline (circle, star, hexagon, heart, and for
 // Christmas a tree, bell, snowflake or gingerbread man) with a loop on top to hang it by a ribbon.
 // A gingerbread man can have the photo in its face only: the head is the lithophane, the body
-// plain and full thickness round it, printed with it as one piece. It prints lying flat, picture side up, in one piece with its
+// plain and full thickness round it, printed with it as one piece. It prints standing in a breakaway cradle (a colour picture lying flat), in one piece with its
 // loop (the loop is a second volume of the lithophane's slicer object).
 //
 // Model space: millimetres, Z up, the ornament standing upright facing -Y, its bottom on z = 0.
 import { bool, defaultValues, num, round, type ShapeDefinition, str } from '../../core/shape';
-import type { BuildResult, Message, Outline, PanelSlot, ParamGroup, ParamValues, PartOutput } from '../../core/types';
+import type { BuildResult, Message, Outline, PanelSlot, ParamDef, ParamGroup, ParamValues, PartOutput } from '../../core/types';
 import type { CrossSection, Kernel, Manifold } from '../../geometry/kernel';
 import { toMeshData } from '../../geometry/kernel';
 import { outlinePoints, type PanelSpec } from '../../litho/mesh';
 import { supportFins } from '../../litho/supports';
 import { boxGroups } from '../box/params';
-import { roundSlotMatrix } from '../common/base';
+import { roundSlotMatrix, SEAT_THROUGH } from '../common/base';
 import { fromBox } from '../common/params';
-import { heartShape } from '../heart';
+import { ensureFont } from '../../geometry/text';
+import { buildStand } from '../panel/stand';
+import { footed, holderParams, lampKind, lightGroups, lightingOf, onHolder, standOf, teaLit } from './light';
 import { buildSeatBase } from '../panel/seat';
-import { GINGER_HEAD, hangingLoop, loopAnchor, loopWidth, outlineFor, outlineSize, OUTLINES } from '../common/outlines';
+import { GINGER_HEAD, hangingLoop, loopAnchor, loopHook, loopWidth, outlineFor, outlineSize, OUTLINES } from '../common/outlines';
 
 const COLORS = { litho: '#f4ead7', panel: '#fff4dc' };
 const faceOnly = (p: Record<string, unknown>) => p.outline === 'gingerbread' && p.ornamentPicture === 'face';
-const standOf = (p: Record<string, unknown>) => (p.ornamentStand as string) ?? 'universal';
 const shapedFoot = (p: Record<string, unknown>) => standOf(p) === 'shaped';
 // on the universal foot it keeps its loop, so it can hang on the tree as well
 const loop = (p: Record<string, unknown>) => p.loop === true && !shapedFoot(p);
+const standing = (p: Record<string, unknown>) => standOf(p) !== 'none';
 const litho = boxGroups.find((g) => g.id === 'litho')!;
+/** Every ornament prints standing, in a breakaway cradle; a colour picture lies flat on its coloured back. */
+const upright = (p: ParamValues) => !bool(p, 'lithoColour');
+const printRot = (p: ParamValues): [number, number, number] => (upright(p) ? [90, 0, 0] : [0, 0, 0]);
+const infoKey = (p: ParamValues) => (upright(p) ? 'info.ornament' : 'info.ornamentFlat');
+const cradleSize = (p: ParamValues) => String(p.lithoSupportSize ?? 'normal');
 
 export const ornamentGroups: ParamGroup[] = [
   {
@@ -32,18 +39,28 @@ export const ornamentGroups: ParamGroup[] = [
     params: [
       { key: 'outline', type: 'select', default: 'circle', options: OUTLINES },
       { key: 'ornamentPicture', type: 'select', default: 'full', options: ['full', 'face'], visibleIf: (p) => p.outline === 'gingerbread' },
-      { key: 'ornamentSize', type: 'number', default: 80, min: 30, max: 200, step: 1, unit: 'mm' },
+      { key: 'ornamentSize', type: 'number', default: 80, min: 30, max: 300, step: 1, unit: 'mm' },
+      { key: 'heartFlat', type: 'number', default: 0, min: 0, max: 80, step: 1, unit: 'mm', visibleIf: (p) => p.outline === 'heart' },
       fromBox('panelThickness', () => true, { default: 2.8 }),
       { key: 'gingerBody', type: 'select', default: 'iced', options: ['iced', 'plain'], visibleIf: faceOnly },
       // 'shaped' is the first foot, a groove in this ornament's own shape: kept for old projects
-      { key: 'ornamentStand', type: 'select', default: 'universal', options: ['universal', 'shaped', 'none'] },
+      { key: 'ornamentStand', type: 'select', default: 'universal', options: ['universal', 'stand', 'none', 'shaped'] },
+      lampKind,
+      { key: 'lampTilt', type: 'number', default: 30, min: 0, max: 45, step: 5, unit: 'deg', visibleIf: (p) => footed(p) && teaLit(p) },
+      { key: 'lampDistance', type: 'number', default: 2.5, min: 1, max: 60, step: 0.5, unit: 'mm', visibleIf: footed },
+      ...holderParams,
+      { key: 'baseWidth', type: 'number', default: 0, min: 0, max: 250, step: 1, unit: 'mm', visibleIf: footed },
+      { key: 'baseDepth', type: 'number', default: 0, min: 0, max: 250, step: 1, unit: 'mm', visibleIf: footed },
+      // at least the grooves' 7 mm and 2 mm under them
+      { key: 'baseHeight', type: 'number', default: 10, min: 9, max: 40, step: 0.5, unit: 'mm', visibleIf: standing },
       { key: 'loop', type: 'bool', default: true, visibleIf: (p) => !shapedFoot(p) },
       { key: 'loopHook', type: 'bool', default: false, visibleIf: (p) => !shapedFoot(p) && p.loop === true },
       { key: 'loopHole', type: 'number', default: 5, min: 2, max: 12, step: 0.5, unit: 'mm', visibleIf: loop },
     ],
   },
-  // it prints lying flat: no support fins
-  { ...litho, params: litho.params.filter((d) => d.key !== 'lithoSupports' && d.key !== 'lithoSupportSize') },
+  // it prints standing in its own cradle, always: only the size of the cradle's fins to choose
+  { ...litho, params: litho.params.filter((d) => d.key !== 'lithoSupports').map((d) => (d.key === 'lithoSupportSize' ? { ...d, visibleIf: (p: ParamValues) => !p.lithoColour } : d) as ParamDef) },
+  ...lightGroups,
   boxGroups.find((g) => g.id === 'print')!,
 ];
 
@@ -62,8 +79,11 @@ export const ornamentShape: ShapeDefinition = {
     { id: 'gingerbreadFace', values: { outline: 'gingerbread', ornamentSize: 90, ornamentPicture: 'face' } },
   ],
   validate: () => [],
+  async prepare(p) {
+    if (lightingOf(p) !== 'plain' && str(p, 'baseText').trim()) await ensureFont(str(p, 'textFont'));
+  },
   build(k, p): BuildResult {
-    const figure = outlineFor(str(p, 'outline'), num(p, 'ornamentSize'));
+    const figure = outlineFor(str(p, 'outline'), num(p, 'ornamentSize'), p.outline === 'heart' ? num(p, 'heartFlat') : 0);
     const [w, h] = outlineSize(figure);
     const T = num(p, 'panelThickness');
     const parts: PartOutput[] = [];
@@ -76,30 +96,37 @@ export const ornamentShape: ShapeDefinition = {
       o = { radius: r, cy: 0 };
     }
     const [pw, ph] = outlineSize(o);
+    if (onHolder(p)) return inHolder(k, p, figure, o, dy, w, h, T);
     if (standOf(p) !== 'none') return onFoot(k, p, figure, o, dy, w, h, T);
     const matrix = roundSlotMatrix(h / 2 + dy);
-    const slot: PanelSlot = { id: 'picture', width: pw, height: ph, thickness: T, matrix, outline: o, explode: [0, 0, 0] };
+    const slot: PanelSlot = { id: 'picture', width: pw, height: ph, thickness: T, matrix, outline: o, explode: [0, 0, 0], upright: upright(p) };
     const pts = outlinePoints(o);
     if (o !== figure) {
       // the body round the head: plain, full thickness, half a millimetre into the head's margin
       const body = gingerBody(k, p, new k.CrossSection([outlinePoints(figure)]), o.radius, dy, h, T).translate([0, -dy, 0]);
-      parts.push({ id: 'body', object: 'litho-picture', mesh: toMeshData(body), matrix, color: COLORS.litho, explode: [0, 0, 0], printRotation: [0, 0, 0] });
+      parts.push({ id: 'body', object: 'litho-picture', mesh: toMeshData(body), matrix, color: COLORS.litho, explode: [0, 0, 0], printRotation: printRot(p) });
     }
     // the stand-in until a photo is placed: the outline, plain
     const stand = new k.CrossSection([pts]).extrude(T).translate([0, 0, -T / 2]);
     parts.push({ id: 'panel-picture', mesh: toMeshData(stand), matrix, color: COLORS.panel, explode: [0, 0, 0], printRotation: [0, 0, 0], preview: true, ghost: true });
     let top = h;
+    let ringCs: CrossSection | null = null;
     if (bool(p, 'loop')) {
       // into the margin only, never over the picture
       const margin = typeof p.lithoMargin === 'number' ? p.lithoMargin : 2;
-      const ring = hangingLoop(k, loopAnchor(o, pts, loopWidth(num(p, 'loopHole'))), T, num(p, 'loopHole'), margin, pts, bool(p, 'loopHook'));
+      const at = loopAnchor(o, pts, loopWidth(num(p, 'loopHole')));
+      const ring = hangingLoop(k, at, T, num(p, 'loopHole'), margin, pts, bool(p, 'loopHook'));
       top = h / 2 + dy + ring.boundingBox().max[1];
       // printed with the picture, in its panel space, as one object
-      parts.push({ id: 'loop', object: 'litho-picture', mesh: toMeshData(ring), matrix, color: COLORS.litho, explode: [0, 0, 0], printRotation: [0, 0, 0] });
+      parts.push({ id: 'loop', object: 'litho-picture', mesh: toMeshData(ring), matrix, color: COLORS.litho, explode: [0, 0, 0], printRotation: printRot(p) });
+      if (bool(p, 'loopHook')) parts.push({ id: 'hook', mesh: toMeshData(loopHook(k, at, T, num(p, 'loopHole'))), matrix, color: COLORS.litho, explode: [0, 0, 15], printRotation: [0, 90, 0] });
+      ringCs = ring.project().translate([0, dy]);
     }
+    // the cradle is built round the whole figure, in its own frame
+    if (upright(p)) parts.push({ id: 'cradle', object: 'litho-picture', mesh: toMeshData(cradle(k, outlinePoints(figure), ringCs, T, cradleSize(p)).translate([0, -dy, 0])), matrix, color: '#8fb7ff', explode: [0, 0, 0], printRotation: printRot(p), printOnly: true });
     const info: Message[] = [
       { key: 'info.outer', vars: { x: round(w), y: round(T), z: round(top) } },
-      { key: 'info.ornament', vars: { w: round(w), h: round(h), t: T } },
+      { key: infoKey(p), vars: { w: round(w), h: round(h), t: T } },
     ];
     return { parts, slots: [slot], warnings: [], info };
   },
@@ -173,15 +200,19 @@ function cradle(k: Kernel, outer: [number, number][], ring: CrossSection | null,
 /** The universal foot: three grooves, one in the middle and one each side, the same for every ornament (mm). */
 const SPOTS = [-22, 0, 22], TAB_W = 12, GROOVE = 7, BAR = 40;
 /** The legs' play front to back in their grooves: they print standing at their exact thickness (mm). */
-const LEG_PLAY = 0.3;
+const LEG_PLAY = 0.15;
 /** How high a leg may reach up to the figure before that groove is left out (a gingerbread man's crotch). */
 const LEG_MAX = 10;
+/** Up to this size (mm, the largest preset) the universal foot is the same for every ornament; a bigger one spreads its grooves and the foot with it, so the legs still land under the figure. */
+const SPREAD_FROM = 90;
 /** The shaped foot's tab under the figure (mm). */
 const SHAPED_TAB_W = 16;
+/** How far a figure on its foot leans back towards the tea light, so the light reaches its top and it rests against its grooves instead of rocking (degrees). */
+const LEAN = 4;
 /** The legs grow this much thicker from their feet up to the foot's top, so they wedge in (mm). */
-const LEG_SWELL = 0.2;
+const LEG_SWELL = 0.15;
 /** A ridge across each leg face clicks into a channel in its groove's wall: its height over the groove's floor, how far it stands out, its length (mm). */
-const CLICK = { at: 2, out: 0.25, len: 6, half: 0.6 };
+const CLICK = { at: 2, out: 0.3, len: 6, half: 0.6 };
 /** The channel round the ridge: deeper, taller and longer than it, so the ridge drops in (mm). */
 const CLICK_ROOM = { out: 0.15, half: 0.25, len: 2 };
 
@@ -218,19 +249,20 @@ function bottomAt(pts: [number, number][], x: number): number | null {
  * comes within LEG_MAX of over the groove's width; if none does, the middle one, or the outer pair
  * when they reach lower. Each leg runs from the groove's floor up into the figure.
  */
-export function footLegs(fig: [number, number][]): { x: number; top: number }[] {
+export function footLegs(fig: [number, number][], spread = 1): { x: number; top: number }[] {
+  const spots = SPOTS.map((x) => x * spread), legMax = LEG_MAX * spread;
   const low = Math.min(...fig.map((q) => q[1]));
   const reach = (c: number) => {
     // the leg must meet the figure above its middle; past the figure's side, or under another part
     // of it high above (an arm over a foot), it just stands free
     const mid = bottomAt(fig, c);
     if (mid === null) return Infinity;
-    const hits = [c - TAB_W / 2, c + TAB_W / 2].map((x) => bottomAt(fig, x)).filter((b): b is number => b !== null && b - mid <= LEG_MAX);
+    const hits = [c - TAB_W / 2, c + TAB_W / 2].map((x) => bottomAt(fig, x)).filter((b): b is number => b !== null && b - mid <= legMax);
     return Math.max(mid, ...hits) - low;
   };
-  const r = SPOTS.map(reach);
-  let use = SPOTS.map((x, i) => ({ x, top: low + r[i] })).filter((_, i) => r[i] <= LEG_MAX);
-  if (!use.length) use = Math.max(r[0], r[2]) < r[1] ? [0, 2].map((i) => ({ x: SPOTS[i], top: low + r[i] })) : [{ x: 0, top: low + r[1] }];
+  const r = spots.map(reach);
+  let use = spots.map((x, i) => ({ x, top: low + r[i] })).filter((_, i) => r[i] <= legMax);
+  if (!use.length) use = Math.max(r[0], r[2]) < r[1] ? [0, 2].map((i) => ({ x: spots[i], top: low + r[i] })) : [{ x: 0, top: low + r[1] }];
   return use;
 }
 
@@ -268,15 +300,91 @@ function gingerBody(k: Kernel, p: ParamValues, fig: CrossSection, headR: number,
  * groove in the figure's own lower edge, the figure a tab under it. The foot's settings are the heart's
  * defaults (not shown for an ornament).
  */
+/** On the stand the figure stands on at least this much of its lower edge, or half its width (mm). */
+const STAND_FLAT = 20;
+
+/** How far up from its lowest point a figure is cut flat to stand on STAND_FLAT of edge (0: it already does). */
+export function flatCut(k: Kernel, pts: [number, number][], w: number, h: number): number {
+  const fig = new k.CrossSection([pts]), low = Math.min(...pts.map((q) => q[1]));
+  const want = Math.min(STAND_FLAT, w / 2), band = 0.5;
+  for (let c = 0; c < h / 3; c += 0.25) {
+    // how much edge a cut at this height leaves to stand on, the feet of a figure together
+    const on = fig.intersect(k.CrossSection.square([w + 2, band]).translate([-w / 2 - 1, low + c])).area() / band;
+    if (on >= want) return c;
+  }
+  return h / 3;
+}
+
+/** A slot matrix moved `d` up its picture's own up axis. */
+function up(m: number[], d: number): number[] {
+  const n = [...m];
+  for (let a = 0; a < 3; a++) n[12 + a] += d * m[4 + a];
+  return n;
+}
+
+/**
+ * On the stand: the figure in a groove of its own shape, a puck (or tea light) upright in a holder
+ * behind it, as the flat picture's stand. It prints standing in its cradle, with its loop.
+ */
+function inHolder(k: Kernel, p: ParamValues, figure: Outline, o: Outline, dy: number, w: number, h: number, T: number): BuildResult {
+  // its groove is shallow: a point or a round bottom would only dip its tip in, so the figure is cut
+  // flat until it stands on enough of its edge, and stays centred in its box
+  const c = flatCut(k, outlinePoints(figure), w, h);
+  if (c > 0) {
+    const low = Math.min(...outlinePoints(figure).map((q) => q[1]));
+    const cut = new k.CrossSection([outlinePoints(figure)]).intersect(k.CrossSection.square([w + 2, h]).translate([-w / 2 - 1, low + c])).translate([0, -c / 2]);
+    const flat: Outline = { radius: figure.radius, cy: 0, points: cut.toPolygons().reduce((a, b) => (b.length > a.length ? b : a)).map(([x, y]) => [x, y] as [number, number]) };
+    if (o === figure) o = flat;
+    figure = flat;
+    h -= c;
+    dy -= c / 2;
+  }
+  const pts = outlinePoints(figure);
+  const info: Message = { key: infoKey(p), vars: { w: round(w), h: round(h), t: T } };
+  const r = buildStand(k, { ...defaultValues(ornamentShape), ...p, lighting: 'stand', panelWidth: w, panelHeight: h, panelThickness: T, lampDistance: num(p, 'standDistance'), loop: false }, info, pts);
+  const slot = r.slots[0];
+  const matrix = slot.matrix;
+  // the stand-in: the figure, plain
+  const ghost = new k.CrossSection([pts]).extrude(T).translate([0, 0, -T / 2]);
+  const i = r.parts.findIndex((x) => x.id === 'panel-front');
+  const ghostPart: PartOutput = { id: 'panel-front', mesh: toMeshData(ghost), matrix, color: COLORS.panel, explode: r.parts[i]?.explode ?? [0, 0, 0], printRotation: [0, 0, 0], preview: true, ghost: true };
+  if (i >= 0) r.parts[i] = ghostPart;
+  else r.parts.push(ghostPart);
+  // the picture on the figure, or on a photo face's head (the body then round it, and the head's
+  // frame `sy` above the figure's)
+  const sy = o !== figure ? dy : 0;
+  slot.upright = upright(p);
+  if (o !== figure) {
+    Object.assign(slot, { width: 2 * o.radius, height: 2 * o.radius, matrix: up(matrix, dy), outline: o });
+    const body = gingerBody(k, p, new k.CrossSection([pts]), o.radius, dy, h, T).translate([0, -dy, 0]);
+    r.parts.push({ id: 'body', object: 'litho-front', mesh: toMeshData(body), matrix: slot.matrix, color: COLORS.litho, explode: [0, 0, 0], printRotation: printRot(p) });
+  } else slot.outline = figure;
+  let ringCs: CrossSection | null = null;
+  if (bool(p, 'loop')) {
+    const opts = outlinePoints(o);
+    const at = loopAnchor(o, opts, loopWidth(num(p, 'loopHole')));
+    const ring = hangingLoop(k, at, T, num(p, 'loopHole'), typeof p.lithoMargin === 'number' ? p.lithoMargin : 2, opts, bool(p, 'loopHook'));
+    // printed with the picture, as one object
+    r.parts.push({ id: 'loop', object: 'litho-front', mesh: toMeshData(ring), matrix: slot.matrix, color: COLORS.litho, explode: [0, 0, 0], printRotation: printRot(p) });
+    if (bool(p, 'loopHook')) r.parts.push({ id: 'hook', mesh: toMeshData(loopHook(k, at, T, num(p, 'loopHole'))), matrix: slot.matrix, color: COLORS.litho, explode: [0, 0, 15], printRotation: [0, 90, 0] });
+    ringCs = ring.project().translate([0, sy]);
+  }
+  if (upright(p)) r.parts.push({ id: 'cradle', object: 'litho-front', mesh: toMeshData(cradle(k, pts, ringCs, T, cradleSize(p)).translate([0, -sy, 0])), matrix: slot.matrix, color: '#8fb7ff', explode: [0, 0, 0], printRotation: printRot(p), printOnly: true });
+  return r;
+}
+
 function onFoot(k: Kernel, p: ParamValues, figure: Outline, o: Outline, dy: number, w: number, h: number, T: number): BuildResult {
   const fig = outlinePoints(figure);
   const low = Math.min(...fig.map((q) => q[1]));
   const shaped = shapedFoot(p);
-  const legs = shaped ? [{ x: 0, top: low + 0.5 }] : footLegs(fig);
+  const spread = shaped ? 1 : Math.max(1, num(p, 'ornamentSize') / SPREAD_FROM), spots = SPOTS.map((x) => x * spread);
+  const legs = shaped ? [{ x: 0, top: low + 0.5 }] : footLegs(fig, spread);
   const tabW = shaped ? SHAPED_TAB_W : TAB_W;
   // the grooves' floor: the figure stands sunk into them, so it looks to stand on the foot itself
   const floor = low + (shaped ? 0 : sinkDepth(k, fig, legs, low)) - GROOVE;
-  const legCs = legs.map((l) => k.CrossSection.square([tabW, l.top + 0.5 - floor]).translate([l.x - tabW / 2, floor]));
+  // each leg ends half a millimetre inside the figure all along its edge, so it never covers the picture
+  const inside = new k.CrossSection([fig]).offset(-0.5, 'Round');
+  const legCs = legs.map((l) => k.CrossSection.square([tabW, l.top + 0.5 - floor]).translate([l.x - tabW / 2, floor]).subtract(inside));
   const merged = new k.CrossSection([fig]).add(k.CrossSection.union(legCs)).toPolygons();
   const outer = merged.reduce((a, b) => (b.length > a.length ? b : a)).map(([x, y]) => [x, y] as [number, number]);
   // centred in its W x H box, as a foot's slot holds it
@@ -284,34 +392,29 @@ function onFoot(k: Kernel, p: ParamValues, figure: Outline, o: Outline, dy: numb
   const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
   const pts = outer.map(([x, y]) => [x, y - cy] as [number, number]);
   const H = Math.max(...ys) - Math.min(...ys);
-  const base = { ...defaultValues(heartShape), ...p, lighting: 'base', lampKind: 'tealight', baseGroove: GROOVE, slotClearance: LEG_PLAY, panelThickness: T, loop: false };
-  const info: Message = { key: 'info.ornament', vars: { w: round(w), h: round(h), t: T } };
+  const base = { ...defaultValues(ornamentShape), ...p, lighting: 'base', ...(teaLit(p) ? { lampKind: 'tealight', lampSeatDepth: SEAT_THROUGH } : {}), seatTilt: num(p, 'lampTilt'), seatGap: num(p, 'lampDistance'), baseGroove: GROOVE, slotClearance: LEG_PLAY, panelThickness: T, loop: false };
+  const info: Message = { key: infoKey(p), vars: { w: round(w), h: round(h), t: T } };
   let r: BuildResult, lift = 0;
-  if (shaped) r = buildSeatBase(k, { ...base, panelWidth: w, panelHeight: H }, info, pts);
+  if (shaped) r = buildSeatBase(k, { ...base, panelWidth: w, panelHeight: H }, info, pts, LEAN);
   else {
     // the foot is built round a comb of the three grooves (its back bar is above the foot and cut
     // away), then the figure is put in the comb's place, its legs' feet where the comb's teeth were
     const combH = GROOVE + 3;
     const comb = k.CrossSection.union([
-      ...SPOTS.map((x) => k.CrossSection.square([TAB_W, GROOVE + 2]).translate([x - TAB_W / 2, -combH / 2])),
-      k.CrossSection.square([2 * BAR, 1]).translate([-BAR, combH / 2 - 1]),
-      k.CrossSection.square([2 * BAR, 2]).translate([-BAR, -combH / 2 + GROOVE + 1.5]),
+      ...spots.map((x) => k.CrossSection.square([TAB_W, GROOVE + 2]).translate([x - TAB_W / 2, -combH / 2])),
+      k.CrossSection.square([2 * BAR * spread, 1]).translate([-BAR * spread, combH / 2 - 1]),
+      k.CrossSection.square([2 * BAR * spread, 2]).translate([-BAR * spread, -combH / 2 + GROOVE + 1.5]),
     ]).toPolygons();
     const teeth = comb.reduce((a, b) => (b.length > a.length ? b : a)).map(([x, y]) => [x, y] as [number, number]);
-    r = buildSeatBase(k, { ...base, panelWidth: 2 * BAR, panelHeight: combH }, info, teeth);
+    r = buildSeatBase(k, { ...base, panelWidth: 2 * BAR * spread, panelHeight: combH }, info, teeth, LEAN);
     lift = (H - combH) / 2;
     // each groove's channel for the legs' ridges, built in the comb's frame
     const foot = r.parts.find((x) => x.id === 'base')!;
-    const room = k.Manifold.union(SPOTS.map((x) => ridge(k, x, -combH / 2 + CLICK.at, T + LEG_PLAY, CLICK.out + CLICK_ROOM.out - LEG_PLAY / 2, CLICK.half + CLICK_ROOM.half, CLICK.len + CLICK_ROOM.len)));
+    const room = k.Manifold.union(spots.map((x) => ridge(k, x, -combH / 2 + CLICK.at, T + LEG_PLAY, CLICK.out + CLICK_ROOM.out - LEG_PLAY / 2, CLICK.half + CLICK_ROOM.half, CLICK.len + CLICK_ROOM.len)));
     const solid = new k.Manifold(new k.wasm.Mesh({ numProp: 3, vertProperties: foot.mesh.positions, triVerts: foot.mesh.indices }));
     foot.mesh = toMeshData(solid.subtract(room.transform(r.slots[0].matrix as Parameters<Manifold['transform']>[0])));
   }
   const slot = r.slots[0];
-  const up = (m: number[], d: number) => {
-    const n = [...m];
-    for (let a = 0; a < 3; a++) n[12 + a] += d * m[4 + a];
-    return n;
-  };
   const matrix = up(slot.matrix, lift);
   // the outer size: up to the figure's top, not the comb's
   for (const m of r.info) if (m.key === 'info.outer' && m.vars) Object.assign(m.vars, { x: round(Math.max(Number(m.vars.x), w)), z: round(Number(m.vars.z) + 2 * lift) });
@@ -330,8 +433,8 @@ function onFoot(k: Kernel, p: ParamValues, figure: Outline, o: Outline, dy: numb
   // export takes each part's mesh as it is (not its matrix), so everything printed with the
   // picture is built in the picture's own frame: the figure's, or the head's for a photo face
   const sy = head ? dy : 0;
-  const inSlot = { object, matrix: slot.matrix, color: COLORS.litho, explode: ghostPart.explode, printRotation: [90, 0, 0] as [number, number, number] };
-  slot.upright = true;
+  const inSlot = { object, matrix: slot.matrix, color: COLORS.litho, explode: ghostPart.explode, printRotation: printRot(p) };
+  slot.upright = upright(p);
   // the legs (or the shaped foot's tab): plain, full thickness, half a millimetre into the figure;
   // a leg swells towards the foot's top and has a ridge low down that clicks into its groove
   let legPart = k.CrossSection.union(legCs).extrude(T + LEG_SWELL).translate([0, 0, -(T + LEG_SWELL) / 2]);
@@ -349,10 +452,13 @@ function onFoot(k: Kernel, p: ParamValues, figure: Outline, o: Outline, dy: numb
   }
   let ringCs: CrossSection | null = null;
   if (loop(p)) {
-    const ring = hangingLoop(k, loopAnchor(slot.outline!, outlinePoints(slot.outline!), loopWidth(num(p, 'loopHole'))), T, num(p, 'loopHole'), typeof p.lithoMargin === 'number' ? p.lithoMargin : 2, outlinePoints(slot.outline!), bool(p, 'loopHook'));
+    const at = loopAnchor(slot.outline!, outlinePoints(slot.outline!), loopWidth(num(p, 'loopHole')));
+    const ring = hangingLoop(k, at, T, num(p, 'loopHole'), typeof p.lithoMargin === 'number' ? p.lithoMargin : 2, outlinePoints(slot.outline!), bool(p, 'loopHook'));
     r.parts.push({ ...inSlot, id: 'loop', mesh: toMeshData(ring) });
+    // its own object, printed lying flat
+    if (bool(p, 'loopHook')) r.parts.push({ id: 'hook', mesh: toMeshData(loopHook(k, at, T, num(p, 'loopHole'))), matrix: slot.matrix, color: COLORS.litho, explode: [0, 0, 15], printRotation: [0, 90, 0] });
     ringCs = ring.project().translate([0, sy]);
   }
-  r.parts.push({ ...inSlot, id: 'cradle', mesh: toMeshData(cradle(k, outer, ringCs, T, String(p.lithoSupportSize ?? 'normal')).translate([0, -sy, 0])), color: '#8fb7ff', printOnly: true });
+  if (upright(p)) r.parts.push({ ...inSlot, id: 'cradle', mesh: toMeshData(cradle(k, outer, ringCs, T, cradleSize(p)).translate([0, -sy, 0])), color: '#8fb7ff', printOnly: true });
   return r;
 }

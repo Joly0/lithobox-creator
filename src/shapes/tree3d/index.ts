@@ -7,7 +7,7 @@ import { defaultValues, num, round, type ShapeDefinition } from '../../core/shap
 import type { BuildResult, Message, PanelSlot, ParamGroup, ParamValues, WrapProfile } from '../../core/types';
 import { cylinder, toMeshData, type Kernel } from '../../geometry/kernel';
 import { profileLength } from '../../litho/mesh';
-import { lampCuts, puckLamp, roundSlotMatrix, seatDiameter } from '../common/base';
+import { lampCuts, puckLamp, roundSlotMatrix, SEAT_THROUGH, seatDiameter, teaLight } from '../common/base';
 import { always, clearanceGroup } from '../common/params';
 import { shadeShape } from '../shade';
 import { shadeGroups } from '../shade/params';
@@ -20,10 +20,13 @@ const LEAN = 0.8;
 /** The hems' waves: how many round, and how far in and out (a part of the radius). */
 const WAVES = { count: 9, amp: 0.07 };
 /** The foot: how far it stands up straight above the base's groove, the groove's depth, the base's rim (mm). */
-const FOOT = { rise: 2, groove: 4, rim: 4 };
+const FOOT = { rise: 3, groove: 3, rim: 4 };
+/** The play round the foot in its groove, both sides together (mm). */
+const FIT = 0.3;
 /** Where an LED tea light gives its light: this far over the base's top (mm). */
 const GLOW = 15;
 
+const fit = clearanceGroup({ slotClearance: always });
 const groups: ParamGroup[] = [
   {
     id: 'panels',
@@ -33,8 +36,9 @@ const groups: ParamGroup[] = [
       ...shadeGroups[0].params.filter((d) => d.key === 'panelThickness'),
     ],
   },
-  // the play round the tree's foot in the base's groove
-  clearanceGroup({ slotClearance: always }),
+  // the play round the tree's foot in the base's groove: a round foot needs less than a box's
+  // panels to stand without wobbling
+  { ...fit, params: fit.params.map((d) => ({ ...d, default: FIT }) as typeof d) },
   ...shadeGroups.filter((g) => g.id === 'litho'),
   // the light's seat in the base (an LED tea light by default)
   {
@@ -42,7 +46,8 @@ const groups: ParamGroup[] = [
     params: shadeGroups
       .find((g) => g.id === 'base')!
       .params.filter((d) => d.key !== 'baseGroove' && d.key !== 'baseRim')
-      .map((d) => ({ ...d, visibleIf: undefined, ...(d.key === 'lampKind' ? { default: 'tealight' } : {}) }) as typeof d),
+      // a tea light stands on the table in a hole through the base, as low as it goes
+      .map((d) => ({ ...d, visibleIf: d.key === 'lampSeatDepth' ? (p: ParamValues) => !teaLight(p) : undefined, ...(d.key === 'lampKind' ? { default: 'tealight' } : {}) }) as typeof d),
   },
   shadeGroups.find((g) => g.id === 'print')!,
 ];
@@ -85,7 +90,8 @@ export const tree3dShape: ShapeDefinition = {
     { id: 'large', values: { treeDiameter: 150, treeHeight: 230 } },
   ],
   build(k: Kernel, p: ParamValues): BuildResult {
-    const v = { ...defaultValues(shadeShape), ...p };
+    const v0 = { ...defaultValues(shadeShape), ...p };
+    const v = teaLight(v0) ? { ...v0, lampSeatDepth: SEAT_THROUGH } : v0;
     const T = num(v, 'panelThickness'), baseTop = num(v, 'baseHeight');
     const R = num(p, 'treeDiameter') / 2 - T, floor = baseTop - FOOT.groove;
     const prof = treeProfile(R, num(p, 'treeHeight'), floor);

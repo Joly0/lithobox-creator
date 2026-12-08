@@ -15,7 +15,7 @@ import { applyFrontText, cableCuts, frontText, lampCuts, puckLamp, slotMatrix } 
 import { powerFit, POWER_LIMITS, POWER_WALL, POWER_WARNS, powerTextZ, powerUnderside, pushPowerInfo, rectTray } from '../common/power';
 import { applyLidJoint, jointGeometry, type JointGeometry } from '../common/lid';
 import { lightBox, lightFrame, lightStand, panelGroups } from './params';
-import { hangingLoop } from '../common/outlines';
+import { hangingLoop, loopHook } from '../common/outlines';
 import { COLORS, LIP, type PanelLayout, panelLayout, standLayout } from './layout';
 import { buildStand } from './stand';
 import { buildFrame } from './frame';
@@ -97,6 +97,8 @@ export const panelShape: ShapeDefinition = {
         // printed with the picture as one object (standing, like the picture), in its panel space
         const ring = hangingLoop(k, { high: H / 2, low: H / 2 }, T, num(p, 'loopHole'), 2, undefined, bool(p, 'loopHook'));
         parts.push({ id: 'loop', object: 'litho-front', mesh: toMeshData(ring), matrix: slot.matrix, color: COLORS.panel, explode: [0, 0, 0], printRotation: [90, 0, 0] });
+        // its own object, printed lying flat
+        if (bool(p, 'loopHook')) parts.push({ id: 'hook', mesh: toMeshData(loopHook(k, { high: H / 2 }, T, num(p, 'loopHole'))), matrix: slot.matrix, color: COLORS.panel, explode: [0, 0, 15], printRotation: [0, 90, 0] });
       }
       return { parts, slots: [slot], warnings: [], info: [panelInfo] };
     }

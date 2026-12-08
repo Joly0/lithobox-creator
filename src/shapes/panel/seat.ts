@@ -2,21 +2,30 @@
 // lies flat in a seat behind it, shining up the picture's back.
 import { bool, num, round } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
-import { box, prism, roundedRect, toMeshData, type Kernel } from '../../geometry/kernel';
-import { applyFrontText, cableCuts, frontText, lampCuts, puckLamp, slotMatrix } from '../common/base';
+import { box, prism, roundedRect, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
+import { applyFrontText, cableCuts, frontText, lampCuts, lampHolder, puckLamp, slotMatrix } from '../common/base';
 import { PILLAR, powerFit, POWER_LEDGE, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo, rectTray } from '../common/power';
 import { COLORS, type SeatLayout, seatLayout } from './layout';
 import { standGroove } from './stand';
 
-/** `outline`: a shaped picture's outline (panel space), for a groove of its shape. */
-export function buildSeatBase(k: Kernel, p: ParamValues, panelInfo: Message, outline?: [number, number][]): BuildResult {
+/**
+ * `outline`: a shaped picture's outline (panel space), for a groove of its shape. `lean`: degrees
+ * the picture leans back towards the light, its groove tilted with it about the groove's line on
+ * the foot's top.
+ */
+export function buildSeatBase(k: Kernel, p: ParamValues, panelInfo: Message, outline?: [number, number][], lean = 0): BuildResult {
   const S: SeatLayout = seatLayout(p);
+  const tilt = (m: Manifold) => (lean ? m.translate([0, -S.planeY, -S.baseTop]).rotate([-lean, 0, 0]).translate([0, S.planeY, S.baseTop]) : m);
   const warnings = [...S.warnings];
   const W = S.panelW, H = S.panelH, T = S.thick;
-  let foot = prism(roundedRect(k, S.outerX, S.outerY, num(p, 'cornerRadius')), 0, S.baseTop);
+  const outline0 = roundedRect(k, S.outerX, S.outerY, num(p, 'cornerRadius'));
+  let foot = prism(outline0, 0, S.baseTop);
+  // a tilted tea light's cup, cut off at the foot's outline
+  const holder = lampHolder(k, p, S.lampY, S.baseTop);
+  if (holder) foot = foot.add(holder.intersect(prism(outline0, 0, 200)));
   foot = foot.subtract(
     k.Manifold.union([
-      standGroove(k, S, outline),
+      tilt(standGroove(k, S, outline)),
       ...lampCuts(k, p, S.lampY, S.baseTop),
       ...cableCuts(k, p, S.cable, S.lampY, S.baseTop, S.outerY / 2),
     ]),
@@ -51,8 +60,10 @@ export function buildSeatBase(k: Kernel, p: ParamValues, panelInfo: Message, out
   if (text?.volume) parts.push({ id: 'text-base', object: tray ? 'power' : 'base', extruder: 2, mesh: toMeshData(text.volume), color: COLORS.text, explode: [0, 0, 0], printRotation: [0, 0, 0] });
 
   const zc = (S.panelBottom + S.panelTop) / 2;
-  const slot: PanelSlot = { id: 'front', width: W, height: H, thickness: T, matrix: slotMatrix([0, S.planeY, zc], [1, 0, 0], [0, 0, 1], [0, -1, 0]) };
-  const stand = box(k, [-W / 2, S.planeY - T / 2, S.panelBottom], [W / 2, S.planeY + T / 2, S.panelTop]);
+  const a = (lean * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  const centre: [number, number, number] = [0, S.planeY + (zc - S.baseTop) * s, S.baseTop + (zc - S.baseTop) * c];
+  const slot: PanelSlot = { id: 'front', width: W, height: H, thickness: T, matrix: slotMatrix(centre, [1, 0, 0], [0, s, c], [0, -c, s]) };
+  const stand = tilt(box(k, [-W / 2, S.planeY - T / 2, S.panelBottom], [W / 2, S.planeY + T / 2, S.panelTop]));
   parts.push({ id: 'panel-front', mesh: toMeshData(stand), color: COLORS.panel, explode: [0, -70, 0], printRotation: [0, 0, 0], preview: true, ghost: true });
   // the puck lies flat in its seat, behind the picture, shining up its back
   parts.push(puckLamp(k, p, S.lampY, S.baseTop));

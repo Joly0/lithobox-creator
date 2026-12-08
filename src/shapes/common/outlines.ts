@@ -203,15 +203,47 @@ export function loopAnchor(o: Outline, pts: [number, number][], width: number): 
 /** The loop's width for a hole (its ring's outside). */
 export const loopWidth = (hole: number) => hole + 2 * Math.max(2.5, hole * 0.5);
 
+/** The S-hook: its wire's width, how high it prints, the room for a string in its top bend, its stem (mm). */
+const S_HOOK = { wire: 2.8, thick: 3, string: 4, stem: 6 };
+/** The smallest hole an S-hook's wire goes through (mm). */
+const HOOK_HOLE = 5;
+
 /**
- * A hook's opening in a loop round (0, 0) of outer radius `r` (hole `hole`, `thick` across): a
- * gap out to the side, level with the loop's middle and above it. Hanging, the string bears on
- * the loop's top; to slip out it would have to drop to the middle against its pull, then go
- * sideways, so it stays on, and goes on without threading.
+ * An S-hook, printed lying flat on its own so its layers run along the wire and it needs no
+ * supports: its lower bend round a loop's bar (half sizes `bar` along x and y, its middle at the
+ * origin), a stem up, and its upper bend over a string. It lies in x (along the loop's hole) and
+ * y (up), S_HOOK.thick along z; both ends point inwards so neither slips off.
  */
-export function hookGap(k: Kernel, r: number, hole: number, thick: number): Manifold {
-  const w = Math.max(1.2, hole * 0.45);
-  return box(k, [0, 0, -thick / 2 - 1], [r + 1, w, thick / 2 + 1]);
+export function sHook(k: Kernel, bar: [number, number]): Manifold {
+  const { wire: W, thick, string, stem } = S_HOOK;
+  const a = Math.hypot(...bar) + 0.4 + W / 2, b = string + W / 2;
+  const at = (cx: number, cy: number, r: number, deg: number): [number, number] => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
+  const bend = (cx: number, cy: number, r: number, from: number, to: number) => {
+    const n = 24, deg = (i: number) => from + ((to - from) * i) / n;
+    const outer = Array.from({ length: n + 1 }, (_, i) => at(cx, cy, r + W / 2, deg(i)));
+    const inner = Array.from({ length: n + 1 }, (_, i) => at(cx, cy, r - W / 2, deg(n - i)));
+    return new k.CrossSection([[...outer, ...inner]]);
+  };
+  const end = ([x, y]: [number, number]) => k.CrossSection.circle(W / 2, 24).translate([x, y]);
+  return k.CrossSection.union([
+    bend(0, 0, a, 180, 390),
+    k.CrossSection.square([W, stem]).translate([-a - W / 2, 0]),
+    bend(-a - b, stem, b, 0, 200),
+    end(at(0, 0, a, 30)),
+    end(at(-a - b, stem, b, 200)),
+  ]).extrude(thick).translate([0, 0, -thick / 2]);
+}
+
+/** A loop's hole, made wide enough for an S-hook's wire when one goes in. */
+const loopHole = (hole: number, hook: boolean) => (hook ? Math.max(hole, HOOK_HOLE) : hole);
+
+/**
+ * The S-hook in a hangingLoop's frame, hung on the loop's bar over the hole (the same `at`,
+ * `thick`, `hole`). It stands across the loop; print it with `printRotation` [0, 90, 0], flat.
+ */
+export function loopHook(k: Kernel, at: { high: number }, thick: number, hole: number): Manifold {
+  const h = loopHole(hole, true), r = loopWidth(h) / 2, bh = (r - h / 2) / 2;
+  return sHook(k, [thick / 2, bh]).rotate([0, -90, 0]).translate([0, at.high + 1 + h + bh, 0]);
 }
 
 /**
@@ -220,13 +252,14 @@ export function hookGap(k: Kernel, r: number, hole: number, thick: number): Mani
  * above the edge's highest point, so a ribbon always goes through, whatever the outline.
  * With the `outline` given, the loop keeps off the picture: it covers only the margin band
  * (`overlap` wide) inside the edge, also beside a dip such as a heart's, where the edge rises.
+ * With `hook`, an S-hook goes in it (loopHook), so its hole is at least HOOK_HOLE.
  */
-export function hangingLoop(k: Kernel, at: { high: number; low: number }, thick: number, hole: number, overlap = 2, outline?: [number, number][], hook = false): Manifold {
+export function hangingLoop(k: Kernel, at: { high: number; low: number }, thick: number, hole0: number, overlap = 2, outline?: [number, number][], hook = false): Manifold {
+  const hole = loopHole(hole0, hook);
   const r = loopWidth(hole) / 2;
   const cy = at.high + 1 + hole / 2;
   const tab = box(k, [-r, at.low - overlap, -thick / 2], [r, cy, thick / 2]);
-  let loop = cylinder(k, 0, cy, -thick / 2, thick, r).add(tab).subtract(cylinder(k, 0, cy, -thick / 2 - 1, thick + 2, hole / 2));
-  if (hook) loop = loop.subtract(hookGap(k, r, hole, thick).translate([0, cy, 0]));
+  const loop = cylinder(k, 0, cy, -thick / 2, thick, r).add(tab).subtract(cylinder(k, 0, cy, -thick / 2 - 1, thick + 2, hole / 2));
   if (!outline) return loop;
   const picture = new k.CrossSection([outline]).offset(-overlap, 'Round').extrude(thick + 2).translate([0, 0, -thick / 2 - 1]);
   return loop.subtract(picture);

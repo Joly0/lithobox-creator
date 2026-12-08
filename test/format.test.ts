@@ -3,7 +3,7 @@ import { linkFormat, pictureSize } from '../src/core/format';
 import { allParams, defaultValues, sanitize } from '../src/core/shape';
 import type { ParamValues } from '../src/core/types';
 import { boxShape } from '../src/shapes/box';
-import { heartShape } from '../src/shapes/heart';
+import { ornamentShape } from '../src/shapes/ornament';
 import { panelShape } from '../src/shapes/panel';
 import { polygonShape } from '../src/shapes/polygon';
 
@@ -20,9 +20,9 @@ function change(p: ParamValues, key: string, value: ParamValues[string]): ParamV
 }
 
 describe('picture format', () => {
-  it('is offered by the box, the polygon and the flat picture, not the heart', () => {
+  it('is offered by the box, the polygon and the flat picture, not the ornament', () => {
     for (const s of [boxShape, polygonShape, panelShape]) expect(allParams(s).some((d) => d.key === 'picFormat')).toBe(true);
-    expect(allParams(heartShape).some((d) => d.key === 'picFormat')).toBe(false);
+    expect(allParams(ornamentShape).some((d) => d.key === 'picFormat')).toBe(false);
   });
 
   it('sets the height from the width, measured on the picture inside the margin', () => {

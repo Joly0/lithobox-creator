@@ -16,7 +16,6 @@ const CARD_IMAGE: Record<string, string> = {
   shade: 'lampshade',
   sphere: 'ball-lamp',
   ornament: 'ornament',
-  heart: 'heart',
 };
 
 const RADIO_KEYS = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];

@@ -17,8 +17,8 @@ const shapePages = languages.flatMap((lang) =>
     lang,
     page,
     url: shapePageUrl(page, lang),
-    texts: shapeTexts(lang, page.shape),
-    html: shapePage(html, page, lang, dict(lang), shapeTexts(lang, page.shape), languages),
+    texts: shapeTexts(lang, page.textShape ?? page.shape),
+    html: shapePage(html, page, lang, dict(lang), shapeTexts(lang, page.textShape ?? page.shape), languages),
   })),
 );
 /** Every built page: the language homes, then the shape pages in every language. */
@@ -133,12 +133,21 @@ describe('localized shape page addresses', () => {
       for (const lang of languages) {
         const url = shapePageUrl(page, lang);
         expect(shapeFromPath(`/${url.slice(SITE.length)}`), url).toBe(page.shape);
-        expect(shapePagePath(page.shape, lang), url).toBe(url.slice(SITE.length - 1));
+        const canonical = SHAPE_PAGES.find((p) => p.shape === page.shape)!;
+        expect(shapePagePath(page.shape, lang), url).toBe(shapePageUrl(canonical, lang).slice(SITE.length - 1));
       }
     }
     expect(shapeFromPath('/')).toBeNull();
     expect(shapeFromPath('/de/')).toBeNull();
     expect(shapePagePath('no-such-shape', 'de')).toBeNull();
+  });
+
+  it('opens the heart page as an ornament without taking the ornament page address', () => {
+    const page = SHAPE_PAGES.find((p) => p.slug === 'lithophane-heart')!;
+    expect(page.shape).toBe('ornament');
+    expect(page.textShape).toBe('heart');
+    expect(page.values).toEqual({ outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'stand', lampKind: 'puck' });
+    expect(shapePagePath('ornament', 'en')).toBe('/lithophane-ornament/');
   });
 });
 
@@ -207,21 +216,21 @@ describe('shape pages', () => {
       const keys = ['seo.heading', 'seo.intro', 'seo.shapes', 'seo.features'] as const;
       for (const key of keys) {
         // no two shape pages share a body text, in any language
-        const values = SHAPE_PAGES.map((page) => shapeTexts(lang, page.shape)[key]);
+        const values = SHAPE_PAGES.map((page) => shapeTexts(lang, page.textShape ?? page.shape)[key]);
         expect(new Set(values).size, `${lang} ${key}`).toBe(SHAPE_PAGES.length);
       }
       // and none of them repeats the generic home sentences the About panel and homes carry
       for (const page of SHAPE_PAGES) {
-        const own = shapeTexts(lang, page.shape);
+        const own = shapeTexts(lang, page.textShape ?? page.shape);
         expect(own['seo.shapes'], `${lang} ${page.slug}`).not.toBe(dict(lang)['seo.shapes']);
         expect(own['seo.features'], `${lang} ${page.slug}`).not.toBe(dict(lang)['seo.features']);
       }
       // translated, not copies of the English page
       if (lang === 'en') continue;
       for (const page of SHAPE_PAGES) {
-        const own = shapeTexts(lang, page.shape);
-        expect(own['seo.heading'], `${lang} ${page.slug}`).not.toBe(shapeTexts('en', page.shape)['seo.heading']);
-        expect(own['seo.intro'], `${lang} ${page.slug}`).not.toBe(shapeTexts('en', page.shape)['seo.intro']);
+        const own = shapeTexts(lang, page.textShape ?? page.shape);
+        expect(own['seo.heading'], `${lang} ${page.slug}`).not.toBe(shapeTexts('en', page.textShape ?? page.shape)['seo.heading']);
+        expect(own['seo.intro'], `${lang} ${page.slug}`).not.toBe(shapeTexts('en', page.textShape ?? page.shape)['seo.intro']);
         expect(own['seo.description'], `${lang} ${page.slug}`).not.toBe(dict('en')['seo.description']);
       }
     }
@@ -340,7 +349,7 @@ describe('shape pages', () => {
   });
 
   it('builds an unindexed 404 page with the stylesheet and a link to every page', () => {
-    const links = SHAPE_PAGES.map((page) => ({ slug: page.slug, heading: shapeTexts('en', page.shape)['seo.heading'] }));
+    const links = SHAPE_PAGES.map((page) => ({ slug: page.slug, heading: shapeTexts('en', page.textShape ?? page.shape)['seo.heading'] }));
     const page = notFoundPage('/assets/x.css', links);
     expect(page).toContain('<meta name="robots" content="noindex" />');
     expect(page).toContain('<link rel="stylesheet" crossorigin href="/assets/x.css" />');
@@ -720,7 +729,7 @@ describe('guide links on the app pages', () => {
     ...SHAPE_PAGES.map((page) => ({
       name: `${lang} ${page.slug}`,
       lang,
-      html: shapePage(html, page, lang, dict(lang), shapeTexts(lang, page.shape), languages, guides),
+      html: shapePage(html, page, lang, dict(lang), shapeTexts(lang, page.textShape ?? page.shape), languages, guides),
     })),
   ]);
   /** The addresses of the guide pages and guide indexes the build generates, by language. */
