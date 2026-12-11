@@ -14,6 +14,18 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-11',
+    items: [
+      {
+        en: 'A saved project keeps its .lithobox name on phones and Safari, instead of getting .zip added. A project that was already saved as .lithobox.zip still opens.',
+        de: 'Ein gespeichertes Projekt behält auf Handys und in Safari seine Endung .lithobox, statt ein .zip angehängt zu bekommen. Ein Projekt, das schon als .lithobox.zip gespeichert wurde, lässt sich trotzdem öffnen.',
+        fr: 'Un projet enregistré garde son nom en .lithobox sur téléphone et dans Safari, au lieu de recevoir un .zip en plus. Un projet déjà enregistré en .lithobox.zip s\'ouvre toujours.',
+        es: 'Un proyecto guardado conserva su nombre .lithobox en móviles y en Safari, en lugar de recibir un .zip añadido. Un proyecto ya guardado como .lithobox.zip se sigue abriendo.',
+        it: 'Un progetto salvato mantiene il suo nome .lithobox su telefoni e in Safari, invece di ricevere un .zip in più. Un progetto già salvato come .lithobox.zip si apre comunque.',
+      },
+    ],
+  },
+  {
     date: '2026-12-08',
     headline: {
       en: 'Ornaments hold firmly in their foot, the puck light can tilt too, and photos move freely.',

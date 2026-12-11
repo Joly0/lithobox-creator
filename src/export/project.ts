@@ -61,7 +61,8 @@ export async function writeProject(p: Project): Promise<Blob> {
   const entries: ZipEntry[] = [{ name: MANIFEST, data: new TextEncoder().encode(JSON.stringify(manifest, null, 1)) }];
   for (const [i, ph] of p.photos.entries())
     entries.push({ name: photos[i].file, data: new Uint8Array(await ph.blob.arrayBuffer()), store: PACKED.test(ph.blob.type) });
-  return zip(entries);
+  // A zip inside, but labelled generic: some browsers append ".zip" to a name whose type is application/zip.
+  return new Blob([await zip(entries)], { type: 'application/octet-stream' });
 }
 
 /** Lift an older manifest to the current layout, one version at a time. */
