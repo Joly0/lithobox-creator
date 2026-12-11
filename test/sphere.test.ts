@@ -55,10 +55,11 @@ describe('ball lamp', { timeout: 60000 }, () => {
       const a = placed(k, litho), b = placed(k, plain);
       // a 15 mm hole through the plain cap (it lies below the picture band, at the thinnest)
       expect(b.volume() - a.volume()).toBeGreaterThan(0.5 * Math.PI * 7.5 * 7.5 * 1);
-      // the hole is where the difference is: behind (+y), near the floor
-      const d = b.subtract(a).boundingBox();
-      expect(d.min[1]).toBeGreaterThan(0);
-      expect(d.max[2]).toBeLessThan(25);
+      // the hole is behind (+y), near the floor: the front half and everything above 25 mm lose nothing
+      // (plane cuts, as a subtraction of two near-identical balls takes seconds)
+      const kept = (m: typeof a, normal: [number, number, number], offset: number) => m.trimByPlane(normal, offset).volume();
+      expect(Math.abs(kept(b, [0, -1, 0], 0) - kept(a, [0, -1, 0], 0))).toBeLessThan(1);
+      expect(Math.abs(kept(b, [0, 0, 1], 25) - kept(a, [0, 0, 1], 25))).toBeLessThan(1);
     });
     // two whole balls
   }, 60000);

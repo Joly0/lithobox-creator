@@ -252,12 +252,13 @@ describe('universal foot', () => {
         const of = (id: string) => solid(k, r.parts.find((x) => x.id === id)!.mesh);
         expect(r.parts.find((x) => x.id === 'litho-front')!.printRotation, outline).toEqual([90, 0, 0]);
         const cradle = of('cradle');
+        const litho = of('litho-front');
         // never into the loop or the figure: the tabs only touch its edge, as the fins touch a panel
         expect(cradle.intersect(of('loop')).volume(), outline).toBeLessThan(1e-6);
-        expect(cradle.intersect(of('litho-front')).volume(), outline).toBeLessThan(1e-3);
-        // but they do reach it: grown by a hair, the cradle meets the figure at every tab
-        const near = cradle.intersect(of('litho-front').add(of('litho-front').translate([0.02, 0, 0])).add(of('litho-front').translate([-0.02, 0, 0])).add(of('litho-front').translate([0, 0.02, 0])).add(of('litho-front').translate([0, -0.02, 0])));
-        expect(near.volume(), outline).toBeGreaterThan(0);
+        expect(cradle.intersect(litho).volume(), outline).toBeLessThan(1e-3);
+        // but they do reach it: moved by a hair, the cradle meets the figure
+        const shifts: [number, number, number][] = [[0.02, 0, 0], [-0.02, 0, 0], [0, 0.02, 0], [0, -0.02, 0]];
+        expect(shifts.some((d) => cradle.translate(d).intersect(litho).volume() > 0), outline).toBe(true);
       });
   });
 });
