@@ -495,6 +495,8 @@
   "project.errInvalid": "Ce fichier n'est pas un projet Lithobox, ou il est endommagé.",
   "project.errNewer": "Ce projet a été enregistré avec une version plus récente de Lithobox Creator. Rechargez la page pour obtenir la dernière version, puis réessayez.",
   "project.errShape": "Ce projet utilise une forme que cette version ne connaît pas.",
+  "project.errSavePhoto": "Projet non enregistré. Remplacez « {name} » par une photo de {max} Mio maximum, puis enregistrez à nouveau.",
+  "project.errTooLarge": "Ce projet contient trop de photos, ou des photos trop grandes, pour être ouvert. Votre modèle actuel reste tel quel.",
   "project.photosMissing": "Photos illisibles, laissées de côté : {n}",
   "shape.panel.name": "Image plate",
   "shape.panel.purpose": "Cadre ou support",

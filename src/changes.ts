@@ -52,6 +52,13 @@ export const CHANGES: ChangeDay[] = [
         it: 'Se condividi un link con le impostazioni predefinite, chi lo apre vedrà quelle impostazioni anche se ne aveva salvate altre.',
       },
       {
+        en: 'If a project is too large to open or its photo list is damaged, you’ll see a warning. Your current design stays open.',
+        de: 'Wenn eine Projektdatei zu groß oder ihre Fotoliste beschädigt ist, siehst du eine Warnung. Dein aktuelles Design bleibt geöffnet.',
+        fr: 'Si un projet est trop volumineux ou si sa liste de photos est endommagée, un message vous prévient. Votre modèle actuel reste ouvert.',
+        es: 'Si un proyecto es demasiado grande o su lista de fotos está dañada, verás un aviso. Tu diseño actual seguirá abierto.',
+        it: 'Se un progetto è troppo grande o l’elenco delle foto è danneggiato, vedrai un avviso. Il modello attuale resterà aperto.',
+      },
+      {
         en: 'If the preview stops responding, the app tries once more to show your latest design. If a download stops, you can start it again.',
         de: 'Wenn die Vorschau hängen bleibt, versucht die App noch einmal, deinen aktuellen Entwurf anzuzeigen. Einen abgebrochenen Download kannst du neu starten.',
         fr: 'Si l’aperçu se bloque, l’application essaie à nouveau d’afficher votre modèle avec les dernières modifications. Si un téléchargement s’arrête, vous pouvez le relancer.',

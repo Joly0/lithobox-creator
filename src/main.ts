@@ -4,7 +4,7 @@ import { allParams, defaultValues, matchingPreset, round, sanitize, settleLimits
 import { track } from './track';
 import type { BuildResult, Message, ParamValues } from './core/types';
 import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from './export/profile';
-import { PROJECT_EXT, ProjectError, readProject, writeProject } from './export/project';
+import { PROJECT_EXT, PROJECT_LIMITS, ProjectError, readProject, writeProject } from './export/project';
 import { GeometryClient } from './geometry/client';
 import { detectLanguage, languageFromPath, languages, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
 import { shapeFromPath, shapePageFromPath, shapePagePath } from './i18n/pages';
@@ -1051,6 +1051,12 @@ $('saveProject').addEventListener('click', async () => {
   if (!await currentPreview()) return;
   const name = baseName();
   const { photos, slots } = pictures.snapshot();
+  // Do not offer a project file that the app would refuse to reopen.
+  const large = photos.find(p => p.blob.size > PROJECT_LIMITS.photoBytes);
+  if (large) {
+    alert(t('project.errSavePhoto', { name: large.name, max: PROJECT_LIMITS.photoBytes / (1 << 20) }));
+    return;
+  }
   save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${name}${PROJECT_EXT}`, false);
 });
 $('projectOpen').addEventListener('click', () => $<HTMLInputElement>('projectFile').click());

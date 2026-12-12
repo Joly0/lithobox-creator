@@ -495,6 +495,8 @@
   "project.errInvalid": "Este archivo no es un proyecto de Lithobox o está dañado.",
   "project.errNewer": "Este proyecto se guardó con una versión más reciente de Lithobox Creator. Recarga la página para obtener la última versión y vuelve a intentarlo.",
   "project.errShape": "Este proyecto usa una forma que esta versión no conoce.",
+  "project.errSavePhoto": "No se ha guardado el proyecto. Sustituye «{name}» por una foto de {max} MiB o menos y vuelve a guardar.",
+  "project.errTooLarge": "Este proyecto tiene demasiadas fotos, o fotos demasiado grandes, para abrirlo. Tu diseño actual se queda como está.",
   "project.photosMissing": "Fotos que no se pudieron leer y se omitieron: {n}",
   "shape.panel.name": "Imagen plana",
   "shape.panel.purpose": "Marco o soporte",

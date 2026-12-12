@@ -495,6 +495,8 @@
   "project.errInvalid": "Das ist keine Lithobox-Projektdatei, oder sie ist beschädigt.",
   "project.errNewer": "Dieses Projekt wurde mit einer neueren Version von Lithobox Creator gespeichert. Lade die Seite neu, um die neueste Version zu bekommen, und versuch es noch einmal.",
   "project.errShape": "Dieses Projekt nutzt eine Form, die diese Version nicht kennt.",
+  "project.errSavePhoto": "Projekt nicht gespeichert. Ersetze „{name}“ durch ein Foto mit höchstens {max} MiB und speichere erneut.",
+  "project.errTooLarge": "Dieses Projekt hat zu viele oder zu große Fotos und lässt sich nicht öffnen. Dein aktuelles Design bleibt, wie es ist.",
   "project.photosMissing": "Fotos, die nicht gelesen werden konnten und weggelassen wurden: {n}",
   "shape.panel.name": "Flaches Bild",
   "shape.panel.purpose": "Rahmen oder Ständer",

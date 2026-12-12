@@ -495,6 +495,8 @@
   "project.errInvalid": "Questo file non è un progetto Lithobox, oppure è danneggiato.",
   "project.errNewer": "Questo progetto è stato salvato con una versione più recente di Lithobox Creator. Ricarica la pagina per avere l'ultima versione, poi riprova.",
   "project.errShape": "Questo progetto usa una forma che questa versione non conosce.",
+  "project.errSavePhoto": "Progetto non salvato. Sostituisci “{name}” con una foto di massimo {max} MiB e salva di nuovo.",
+  "project.errTooLarge": "Questo file di progetto ha troppe foto, o foto troppo grandi, per essere aperto. Il progetto e le foto attuali restano come sono.",
   "project.photosMissing": "Foto che non è stato possibile leggere e sono state escluse: {n}",
   "shape.panel.name": "Immagine piatta",
   "shape.panel.purpose": "Cornice o supporto",
