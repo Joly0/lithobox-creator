@@ -73,6 +73,13 @@ export const CHANGES: ChangeDay[] = [
         it: 'Se l’anteprima si blocca, l’app riprova a mostrare il modello con le ultime modifiche. Se un download si interrompe, puoi riavviarlo.',
       },
       {
+        en: 'If a download or a project file can’t be saved, a message now tells you what to try next. Your design stays as it is, and you can try again right away.',
+        de: 'Wenn ein Download oder eine Projektdatei nicht gespeichert werden kann, sagt dir jetzt eine Meldung, was du tun kannst. Dein Design bleibt, wie es ist, und du kannst es sofort noch einmal versuchen.',
+        fr: 'Si un téléchargement ou un fichier de projet ne peut pas être enregistré, un message vous indique désormais quoi faire. Votre modèle reste tel quel et vous pouvez réessayer tout de suite.',
+        es: 'Si una descarga o un archivo de proyecto no se puede guardar, ahora un mensaje te dice qué puedes hacer. Tu diseño se queda como está y puedes volver a intentarlo enseguida.',
+        it: 'Se un download o un file di progetto non si può salvare, ora un messaggio ti dice cosa fare. Il modello resta com’è e puoi riprovare subito.',
+      },
+      {
         en: 'Accents and emoji now come through correctly when you send feedback.',
         de: 'Umlaute, Akzente und Emojis kommen in deinem Feedback jetzt richtig an.',
         fr: 'Les accents et les émojis de vos commentaires nous parviennent désormais correctement.',
