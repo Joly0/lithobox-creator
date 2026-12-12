@@ -57,13 +57,22 @@ async function pack(data: ZipEntry['data'], store = false): Promise<Packed> {
       compSize += value.length;
     }
   })();
-  for (const c of source) {
-    crc = crcUpdate(crc, c);
-    size += c.length;
-    await writer.write(c as BufferSource);
+  const writing = (async () => {
+    for (const c of source) {
+      crc = crcUpdate(crc, c);
+      size += c.length;
+      await writer.write(c as BufferSource);
+    }
+    await writer.close();
+  })();
+  // Compression can reject both ends. A failed input generator also needs
+  // to release the reader waiting for the next chunk.
+  try {
+    await Promise.all([reading, writing]);
+  } catch (error) {
+    await writer.abort(error).catch(() => {});
+    throw error;
   }
-  await writer.close();
-  await reading;
   return { crc: (crc ^ 0xffffffff) >>> 0, size, method: 8, chunks: out, compSize };
 }
 

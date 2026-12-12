@@ -38,7 +38,7 @@ export function printFiles(r: BuildResult, partName: PartName) {
   return printObjects(r, partName).flatMap((o, i) => {
     const main = o.volumes.map((v, j) => ({ v, j })).filter(({ v }) => (v.extruder ?? 1) === 1);
     const rest = o.volumes.map((v, j) => ({ v, j })).filter(({ v }) => (v.extruder ?? 1) !== 1);
-    const files = rest.map(({ v, j }) => ({ id: o.ids[j], name: v.name, positions: v.positions, indices: v.indices, key: `${i}-${j}` }));
+    const files = rest.map(({ v, j }) => ({ id: o.ids[j], partIds: [o.ids[j]], name: v.name, positions: v.positions, indices: v.indices, key: `${i}-${j}` }));
     if (main.length) {
       const count = main.reduce((n, { v }) => n + v.positions.length, 0);
       const positions = new Float32Array(count);
@@ -50,8 +50,9 @@ export function printFiles(r: BuildResult, partName: PartName) {
         pOff += v.positions.length;
         iOff += v.indices.length;
       }
-      // the object's own id: the first volume's, which names the object (a lithophane, a body)
-      files.unshift({ id: o.ids[main[0].j], name: o.name, positions, indices, key: `${i}` });
+      // Keep the first volume's filename. Every joined part selects that same STL.
+      const partIds = main.map(({ j }) => o.ids[j]);
+      files.unshift({ id: partIds[0], partIds, name: o.name, positions, indices, key: `${i}` });
     }
     return files;
   });
@@ -65,16 +66,27 @@ export function fitFilaments(objects: PrintObject[], profile: StoredProfile): vo
 
 /** Hand a file to the browser's download. Pass notify=false for a project file. */
 export function save(blob: Blob, name: string, notify = true): void {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  try {
+    a.click();
+  } catch (err) {
+    // nothing was handed over: free the file now, and report nothing as downloaded
+    URL.revokeObjectURL(url);
+    throw err;
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
   if (notify) document.dispatchEvent(new CustomEvent('lithobox:downloaded', { detail: { name } }));
   offerRating();
 }
 
+/** A part can disappear while a new preview replaces the list of STL files. */
+export class MissingPartError extends Error {}
+
 export interface ExportContext {
+  isCurrent: () => boolean;
   result: Promise<BuildResult | null>;
   partName: PartName;
   baseName: string;
@@ -83,8 +95,16 @@ export interface ExportContext {
   profile: StoredProfile | null;
 }
 
+/** How a download attempt ended, for the page's alert. A failed build reports itself before this. */
+export interface ExportOutcome {
+  /** The file was handed to the browser. */
+  done(): void;
+  /** Packing the file or handing it over failed after the model was built. */
+  failed(err: unknown): void;
+}
+
 /** Wire the three export buttons; returns the download for one part's STL (the info list's links). */
-export function wireExports(snapshot: () => Promise<ExportContext | null>, buttons: { bambu: HTMLElement; plain: HTMLElement; stl: HTMLElement }): (partId: string) => Promise<void> {
+export function wireExports(snapshot: () => Promise<ExportContext | null>, buttons: { bambu: HTMLElement; plain: HTMLElement; stl: HTMLElement }, outcome: ExportOutcome): (partId: string) => Promise<void> {
   const all = [buttons.bambu, buttons.plain, buttons.stl] as HTMLButtonElement[];
   const split = document.getElementById('exportSplit') as HTMLButtonElement | null;
   let busy = false;
@@ -97,11 +117,16 @@ export function wireExports(snapshot: () => Promise<ExportContext | null>, butto
     if (split) split.disabled = true;
     buttons.bambu.classList.add('busy');
     buttons.bambu.setAttribute('aria-busy', 'true');
+    let ctx: ExportContext | null = null;
     try {
-      const ctx = await snapshot();
+      ctx = await snapshot();
       if (!ctx) return;
       const result = await ctx.result;
-      if (result) await task(ctx, result);
+      if (!result) return;
+      await task(ctx, result);
+      if (ctx.isCurrent()) outcome.done();
+    } catch (err) {
+      if (!ctx || ctx.isCurrent()) outcome.failed(err);
     } finally {
       busy = false;
       for (const b of all) b.disabled = false;
@@ -132,7 +157,8 @@ export function wireExports(snapshot: () => Promise<ExportContext | null>, butto
   );
   return (partId) =>
     run(async (ctx, r) => {
-      const p = printFiles(r, ctx.partName).find((x) => x.id === partId);
-      if (p) save(new Blob([toStl(p.positions, p.indices) as BlobPart]), `${ctx.baseName}-${p.id}.stl`);
+      const p = printFiles(r, ctx.partName).find((x) => x.partIds.includes(partId));
+      if (!p) throw new MissingPartError();
+      save(new Blob([toStl(p.positions, p.indices) as BlobPart]), `${ctx.baseName}-${p.id}.stl`);
     });
 }

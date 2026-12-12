@@ -28,7 +28,7 @@ import { renderChanges, wireChanges } from './ui/changes';
 import { wireDesign } from './ui/design';
 import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
-import { save, wireExports, type ExportContext } from './ui/export';
+import { MissingPartError, save, wireExports, type ExportContext } from './ui/export';
 import { changedValues, hashFor, readHash } from './ui/hash';
 import { NoViewer, PendingViewer, webglAvailable, type ModelViewer } from './ui/noviewer';
 import type { LampMap } from './ui/lampmaterial';
@@ -557,6 +557,15 @@ placeExplode();
 /** Show the parts as they go to the slicer: print orientation, fins, the chosen detail. */
 let printView = false;
 let printSeq = 0;
+let printError: string | undefined;
+
+function clearPrintError(): void {
+  if (printError && statusError.textContent === printError) {
+    statusError.textContent = '';
+    applyShare();
+  }
+  printError = undefined;
+}
 
 /** The bed the print view lays plates out on: the slicer profile's, else the setting, else 256 mm. */
 function printBed(): [number, number] {
@@ -568,8 +577,21 @@ async function showPrintView(): Promise<void> {
   if (finishPreview) return; // the new preview will refresh the plates
   const seq = ++printSeq;
   status.textContent = t('status.printViewBusy');
-  const r = await exportResult();
+  let r: BuildResult | null;
+  try {
+    r = await fullQualityResult();
+  } catch (error) {
+    if (seq !== printSeq || !printView) return;
+    status.textContent = '';
+    if (exportErrorRevision !== revision) {
+      printError = t('status.error', { error: error instanceof Error ? error.message : String(error) });
+      statusError.textContent = printError;
+      applyShare();
+    }
+    return;
+  }
   if (!r || seq !== printSeq || !printView) return;
+  clearPrintError();
   const { parts, plates } = printLayout(r.parts, printBed());
   viewer.setParts(parts);
   viewer.setPlates(plates);
@@ -583,6 +605,7 @@ $<HTMLInputElement>('printView').addEventListener('change', (e) => {
   printSeq++;
   if (printView) void showPrintView();
   else if (last) {
+    clearPrintError();
     viewer.setPlates(null);
     viewer.setParts(last.parts);
     applyGhosts();
@@ -705,29 +728,24 @@ async function pictureGrids(resolution: number, current: () => boolean = () => t
   return out;
 }
 
-/** What gets exported: the preview build, or with pictures a full-quality rebuild. */
-async function exportResult(): Promise<BuildResult | null> {
+/** Print view and downloads use the same geometry, but report errors separately. */
+async function fullQualityResult(): Promise<BuildResult | null> {
   if (!last) return null;
   if (!pictures.placements.size) return last;
   const res = detailResolution();
+  const job = { shape: shape.id, params: { ...values }, resolution: res };
+  const grids = await pictureGrids(res);
+  return client.buildOnce({ ...job, pictures: grids });
+}
+
+async function exportResult(): Promise<BuildResult | null> {
+  if (!pictures.placements.size) return last;
   const requested = revision;
   status.textContent = t('status.exporting');
   try {
-    const job = { shape: shape.id, params: { ...values }, resolution: res };
-    const grids = await pictureGrids(res);
-    const result = await client.buildOnce({ ...job, pictures: grids });
-    if (requested === revision && exportErrorRevision === requested) {
-      exportErrorRevision = undefined;
-      statusError.textContent = '';
-      applyShare();
-    }
-    return result;
+    return await fullQualityResult();
   } catch (e) {
-    if (requested === revision) {
-      exportErrorRevision = requested;
-      statusError.textContent = t('status.error', { error: e instanceof Error ? e.message : String(e) });
-      applyShare();
-    }
+    if (requested === revision) downloadFailed(t('export.errBuild', { error: e instanceof Error ? e.message : String(e) }));
     return null;
   } finally {
     if (requested === revision) status.textContent = '';
@@ -883,9 +901,12 @@ $('profileClear').addEventListener('click', () => {
 });
 
 async function exportSnapshot(): Promise<ExportContext | null> {
+  hideDownloadToast();
   if (!await currentPreview()) return null;
+  const requested = revision;
   const shapeId = shape.id;
   return {
+    isCurrent: () => requested === revision,
     result: exportResult(),
     partName: (id) => partName(id, shapeId),
     baseName: baseName(),
@@ -895,7 +916,24 @@ async function exportSnapshot(): Promise<ExportContext | null> {
   };
 }
 
-const downloadStl = wireExports(exportSnapshot, { bambu: $('export3mf'), plain: $('exportPlain'), stl: $('exportStl') });
+/** A download that did not happen: say what to do, in the alert under the preview, until the design changes or a download works. */
+function downloadFailed(message: string): void {
+  exportErrorRevision = revision;
+  statusError.textContent = message;
+  applyShare();
+}
+
+const downloadStl = wireExports(exportSnapshot, { bambu: $('export3mf'), plain: $('exportPlain'), stl: $('exportStl') }, {
+  done() {
+    if (exportErrorRevision !== revision) return;
+    exportErrorRevision = undefined;
+    statusError.textContent = '';
+    applyShare();
+  },
+  failed(err) {
+    downloadFailed(t(err instanceof MissingPartError ? 'export.errPart' : 'export.errFile'));
+  },
+});
 // shortcut: counts the click, also in the rare case the build fails and nothing downloads
 for (const [format, id] of [['3mf', 'export3mf'], ['plain3mf', 'exportPlain'], ['stl', 'exportStl']]) {
   $(id).addEventListener('click', () => track('export', { format, shape: shape.id, preset: matchingPreset(shape, values)?.id ?? 'custom' }));
@@ -948,12 +986,14 @@ document.addEventListener('lithobox:downloaded', (e) => {
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { $('downloadToast').hidden = true; }, 12_000);
 });
-$('toastClose').addEventListener('click', () => {
+/** Take back the last "downloaded" note, including its announcement that may still be pending. */
+function hideDownloadToast(): void {
   clearTimeout(toastTimer);
   clearTimeout(statusTimer);
   $('downloadToast').hidden = true;
   $('downloadStatus').textContent = '';
-});
+}
+$('toastClose').addEventListener('click', hideDownloadToast);
 $('printSave').addEventListener('click', () => $('saveProject').click());
 
 // ------------------------------------------------------------ phone layout
@@ -1122,16 +1162,24 @@ applyShare();
 // ------------------------------------------------------------ project file
 // One .lithobox file with the settings and the placed photos: a backup, or a design to send.
 $('saveProject').addEventListener('click', async () => {
-  if (!await currentPreview()) return;
-  const name = baseName();
-  const { photos, slots } = pictures.snapshot();
-  // Do not offer a project file that the app would refuse to reopen.
-  const large = photos.find(p => p.blob.size > PROJECT_LIMITS.photoBytes);
-  if (large) {
-    alert(t('project.errSavePhoto', { name: large.name, max: PROJECT_LIMITS.photoBytes / (1 << 20) }));
-    return;
+  // a project save is no download: an earlier "downloaded" note must not stand for it
+  hideDownloadToast();
+  try {
+    if (!await currentPreview()) return;
+    const name = baseName();
+    const { photos, slots } = pictures.snapshot();
+    // Do not offer a project file that the app would refuse to reopen.
+    const large = photos.find(p => p.blob.size > PROJECT_LIMITS.photoBytes);
+    if (large) {
+      alert(t('project.errSavePhoto', { name: large.name, max: PROJECT_LIMITS.photoBytes / (1 << 20) }));
+      return;
+    }
+    save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${name}${PROJECT_EXT}`, false);
+  } catch (err) {
+    // packing the photos or handing the file over failed; the design itself is untouched
+    console.error(err);
+    alert(t('project.errSave'));
   }
-  save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${name}${PROJECT_EXT}`, false);
 });
 $('projectOpen').addEventListener('click', () => $<HTMLInputElement>('projectFile').click());
 $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
