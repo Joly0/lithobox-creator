@@ -144,13 +144,17 @@ export function createLimiter(perIpPerHour: number, perDay: number, now: () => n
   };
 }
 
+/** The whole body as text, or null when it is longer than MAX_BODY bytes. */
 async function readBody(req: IncomingMessage): Promise<string | null> {
-  let body = '';
+  const chunks: Buffer[] = [];
+  let size = 0;
   for await (const chunk of req) {
-    body += chunk;
-    if (body.length > MAX_BODY) return null;
+    size += chunk.length;
+    if (size > MAX_BODY) return null;
+    chunks.push(chunk);
   }
-  return body;
+  // decoded in one piece: a character split between two chunks would not survive otherwise
+  return Buffer.concat(chunks).toString('utf8');
 }
 
 export function createHandler(config: Config): RequestListener {

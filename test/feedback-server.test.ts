@@ -1,5 +1,6 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { Readable } from 'node:stream';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHandler, createLimiter, issueFor, parseFeedback } from '../server/feedback/server';
 
@@ -138,5 +139,112 @@ describe('feedback endpoint', () => {
       throw new Error('offline');
     });
     expect((await down.post(form)).status).toBe(502);
+  });
+});
+
+// no sockets here: a stand-in request hands the handler exactly the chunks a test chooses
+describe('feedback request body', () => {
+  // the text part plus three screenshots as base64, as in the server
+  const LIMIT = 16 * 1024 + 3 * Math.ceil((1024 * 1024 * 4) / 3);
+  const message = 'Déjà vu: ñ, ü, €, 漢字, 😀 and 👨‍👩‍👧 fit';
+
+  async function handle(chunks: Iterable<Buffer> | AsyncIterable<Buffer> | Readable) {
+    const filed: string[] = [];
+    const handler = createHandler({
+      token: 'secret',
+      repo: 'me/inbox',
+      origin: ORIGIN,
+      clientIpHeader: 'x-real-ip',
+      perIpPerHour: 1,
+      perDay: 1,
+      fetch: (async (_url: string, init: RequestInit) => {
+        filed.push(JSON.parse(init.body as string).body);
+        return new Response('{}', { status: 201 });
+      }) as typeof fetch,
+    });
+    const source = chunks instanceof Readable ? chunks : Readable.from(chunks);
+    const req = Object.assign(source, { method: 'POST', headers: { origin: ORIGIN } });
+    const headers: Record<string, string> = {};
+    let status = 0;
+    const res = {
+      setHeader: (name: string, value: string) => (headers[name] = value),
+      writeHead: (code: number) => (status = code),
+      end: () => {},
+    };
+    await handler(req as unknown as IncomingMessage, res as unknown as ServerResponse);
+    return { status, headers, filed };
+  }
+
+  /** A good form that is exactly `bytes` long, mostly characters of more than one byte. */
+  function sized(bytes: number, filler: string): Buffer {
+    const room = bytes - Buffer.byteLength(JSON.stringify({ ...form, message, padding: '' }));
+    const width = Buffer.byteLength(filler);
+    const padding = filler.repeat(Math.floor(room / width)) + 'x'.repeat(room % width);
+    const body = Buffer.from(JSON.stringify({ ...form, message, padding }));
+    expect(body.length).toBe(bytes);
+    return body;
+  }
+
+  /** Network-sized pieces, so the large bodies cross many boundaries. */
+  function pieces(body: Buffer, size = 65_537): Buffer[] {
+    return Array.from({ length: Math.ceil(body.length / size) }, (_, i) => body.subarray(i * size, (i + 1) * size));
+  }
+
+  it('keeps accented characters and emoji whole wherever the body is split', async () => {
+    const body = Buffer.from(JSON.stringify({ ...form, message }));
+    const splits = Array.from({ length: body.length - 1 }, (_, i) => [body.subarray(0, i + 1), body.subarray(i + 1)]);
+    for (const chunks of [...splits, pieces(body, 1)]) {
+      const { status, filed } = await handle(chunks);
+      expect(status).toBe(201);
+      expect(filed).toHaveLength(1);
+      expect(filed[0]).toContain(`\n${message}\n`);
+    }
+  });
+
+  it.each(['x', 'é', '€', '😀'])('takes a body of exactly the byte limit and not one more, filled with %s', async (filler) => {
+    expect((await handle(pieces(sized(LIMIT, filler)))).status).toBe(201);
+    const over = await handle(pieces(sized(LIMIT + 1, filler)));
+    expect(over.status).toBe(413);
+    expect(over.headers.Connection).toBe('close');
+    expect(over.filed).toHaveLength(0);
+  });
+
+  it('stops reading once the limit is passed', async () => {
+    // the chunk that passes the limit, plus the little the stream reads ahead
+    const most = Math.floor(LIMIT / (64 * 1024)) + 3;
+    let read = 0;
+    // far longer than the limit, but it ends: a server that reads on fails here instead of running out of memory
+    const tooLong = (function* () {
+      while (read < most + 4) {
+        read++;
+        yield Buffer.alloc(64 * 1024, 'x');
+      }
+    })();
+    const source = Readable.from(tooLong, { highWaterMark: 1 });
+    expect((await handle(source)).status).toBe(413);
+    expect(read).toBeLessThanOrEqual(most);
+    expect(source.destroyed).toBe(true);
+  });
+
+  it('files nothing when the read is interrupted', async () => {
+    const whole = Buffer.from(JSON.stringify({ ...form, message }));
+    const inEmoji = whole.indexOf('😀') + 2;
+    // cut off before anything, inside a character, and after what already reads as a complete form
+    for (const sent of [[], [whole.subarray(0, inEmoji)], [whole]]) {
+      const failing = (async function* () {
+        yield* sent;
+        throw Object.assign(new Error('aborted'), { code: 'ECONNRESET' });
+      })();
+      const { status, filed } = await handle(failing);
+      expect(status).toBe(413);
+      expect(filed).toHaveLength(0);
+    }
+    // the connection closing without an error
+    const closed = new Readable({ read() {} });
+    closed.push(whole);
+    setImmediate(() => closed.destroy());
+    const { status, filed } = await handle(closed);
+    expect(status).toBe(413);
+    expect(filed).toHaveLength(0);
   });
 });

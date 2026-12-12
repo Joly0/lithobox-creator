@@ -13,6 +13,13 @@ describe('share link', () => {
     expect(readHash('#' + hashFor('box', changed))).toEqual({ shape: 'box', params: changed });
   });
 
+  it('a default design still carries its settings, unlike a shape-only address', () => {
+    const hash = hashFor('box', changedValues(boxShape, defaultValues(boxShape)));
+    // p is what tells the app that the link's settings win over the recipient's saved ones
+    expect(new URLSearchParams(hash).has('p')).toBe(true);
+    expect(readHash('#' + hash)).toEqual({ shape: 'box', params: {} });
+  });
+
   it('a broken link gives no settings, and no hash gives no shape', () => {
     expect(readHash('#s=box&p=%%%')).toEqual({ shape: 'box', params: {} });
     expect(readHash('')).toEqual({ shape: null, params: {} });

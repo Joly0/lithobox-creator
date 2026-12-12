@@ -1,7 +1,10 @@
 // 3MF in the layout Bambu Studio writes (OrcaSlicer reads it too): one slicer
 // object per printable object, each on its own named plate, with per-object
 // settings and optional extra volumes (e.g. raised text on another filament).
-// No printer profile is embedded, so the slicer keeps the user's own presets.
+// A slicer profile is optional (see SlicerProfile). Given one, its project
+// settings are embedded and the file opens as a full project with those presets.
+// Without one, no printer profile is embedded, so the slicer keeps the user's
+// current presets and imports geometry, names and per-object settings only.
 import { esc, f, meshXml } from './meshxml';
 import { bounds } from './transform';
 import { zip } from './zip';

@@ -27,9 +27,12 @@ export function changedValues(shape: ShapeDefinition, values: ParamValues): Para
   return changed;
 }
 
-/** The hash for a shape with these changed settings, without the leading '#'. */
+/**
+ * The hash for a shape with these changed settings, without the leading '#'. `p` is written
+ * even when nothing changed: it marks a link whose settings win over the recipient's saved
+ * ones, while an address with only the shape opens with those.
+ */
 export function hashFor(shapeId: string, changed: ParamValues): string {
-  const h = new URLSearchParams({ s: shapeId });
-  if (Object.keys(changed).length) h.set('p', btoa(unescape(encodeURIComponent(JSON.stringify(changed)))));
-  return h.toString();
+  const p = btoa(unescape(encodeURIComponent(JSON.stringify(changed))));
+  return new URLSearchParams({ s: shapeId, p }).toString();
 }

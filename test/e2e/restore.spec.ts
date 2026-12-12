@@ -1,5 +1,5 @@
 // Core feature: settings come back, from a share link's hash and after a reload.
-import { expect, test } from './fixtures';
+import { expect, freshPage, test } from './fixtures';
 import { blockExternals, built, open, setNumber } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -25,6 +25,49 @@ test('settings come back after a reload without the link', async ({ page }) => {
 
   // a fresh visit with a clean address: only the local storage can bring the size back
   await open(page, '/');
+  await built(page);
+  await expect(page.locator('#p-panelWidth')).toHaveValue('200');
+});
+
+test('a default share link wins over the recipient\'s saved settings', async ({ page, browser, context }) => {
+  // the sender never changes anything and copies the address the app wrote
+  const sender = await freshPage(browser, context);
+  await blockExternals(sender.page);
+  await open(sender.page, '/');
+  await built(sender.page);
+  await expect(sender.page).toHaveURL(/#s=box/);
+  const link = new URL(sender.page.url()).hash;
+  const width = await sender.page.locator('#p-panelWidth').inputValue();
+  await sender.close();
+  expect(width).not.toBe('200');
+
+  // the recipient has their own box saved in this browser
+  await open(page, '/');
+  await built(page);
+  await setNumber(page, 'panelWidth', 200);
+
+  await page.goto('about:blank');
+  await open(page, `/${link}`);
+  await built(page);
+  await expect(page.locator('#p-panelWidth')).toHaveValue(width);
+
+  // reloading keeps the shared design
+  await page.reload();
+  await built(page);
+  await expect(page.locator('#p-panelWidth')).toHaveValue(width);
+});
+
+test('a shape-only address and a reload keep the saved settings', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await setNumber(page, 'panelWidth', 200);
+
+  await page.reload();
+  await built(page);
+  await expect(page.locator('#p-panelWidth')).toHaveValue('200');
+
+  await page.goto('about:blank');
+  await open(page, '/#s=box');
   await built(page);
   await expect(page.locator('#p-panelWidth')).toHaveValue('200');
 });
