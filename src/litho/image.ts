@@ -61,7 +61,8 @@ export async function loadPhoto(file: Blob, name = (file as File).name ?? 'photo
   return photoBitmaps.read(file, bitmap => {
     const { width, height } = bitmap;
     const size = 56, scale = size / Math.min(width, height);
-    const ctx = canvas(size, size).getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+    // Read back at once: a GPU canvas would wait here for the busy 3D preview.
+    const ctx = canvas(size, size).getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
     ctx.drawImage(bitmap, (size - width * scale) / 2, (size - height * scale) / 2, width * scale, height * scale);
     // Copy out just the thumbnail so even a deferred canvas cannot pin the original.
     return { id, name, width, height, thumbnail: ctx.getImageData(0, 0, size, size), blob: file };
