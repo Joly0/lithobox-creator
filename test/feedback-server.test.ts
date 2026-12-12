@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Readable } from 'node:stream';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHandler, createLimiter, issueFor, parseFeedback } from '../server/feedback/server';
 
 const ORIGIN = 'https://lithobox.app';
@@ -63,9 +64,12 @@ describe('rate limit', () => {
 
 describe('feedback endpoint', () => {
   let server: Server;
-  afterEach(() => server.close());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    server.close();
+  });
 
-  async function start(github: (url: string) => Promise<Response>) {
+  async function start(github: (url: string, init: RequestInit) => Promise<Response>, now = Date.now, limit = 2) {
     const calls: { url: string; init: RequestInit }[] = [];
     server = createServer(
       createHandler({
@@ -73,18 +77,19 @@ describe('feedback endpoint', () => {
         repo: 'me/inbox',
         origin: ORIGIN,
         clientIpHeader: 'x-real-ip',
-        perIpPerHour: 2,
-        perDay: 10,
+        now,
+        perIpPerHour: limit,
+        perDay: Math.max(10, limit),
         fetch: ((url: string, init: RequestInit) => {
           calls.push({ url, init });
-          return github(url);
+          return github(url, init);
         }) as typeof fetch,
       }),
     );
     await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
-    const post = (body: unknown, origin = ORIGIN) =>
-      fetch(url, { method: 'POST', headers: { Origin: origin, 'X-Real-IP': '1.2.3.4' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+    const post = (body: unknown, origin = ORIGIN, signal?: AbortSignal) =>
+      fetch(url, { signal, method: 'POST', headers: { Origin: origin, 'X-Real-IP': '1.2.3.4' }, body: typeof body === 'string' ? body : JSON.stringify(body) });
     return { calls, url, post };
   }
 
@@ -105,6 +110,229 @@ describe('feedback endpoint', () => {
     expect(calls[0].init.method).toBe('PUT');
     expect(JSON.parse(calls[0].init.body as string).content).toBe(png.data);
     expect(JSON.parse(calls[1].init.body as string).body).toContain(`[![Screenshot 1](${page}?raw=true)](${page})`);
+  });
+
+  const report = { ...form, requestId: '23b0318c-1650-4533-8636-9709388d568c', screenshots: [png, png, png] };
+  const page = 'https://github.com/me/inbox/blob/main/feedback-images/';
+  const uploaded = (url: string) => Response.json({ content: { html_url: page + url.split('/').pop() } }, { status: 201 });
+
+  it('finishes three slow uploads, joins a retry after browser disconnect and replays without spending quota', async () => {
+    let time = 0;
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => (release = resolve));
+    let started!: () => void;
+    const posting = new Promise<void>((resolve) => (started = resolve));
+    const { post, calls } = await start(async (url, init) => {
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+      time += 9_000;
+      if (init.method === 'PUT') return uploaded(url);
+      started();
+      await pending;
+      return new Response('broken JSON', { status: 201 });
+    }, () => time, 1);
+    const browser = new AbortController();
+    const first = post(report, ORIGIN, browser.signal);
+    await posting;
+    browser.abort();
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+    const retry = post({ ...report, retry: true });
+    // Another draft is blocked even while the original is running.
+    expect((await post({ ...report, message: 'A new message' })).status).toBe(429);
+    release();
+    expect((await retry).ok).toBe(true);
+    expect((await post({ ...report, language: 'de', shape: 'lamp' })).status).toBe(200);
+    expect(time).toBe(36_000);
+    expect(calls.map((c) => c.init.method)).toEqual(['PUT', 'PUT', 'PUT', 'POST']);
+  });
+
+  it('shares a failed attempt across concurrent submissions, then retries once with the same uploads', async () => {
+    let count = 0;
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => (release = resolve));
+    let arrivals = 0;
+    const { post, calls } = await start(async (url, init) => {
+      if (init.method === 'PUT') return uploaded(url);
+      await pending;
+      return new Response('', { status: ++count === 1 ? 403 : 201 });
+    });
+    server.on('request', (req) => req.on('end', () => {
+      if (++arrivals === 3) setImmediate(release);
+    }));
+    const first = await Promise.all([post(report), post(report), post(report)]);
+    expect(first.map((r) => r.status)).toEqual([502, 502, 502]);
+    const second = await Promise.all([post(report), post(report)]);
+    expect(second.every((r) => r.ok)).toBe(true);
+    expect(calls.map((c) => c.init.method)).toEqual(['PUT', 'PUT', 'PUT', 'POST', 'POST']);
+  });
+
+  it('resumes a partial upload, keeping the order and the path of the failed image', async () => {
+    let count = 0;
+    const { post, calls } = await start(async (url, init) => {
+      if (++count === 2) return new Response('', { status: 401 });
+      return init.method === 'PUT' ? uploaded(url) : new Response('', { status: 201 });
+    });
+    expect(await (await post(report)).json()).toEqual({ ok: false, uncertain: false });
+    expect((await post(report)).status).toBe(201);
+    expect(calls.map((c) => c.init.method)).toEqual(['PUT', 'PUT', 'PUT', 'PUT', 'POST']);
+    expect(calls[1].url).toBe(calls[2].url);
+    expect(new Set(calls.slice(0, 4).map((c) => c.url)).size).toBe(3);
+    const body = JSON.parse(String(calls[4].init.body)).body;
+    for (const i of [0, 2, 3]) expect(body).toContain(calls[i].url.split('/').pop());
+  });
+
+  it.each([true, false])('checks the Git blob after a lost PUT response (matching file %s)', async (match) => {
+    let count = 0;
+    const { post, calls } = await start(async (url, init) => {
+      if (++count === 1) throw new Error('lost PUT');
+      if (init.method === 'PUT') return new Response('', { status: 422 });
+      if (init.method === 'POST') return new Response('', { status: 201 });
+      const sha = createHash('sha1').update(`blob ${PNG.length}\0`).update(PNG).digest('hex');
+      return Response.json({ sha: match ? sha : 'different', html_url: page + url.split('/').pop() });
+    });
+    const single = { ...report, screenshots: [png] };
+    expect((await post(single)).status).toBe(502);
+    expect((await post(single)).status).toBe(match ? 201 : 502);
+    expect(calls.slice(0, 3).map((c) => c.url)).toEqual(Array(3).fill(calls[0].url));
+    expect(calls.filter((c) => c.init.method === 'POST')).toHaveLength(match ? 1 : 0);
+  });
+
+  it('finds an issue after a lost GitHub reply, even after expiry, without leaking private data', async () => {
+    let time = 0;
+    let issue: { body: string };
+    const logs = [vi.spyOn(console, 'log'), vi.spyOn(console, 'error')];
+    const { post, calls } = await start(async (url, init) => {
+      if (init.method === 'PUT') return uploaded(url);
+      if (init.method === 'GET') return Response.json([issue]);
+      issue = JSON.parse(String(init.body));
+      throw new Error(form.message);
+    }, () => time, 4);
+    const first = await post(report);
+    expect(first.status).toBe(502);
+    expect(await first.json()).toEqual({ ok: false, uncertain: true });
+    const retry = { ...report, retry: true };
+    expect((await post(retry)).status).toBe(200);
+    time += 3_600_001;
+    const replay = await post(retry);
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toEqual({ ok: true });
+    expect(calls.map((c) => c.init.method)).toEqual(['PUT', 'PUT', 'PUT', 'POST', 'GET', 'GET']);
+    expect(calls[4].url).toContain('state=all');
+    const logged = JSON.stringify(logs.map((log) => log.mock.calls));
+    for (const value of [report.requestId, form.message, png.data, 'secret', page, '1.2.3.4']) expect(logged).not.toContain(value);
+    expect(JSON.stringify(calls)).not.toContain(report.requestId);
+  });
+
+  it('can send after an interrupted first upload even with empty issues and an older full page', async () => {
+    let time = 3_600_000;
+    const { post, calls } = await start(async (url, init) => {
+      if (init.method === 'POST') return new Response('', { status: 201 });
+      if (new URL(url).searchParams.get('page') === '1') return Response.json(Array(100).fill({ body: null }));
+      return Response.json([{ pull_request: {} }, { body: 'Other report' }], { headers: { Link: '<earlier>; rel="prev"' } });
+    }, () => time);
+    const retry = { ...form, requestId: report.requestId, retry: true, ageMs: 60_000 };
+    expect(await (await post(retry)).json()).toEqual({ ok: false, uncertain: true });
+    time += 60_000;
+    expect((await post(retry)).status).toBe(201);
+    expect(calls.map(c => c.init.method)).toEqual(['GET', 'GET', 'GET', 'GET', 'POST']);
+    expect(new URL(calls[0].url).searchParams.get('since')).toBe(new Date(3_240_000).toISOString());
+  });
+
+  it('finds a matching issue on the next page without posting again', async () => {
+    let issue: { body: string };
+    const { post, calls } = await start(async (url, init) => {
+      if (init.method === 'POST') {
+        issue = JSON.parse(String(init.body));
+        throw new Error('lost reply');
+      }
+      if (new URL(url).searchParams.get('page') === '2') return Response.json([issue]);
+      return Response.json(Array(100).fill({ body: 'Other report' }));
+    });
+    const first = { ...form, requestId: report.requestId };
+    expect((await post(first)).status).toBe(502);
+    expect((await post({ ...first, retry: true })).status).toBe(200);
+    expect(calls.map(c => c.init.method)).toEqual(['POST', 'GET', 'GET']);
+  });
+
+  it('remains uncertain when three pages cannot establish that the issue is absent', async () => {
+    let time = 0;
+    const { post, calls } = await start(async () => Response.json(Array(100).fill({ body: null })), () => time);
+    const retry = { ...form, requestId: report.requestId, retry: true };
+    await post(retry);
+    time += 60_000;
+    expect(await (await post(retry)).json()).toEqual({ ok: false, uncertain: true });
+    expect(calls).toHaveLength(6);
+    expect(calls.every(c => c.init.method === 'GET')).toBe(true);
+  });
+
+  it('never reposts on failed, malformed or incomplete checks, or during the settling period', async () => {
+    let time = 0;
+    const checks = [
+      new Response('', { status: 503 }),
+      new Response('bad json'),
+      Response.json([{}]),
+      Response.json([], { headers: { Link: '<more>; rel="next"' } }),
+      Response.json([]),
+      Response.json([]),
+    ];
+    let posts = 0;
+    const { post, calls } = await start(async (url, init) => {
+      if (init.method === 'GET') return checks.shift()!;
+      if (init.method === 'PUT') return uploaded(url);
+      return new Response('', { status: ++posts === 1 ? 504 : 201 });
+    }, () => time, 8);
+    for (let i = 0; i < 6; i++) {
+      expect(await (await post(report)).json()).toEqual({ ok: false, uncertain: true });
+      expect(posts).toBe(1);
+    }
+    time += 60_000;
+    expect((await post(report)).status).toBe(201);
+    expect(posts).toBe(2);
+    expect(calls.filter((c) => c.init.method === 'PUT')).toHaveLength(3);
+    expect(calls.at(-2)?.init.method).toBe('GET');
+  });
+
+  it('bounds the whole attempt even across screenshot conflict checks', async () => {
+    let time = 0;
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const { post, calls } = await start(async (url, init) => {
+      time += 9_000;
+      if (init.method === 'PUT') return new Response('', { status: 409 });
+      const sha = createHash('sha1').update(`blob ${PNG.length}\0`).update(PNG).digest('hex');
+      return Response.json({ sha, html_url: page + url.split('/').pop() });
+    }, () => time);
+    expect(await (await post(report)).json()).toEqual({ ok: false, uncertain: false });
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([10_000, 10_000, 10_000, 10_000, 10_000, 5_000]);
+    expect(calls.some((c) => c.init.method === 'POST')).toBe(false);
+  });
+
+  it('rejects new work at capacity without displacing an uncertain delivery, then frees expired entries', async () => {
+    let time = 0;
+    const { post, calls } = await start(async (_url, init) => {
+      if (init.method === 'GET') return new Response('', { status: 503 });
+      return new Response('', { status: 201 });
+    }, () => time, 300);
+    const retry = { ...report, retry: true };
+    expect((await post(retry)).status).toBe(502);
+    for (let i = 1; i < 256; i++) {
+      expect((await post({ ...form, requestId: report.requestId, message: `Message ${i}` })).status).toBe(201);
+    }
+    expect((await post(form)).status).toBe(429);
+    expect((await post(retry)).status).toBe(502);
+    expect(calls.at(-1)?.init.method).toBe('GET');
+    time += 3_600_001;
+    expect((await post(form)).status).toBe(201);
+  });
+
+  it('validates IDs, distinguishes edits and new ratings, and charges actual attempts', async () => {
+    const { post, calls } = await start(async () => new Response('', { status: 201 }), Date.now, 3);
+    const rating = { ...form, requestId: report.requestId, kind: 'rating', stars: 2 };
+    for (const requestId of ['../foo', 1, null, 'x'.repeat(1000)]) expect((await post({ ...rating, requestId })).status).toBe(400);
+    expect((await post(rating)).status).toBe(201);
+    expect((await post(rating)).status).toBe(200);
+    expect((await post({ ...rating, stars: 4 })).status).toBe(201);
+    expect((await post({ ...rating, message: 'Different text' })).status).toBe(201);
+    expect((await post({ ...rating, email: 'new@example.com' })).status).toBe(429);
+    expect(calls).toHaveLength(3);
   });
 
   it('answers the browser check before a post', async () => {

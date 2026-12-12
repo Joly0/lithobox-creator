@@ -8,6 +8,9 @@ const FEEDBACK = /feedback\.lithobox\.app/;
 
 /** What the app posts to the feedback server (src/ui/feedback.ts). */
 interface FeedbackPost {
+  requestId?: string;
+  ageMs?: number;
+  retry?: boolean;
   message?: string;
   email?: string;
   kind?: string;
@@ -84,6 +87,138 @@ test('the Feedback button opens the dialog and the form sends message, screensho
   expect(body.language).toBe('en');
   expect(body.screenshots?.length).toBe(1);
   expect(body.screenshots![0].data.length).toBeGreaterThan(100);
+});
+
+test('an interrupted send keeps three screenshots and one ID through retries, then resets', async ({ page }) => {
+  await emulateWide(page);
+  await open(page, '/');
+  await built(page);
+  const posts: FeedbackPost[] = [];
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => (release = resolve));
+  await page.route(FEEDBACK, async (route) => {
+    posts.push(route.request().postDataJSON());
+    if (posts.length === 1) {
+      await pending;
+      return route.abort();
+    }
+    if (posts.length === 2) return route.fulfill({ status: 502, json: { ok: false, uncertain: true } });
+    return route.fulfill({ status: 200, json: { ok: true } });
+  });
+
+  await page.locator('#feedbackOpen').click();
+  const message = page.locator('#feedbackMessage');
+  const error = page.locator('#feedbackError');
+  const send = page.locator('#feedbackSend');
+  const text = 'Retry this report with three screenshots.';
+  await message.fill(text);
+  const buffer = Buffer.from(await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]), 'base64');
+  await page.setInputFiles('#feedbackShotFile', [1, 2, 3].map((n) => ({ name: `${n}.png`, mimeType: 'image/png', buffer })));
+  await expect(page.locator('#feedbackShots img')).toHaveCount(3);
+  await send.click();
+  await expect.poll(() => posts.length).toBe(1);
+  await expect(send).toBeDisabled();
+  await page.locator('#feedbackForm').evaluate((el) => (el as HTMLFormElement).requestSubmit());
+  release();
+  await expect(error).toContainText('may have arrived');
+  await expect(send).toHaveText('Try again');
+  await expect(message).toHaveValue(text);
+  await expect(page.locator('#feedbackShots img')).toHaveCount(3);
+  expect(posts).toHaveLength(1);
+  expect(posts[0].requestId).toMatch(/^[a-f0-9-]{36}$/);
+  await send.click();
+  await expect(error).toBeVisible();
+  expect(posts[1]).toEqual({ ...posts[0], retry: true, ageMs: expect.any(Number) });
+  await send.click();
+  await expect(page.locator('#feedbackThanks')).toBeVisible();
+  expect(posts[2]).toEqual({ ...posts[1], ageMs: expect.any(Number) });
+  expect(posts[2].ageMs!).toBeGreaterThanOrEqual(posts[1].ageMs!);
+
+  await page.locator('#feedbackClose').click();
+  await page.locator('#feedbackOpen').click();
+  await expect(message).toHaveValue('');
+  await expect(page.locator('#feedbackShots img')).toHaveCount(0);
+  await message.fill(text);
+  await send.click();
+  await expect(page.locator('#feedbackThanks')).toBeVisible();
+  expect(posts[3].requestId).not.toBe(posts[0].requestId);
+});
+
+test('a rate limit during an uncertain retry keeps the original message and explains the delay', async ({ page }) => {
+  await emulateWide(page);
+  await open(page, '/');
+  await built(page);
+  const posts: FeedbackPost[] = [];
+  await page.route(FEEDBACK, route => {
+    posts.push(route.request().postDataJSON());
+    if (posts.length === 1) return route.abort();
+    if (posts.length === 2) return route.fulfill({ status: 429, json: { ok: false, uncertain: true } });
+    return route.fulfill({ status: 200, json: { ok: true } });
+  });
+  await page.locator('#feedbackOpen').click();
+  await page.locator('#feedbackMessage').fill('Was the message sent?');
+  const send = page.locator('#feedbackSend');
+  await send.click();
+  await expect(page.locator('#feedbackError')).toContainText('may have arrived');
+  await send.click();
+  await expect(page.locator('#feedbackError')).toHaveText(/Too many messages.*may have arrived.*later/);
+  await send.click();
+  await expect(page.locator('#feedbackThanks')).toBeVisible();
+  expect(posts[2]).toMatchObject({ requestId: posts[0].requestId, retry: true, ageMs: expect.any(Number) });
+});
+
+test('edits start a new message and definite limits keep the draft', async ({ page }) => {
+  await emulateWide(page);
+  await open(page, '/');
+  await built(page);
+  const posts: FeedbackPost[] = [];
+  await page.route(FEEDBACK, async (route) => {
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ status: [429, 413, 201][posts.length - 1], json: {} });
+  });
+  await page.locator('#feedbackOpen').click();
+  const message = page.locator('#feedbackMessage');
+  const error = page.locator('#feedbackError');
+  const send = page.locator('#feedbackSend');
+  await message.fill('First version');
+  await send.click();
+  await expect(error).toContainText('Too many messages');
+  await message.fill('Second version');
+  await send.click();
+  await expect(error).toContainText('too large');
+  await expect(message).toHaveValue('Second version');
+  expect(posts[1].requestId).not.toBe(posts[0].requestId);
+  await send.click();
+  await expect(page.locator('#feedbackThanks')).toBeVisible();
+  expect(posts[2].requestId).toBe(posts[1].requestId);
+});
+
+test('a rating retains the comment and stars after an uncertain send until edited', async ({ page }) => {
+  await emulateWide(page);
+  await open(page, '/');
+  await built(page);
+  const posts: FeedbackPost[] = [];
+  await page.route(FEEDBACK, async (route) => {
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ status: posts.length < 3 ? 502 : 201, json: { ok: posts.length === 3 } });
+  });
+  await page.locator('#rateTab').click();
+  await page.locator('#rateStars .star').nth(3).click();
+  await page.locator('#rateMessage').fill('Comment on the design.');
+  const send = page.locator('#rateSend');
+  await send.click();
+  await expect(page.locator('#rateError')).toContainText('may have arrived');
+  await page.locator('#rateClose').click();
+  await page.locator('#rateTab').click();
+  await expect(page.locator('#rateMessage')).toHaveValue('Comment on the design.');
+  await send.click();
+  await expect(page.locator('#rateError')).toBeVisible();
+  expect(posts[1]).toEqual({ ...posts[0], retry: true, ageMs: expect.any(Number) });
+  await page.locator('#rateStars .star').nth(2).click();
+  await send.click();
+  await expect(page.locator('#rateThanks')).toBeVisible();
+  expect(posts[2].stars).toBe(3);
+  expect(posts[2].requestId).not.toBe(posts[0].requestId);
 });
 
 test('the Rate tab on the preview edge opens the rating panel, stars and message work', async ({ page }) => {

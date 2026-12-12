@@ -30,8 +30,8 @@ services:
       ALLOWED_ORIGIN: https://lithobox.app
 
       # ---- Visitor address ----
-      # The request header your reverse proxy puts the visitor's address in, used only
-      # to count messages per visitor. It must hold one address, for example
+      # The proxy header that supplies the address for rate limits and matching unfinished
+      # requests from older pages. It must hold one address, for example
       # cf-connecting-ip or x-real-ip. If the header never arrives, all visitors count
       # as one and share the hourly limit below, so check this when changing proxies.
       CLIENT_IP_HEADER: cf-connecting-ip

@@ -10,6 +10,8 @@ const $ = (id: string) => document.getElementById(id)!;
 let shapeId = () => '';
 
 const MAX_SHOTS = 3; // the server takes no more
+const MAX_IMAGE = 1024 * 1024;
+const MAX_BODY = 16 * 1024 + MAX_SHOTS * Math.ceil((MAX_IMAGE * 4) / 3);
 const SHOT_SIZE = 1600; // longest side in pixels: text stays readable, the upload stays small
 
 /** A picture made smaller for sending: WebP where the browser can write it, JPEG otherwise. */
@@ -49,15 +51,75 @@ export const feedbackContext = () => ({
   language: getLanguage(),
 });
 
-/** Send one message to the feedback server; throws when it did not get through. */
-export async function sendFeedback(data: Record<string, unknown>): Promise<void> {
-  const res = await fetch(ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...data, ...feedbackContext() }),
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!res.ok) throw new Error(`feedback: ${res.status}`);
+type Failure = 'failed' | 'uncertain' | 'limited' | 'limitedUncertain' | 'tooLarge';
+
+async function sendFeedback(body: string): Promise<Failure | null> {
+  if (new Blob([body]).size > MAX_BODY) return 'tooLarge';
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      // Allow 60 seconds for the request body, 50 for GitHub and some network overhead.
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (res.ok) return null;
+    if (res.status === 413) return 'tooLarge';
+    const result = await res.json().catch(() => null);
+    if (res.status === 429) return result?.uncertain ? 'limitedUncertain' : 'limited';
+    if (res.status === 408 || result?.uncertain || (res.status >= 500 && result?.uncertain !== false)) return 'uncertain';
+    return 'failed';
+  } catch {
+    // A disconnected browser can't tell whether the message arrived.
+    return 'uncertain';
+  }
+}
+
+function label(el: HTMLElement, key: string): void {
+  el.dataset.i18n = key;
+  el.textContent = t(key);
+}
+
+/** One draft per form, kept only in this page. Edits start a different submission. */
+export function feedbackSender(send: HTMLButtonElement, error: HTMLElement) {
+  let last: { digest: string; requestId: string; started: number; uncertain: boolean } | undefined;
+  return async (prepare: () => Promise<Record<string, unknown> | null>): Promise<boolean> => {
+    if (send.disabled) return false;
+    send.disabled = true;
+    send.form!.inert = true;
+    label(send, 'feedback.sending');
+    error.hidden = true;
+    let failure: Failure | null = null;
+    try {
+      const data = await prepare();
+      if (data) {
+        // Keep only a fingerprint so removing a picture also releases its encoded bytes.
+        const bytes = new TextEncoder().encode(JSON.stringify(data));
+        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).join(',');
+        if (last?.digest !== digest) last = { digest, requestId: crypto.randomUUID(), started: Date.now(), uncertain: false };
+        const ageMs = last.uncertain ? Date.now() - last.started : undefined;
+        const body = JSON.stringify({ ...data, ...feedbackContext(), requestId: last.requestId, retry: last.uncertain, ageMs });
+        failure = await sendFeedback(body);
+        // A later rejection (for example a proxy limit) can't rule out an earlier delivery.
+        last.uncertain ||= failure === 'uncertain' || failure === 'limitedUncertain';
+        if (failure === 'limited' && last.uncertain) failure = 'limitedUncertain';
+      }
+    } catch {
+      failure = 'failed';
+    } finally {
+      send.form!.inert = false;
+      send.disabled = false;
+    }
+    if (failure) {
+      label(error, `feedback.${failure}`);
+      error.hidden = false;
+      label(send, 'feedback.retry');
+      return false;
+    }
+    last = undefined;
+    label(send, 'feedback.send');
+    return true;
+  };
 }
 
 /** The labels that are not plain text in the page; call again after a language change. */
@@ -73,7 +135,7 @@ export function wireFeedback(shape: () => string): void {
   const dialog = $('feedback') as HTMLDialogElement;
   const form = $('feedbackForm') as HTMLFormElement;
   const send = $('feedbackSend') as HTMLButtonElement;
-  const failed = $('feedbackError');
+  const submit = feedbackSender(send, $('feedbackError'));
   const thanks = $('feedbackThanks');
   const list = $('feedbackShots');
   let shots: Blob[] = [];
@@ -101,17 +163,23 @@ export function wireFeedback(shape: () => string): void {
     );
     $('feedbackShotAdd').hidden = shots.length >= MAX_SHOTS;
   };
+  let preparing = 0;
   const addShots = async (files: Iterable<Blob>) => {
+    if (form.inert) return;
+    preparing++;
+    send.disabled = true;
     for (const file of files) {
       if (shots.length >= MAX_SHOTS) break;
       if (!file.type.startsWith('image/')) continue;
       try {
-        shots.push(await shrink(file));
+        const shot = await shrink(file);
+        if (shots.length < MAX_SHOTS) shots.push(shot);
       } catch {
         // a format this browser can't open (e.g. HEIC on some systems) is left out
       }
     }
     renderShots();
+    send.disabled = --preparing > 0;
   };
   const picker = $('feedbackShotFile') as HTMLInputElement;
   $('feedbackShotAdd').addEventListener('click', () => picker.click());
@@ -154,22 +222,20 @@ export function wireFeedback(shape: () => string): void {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    send.disabled = true;
-    failed.hidden = true;
-    try {
-      const screenshots = await Promise.all(shots.map(encodeShot));
-      await sendFeedback({ ...Object.fromEntries(new FormData(form)), screenshots });
-      form.reset();
-      shots = [];
-      renderShots();
-      form.hidden = true;
-      thanks.hidden = false;
-      send.textContent = t('feedback.send');
-    } catch {
-      // the form stays filled in, so nothing the person wrote is lost
-      failed.hidden = false;
-      send.textContent = t('feedback.retry');
+    if (shots.some((shot) => shot.size > MAX_IMAGE)) {
+      label($('feedbackError'), 'feedback.tooLarge');
+      $('feedbackError').hidden = false;
+      return;
     }
-    send.disabled = false;
+    const sent = await submit(async () => ({
+      ...Object.fromEntries(new FormData(form)),
+      screenshots: await Promise.all(shots.map(encodeShot)),
+    }));
+    if (!sent) return;
+    form.reset();
+    shots = [];
+    renderShots();
+    form.hidden = true;
+    thanks.hidden = false;
   });
 }

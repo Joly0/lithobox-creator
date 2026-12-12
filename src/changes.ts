@@ -79,6 +79,13 @@ export const CHANGES: ChangeDay[] = [
         es: 'Las tildes y los emojis de tus comentarios ahora nos llegan correctamente.',
         it: 'Ora le lettere accentate e le emoji nei tuoi messaggi di feedback ci arrivano correttamente.',
       },
+      {
+        en: 'You now have more time to send feedback with screenshots on a slow connection.',
+        de: 'Bei langsamer Verbindung hast du jetzt mehr Zeit, Feedback mit Screenshots zu senden.',
+        fr: 'Si votre connexion est lente, vous avez désormais plus de temps pour envoyer un avis avec des captures d’écran.',
+        es: 'Si tu conexión es lenta, ahora tienes más tiempo para enviar comentarios con capturas de pantalla.',
+        it: 'Se la connessione è lenta, ora hai più tempo per inviare un commento con schermate allegate.',
+      },
     ],
   },
   {

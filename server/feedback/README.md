@@ -28,13 +28,27 @@ The caps live in `compose.yml`: `PER_IP_PER_HOUR` is how many messages one visit
 
 Counts are kept in memory, so a restart resets them. A caller reaching the server without the reverse proxy can fake the visitor header, so `PER_DAY` is the real limit. While `PER_DAY` is reached, nobody can send until the day resets.
 
+## Interrupted sends
+
+Update the endpoint first. New pages send an optional random `requestId` in the same JSON body and set `retry` after an uncertain result. Older servers ignore these fields and can still create duplicates. Old pages still work. For those pages the endpoint can only match identical unfinished submissions from the same IP. After success it treats another message without an ID as new.
+
+The browser allows two minutes. The endpoint allows 60 seconds to receive the body and up to 50 seconds for GitHub, with each call limited to 10 seconds. Allow for both phases at the proxy. The page keeps the draft until success or a reload. Editing the message, email, kind, stars or pictures starts a new submission.
+
+Run a single instance. It remembers up to 256 deliveries for one hour after the last attempt. Each record holds a digest or random identifier, progress and private screenshot links. It keeps no copy of the message or image bytes after processing. Up to eight requests can wait on one delivery. Joining ongoing work and replaying success cost no extra quota. Each new attempt that contacts GitHub, including a lookup, counts toward both limits. A full table rejects new submissions until space is available.
+
+A retry reuses successful uploads. New pages use a stable digest and screenshot number as the filename so the endpoint can find the same file after a restart. Older pages keep the date prefix. Use the repository history to check upload dates. After a lost upload reply, the endpoint can verify the file at the same path by its Git blob hash. Abandoned uploads can remain in the private repository and its history.
+
+If issue creation might have succeeded, the next attempt checks for a hidden marker in open and closed issues. Leave the marker in place. The check starts five minutes before the first attempt. If the endpoint has no record of that attempt, the browser supplies the elapsed time in `ageMs`. Without a valid age, the search starts with the latest issues and has no date filter.
+
+A match confirms delivery. The endpoint checks up to three pages of 100 results, skipping pull requests and empty descriptions. If the search fails or the last page is still full, delivery stays uncertain. A negative check allows another POST only after a 30-second grace period and only on a manual retry. A delayed or edited issue, an older endpoint or independent instances can still lead to duplicates.
+
 ## Working with feedback
 
 Issues arrive in the private repository. GitHub cannot transfer an issue from a private repository to a public one, so track a fix in the private repository, or copy the issue by hand to a public one, leaving out any email address it contains. The email the visitor gave, if any, is on the "Reply to" line of the issue.
 
 ## Troubleshooting
 
-Read the logs with `docker compose logs`. At startup they name the Node version, repository, allowed origin, limits and client IP header; each accepted feedback or rating adds one line with its kind, stars, screenshot count and issue link. Errors carry status codes only, and the messages visitors sent are never logged.
+Read the logs with `docker compose logs`. At startup they name the Node version, repository, allowed origin, limits and client IP header; each new issue adds one line with its kind and screenshot count. Errors carry status codes or a generic failure message. Logs omit private links, request IDs and visitor text.
 
 - `feedback: GitHub answered 401`: the token is wrong or expired. Put a fresh token in the `.env` file and run `docker compose up -d` again. Until then, the form shows an error on the page.
 - `feedback: rate limit reached`: one of the caps was hit. If it blocks real feedback, raise the cap in `compose.yml`.

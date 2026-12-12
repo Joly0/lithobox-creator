@@ -1,6 +1,6 @@
 // Takes a message from the page's feedback form and files it as an issue in a private repository.
 // It exists so the GitHub token stays off the page. Node standard library only, no build step.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type RequestListener, type ServerResponse } from 'node:http';
 
 const MAX_IMAGES = 3;
@@ -157,13 +157,134 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
+const MAX_DELIVERIES = 256;
+const ATTEMPT_MS = 50_000;
+const SETTLE_MS = 30_000;
+
+type Result = 'created' | 'delivered' | 'failed' | 'uncertain';
+interface Delivery {
+  id: string;
+  shots: string[];
+  checkIssue: boolean;
+  // Older clients may have no estimate for the first attempt after a restart.
+  started?: number;
+  checkAfter: number;
+  expires: number;
+  delivered?: boolean;
+  running?: Promise<Result>;
+  waiting: number;
+}
+
+type Github = (method: string, path: string, body?: unknown) => Promise<Response>;
+
+/** Only trust a complete list for a negative result. Include closed issues and skip pull requests. */
+async function findIssue(github: Github, marker: string, started?: number): Promise<boolean> {
+  const since = started === undefined ? '' : `&since=${new Date(started - 300_000).toISOString()}`;
+  for (let page = 1; page <= 3; page++) {
+    const response = await github('GET', `issues?state=all&sort=created&direction=desc&per_page=100&page=${page}${since}`);
+    if (response.status !== 200) throw new Error('Issue lookup failed');
+    const issues = await response.json();
+    if (!Array.isArray(issues)) throw new Error('Invalid issue list');
+    for (const issue of issues) {
+      // GitHub returns null for an issue filed without a description.
+      if (issue?.pull_request || issue?.body === null) continue;
+      if (typeof issue?.body !== 'string') throw new Error('Invalid issue');
+      if (issue.body.startsWith(marker)) return true;
+    }
+    if (issues.length < 100) {
+      if (/rel="next"/i.test(response.headers.get('link') ?? '')) throw new Error('Incomplete issue page');
+      return false;
+    }
+  }
+  throw new Error('Incomplete issue list');
+}
+
+/** PUT without a sha can only create. After a lost response, verify the existing file before using it. */
+async function upload(github: Github, path: string, shot: Screenshot): Promise<string> {
+  const put = await github('PUT', path, { message: 'Add a feedback screenshot', content: shot.data });
+  let url: unknown;
+  if (put.ok) {
+    url = (await put.json())?.content?.html_url;
+  } else if (put.status === 409 || put.status === 422) {
+    const existing = await github('GET', path);
+    if (!existing.ok) throw new Error('Screenshot lookup failed');
+    const file = await existing.json();
+    const bytes = Buffer.from(shot.data, 'base64');
+    const sha = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+    if (file?.sha !== sha) throw new Error('Screenshot mismatch');
+    url = file.html_url;
+  }
+  if (typeof url !== 'string' || url.length > 2048 || !url.startsWith('https://github.com/')) throw new Error('Screenshot upload failed');
+  return url;
+}
+
+async function deliver(config: Config, feedback: Feedback, delivery: Delivery): Promise<Result> {
+  const now = config.now ?? Date.now;
+  const deadline = now() + ATTEMPT_MS;
+  const github: Github = async (method, path, body) => {
+    const remaining = deadline - now();
+    if (remaining <= 0) throw new Error('Feedback deadline reached');
+    const response = await (config.fetch ?? fetch)(`https://api.github.com/repos/${config.repo}/${path}`, {
+      method,
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${config.token}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'lithobox-feedback',
+        'X-GitHub-Api-Version': '2022-11-28',
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(Math.min(10_000, remaining)),
+    });
+    // Issue creation only needs the status. Release unused bodies even on errors.
+    if (!response.ok || method === 'POST') void response.body?.cancel().catch(() => {});
+    if (!response.ok) console.error(`feedback: GitHub answered ${response.status}`);
+    return response;
+  };
+
+  const marker = `<!-- lithobox-feedback:${delivery.id} -->`;
+  try {
+    if (delivery.checkIssue) {
+      if (await findIssue(github, marker, delivery.started)) return 'delivered';
+      // A timed-out POST may still be finishing. Check again on a later manual retry.
+      if (now() < delivery.checkAfter) return 'uncertain';
+      delivery.checkIssue = false;
+    }
+    delivery.started ??= now();
+    while (delivery.shots.length < feedback.screenshots.length) {
+      const index = delivery.shots.length;
+      const shot = feedback.screenshots[index];
+      const name = `${delivery.id}-${index}.${shot.ext}`;
+      delivery.shots.push(await upload(github, `contents/feedback-images/${name}`, shot));
+    }
+    const issue = issueFor(feedback, delivery.shots);
+    issue.body = `${marker}\n\n${issue.body}`;
+    if (now() >= deadline) return 'failed';
+    delivery.checkIssue = true;
+    delivery.checkAfter = 0;
+    const response = await github('POST', 'issues', issue);
+    // A successful status is enough, even when the response body was lost.
+    if (response.status === 201 || response.status === 200) {
+      console.log(`feedback: ${feedback.kind}, ${delivery.shots.length} screenshot(s) -> issue created`);
+      return 'created';
+    }
+    if (response.status >= 400 && response.status < 500 && response.status !== 408) delivery.checkIssue = false;
+  } catch {
+    // Never log upstream bodies, request IDs, private links or visitor data.
+    console.error('feedback: GitHub request failed');
+  }
+  if (!delivery.checkIssue) return 'failed';
+  delivery.checkAfter ||= now() + SETTLE_MS;
+  return 'uncertain';
+}
+
 export function createHandler(config: Config): RequestListener {
-  const send = config.fetch ?? fetch;
   const now = config.now ?? Date.now;
   const allowed = createLimiter(config.perIpPerHour, config.perDay, now);
-  const reply = (res: ServerResponse, status: number) => {
+  const deliveries = new Map<string, Delivery>();
+  const reply = (res: ServerResponse, status: number, uncertain?: boolean) => {
     res.writeHead(status, { 'Content-Type': 'application/json' });
-    res.end(`{"ok":${status < 300}}`);
+    res.end(JSON.stringify({ ok: status < 300, uncertain }));
   };
   return async (req, res) => {
     res.setHeader('Vary', 'Origin');
@@ -196,49 +317,54 @@ export function createHandler(config: Config): RequestListener {
 
     // shortcut: a caller reaching this server without the proxy can fake the header, so the day cap is the real limit
     const ip = String(req.headers[config.clientIpHeader] ?? 'unknown');
-    if (!allowed(ip)) {
-      console.warn('feedback: rate limit reached');
-      return reply(res, 429);
+    const { requestId, retry, ageMs } = input as { requestId?: unknown; retry?: unknown; ageMs?: unknown };
+    if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId))) {
+      return reply(res, 400);
     }
-
-    // logs carry status codes only: what visitors write stays out of them
-    const github = (method: string, path: string, body: unknown) =>
-      send(`https://api.github.com/repos/${config.repo}/${path}`, {
-        method,
-        headers: {
-          Accept: 'application/vnd.github+json',
-          Authorization: `Bearer ${config.token}`,
-          'Content-Type': 'application/json',
-          'User-Agent': 'lithobox-feedback',
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10_000),
-      });
-    const refused = (status: number) => {
-      console.error(`feedback: GitHub answered ${status}`);
-      reply(res, 502);
-    };
-    try {
-      // the screenshots go into the repository first, so the issue can show them
-      const shots: string[] = [];
-      for (const shot of feedback.screenshots) {
-        const name = `${new Date(now()).toISOString().slice(0, 10)}-${randomUUID()}.${shot.ext}`;
-        const put = await github('PUT', `contents/feedback-images/${name}`, { message: 'Add a feedback screenshot', content: shot.data });
-        if (!put.ok) return refused(put.status);
-        shots.push(((await put.json()) as { content: { html_url: string } }).content.html_url);
+    // A mobile visitor can change networks or switch shapes while retrying. Bind the random
+    // ID to the actual draft. Older pages have no ID, so only join unfinished work by IP.
+    const { kind, stars, message, email, screenshots } = feedback;
+    const key = createHash('sha256')
+      .update(JSON.stringify([requestId, requestId ? null : ip, kind, stars, message, email, screenshots]))
+      .digest('hex');
+    const time = now();
+    for (const [k, d] of deliveries) if (!d.running && d.expires <= time) deliveries.delete(k);
+    let delivery = deliveries.get(key);
+    if (delivery?.delivered) return reply(res, 200);
+    if (delivery?.running && delivery.waiting >= 8) return reply(res, 429, true);
+    if (!delivery?.running) {
+      // Only a new round of upstream work spends quota. Never evict active or uncertain work.
+      if ((!delivery && deliveries.size >= MAX_DELIVERIES) || !allowed(ip)) {
+        console.warn('feedback: rate limit reached');
+        return reply(res, 429, delivery?.checkIssue || retry === true);
       }
-      const issue = await github('POST', 'issues', issueFor(feedback, shots));
-      if (!issue.ok) return refused(issue.status);
-      // the issue exists now: an unreadable reply must not turn into an error the visitor would retry
-      const { html_url } = (await issue.json().catch(() => ({}))) as { html_url?: string };
-      const what = feedback.kind === 'rating' ? `rating ${feedback.stars}/5` : feedback.kind;
-      console.log(`feedback: ${what}, ${shots.length} screenshot(s) -> ${html_url ?? 'issue created'}`);
-    } catch {
-      console.error('feedback: GitHub could not be reached');
-      return reply(res, 502);
+      if (!delivery) {
+        const coldRetry = !!requestId && retry === true;
+        // Elapsed time keeps the lookup independent of the visitor's time zone
+        // and clock offset. Without a usable age, check the unfiltered list.
+        const knownAge = typeof ageMs === 'number' && Number.isSafeInteger(ageMs) && ageMs >= 0 && ageMs <= time;
+        delivery = {
+          id: requestId ? key : `${new Date(time).toISOString().slice(0, 10)}-${randomUUID()}`,
+          shots: [],
+          waiting: 0,
+          checkIssue: coldRetry,
+          started: coldRetry && knownAge ? time - ageMs : undefined,
+          checkAfter: coldRetry ? time + SETTLE_MS : 0,
+          expires: time + HOUR,
+        };
+        deliveries.set(key, delivery);
+      }
+      delivery.running = deliver(config, feedback, delivery);
     }
-    reply(res, 201);
+    delivery.waiting++;
+    const result = await delivery.running;
+    delivery.waiting--;
+    delivery.running = undefined;
+    delivery.expires = now() + HOUR;
+    delivery.delivered = result === 'created' || result === 'delivered';
+    if (!requestId && delivery.delivered) deliveries.delete(key);
+    if (!delivery.delivered) return reply(res, 502, result === 'uncertain');
+    reply(res, result === 'created' ? 201 : 200);
   };
 }
 

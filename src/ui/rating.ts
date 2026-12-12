@@ -3,7 +3,7 @@
 import { CHANGES } from '../changes';
 import { t } from '../i18n';
 import { track } from '../track';
-import { feedbackContext, sendFeedback } from './feedback';
+import { feedbackContext, feedbackSender } from './feedback';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -89,12 +89,14 @@ function show(manual: boolean): void {
   // already out: keep what the person is typing
   if (isOpen()) return;
   byHand = manual;
-  stars = 0;
-  $('rateStars').querySelectorAll('input').forEach((b) => (b.checked = false));
-  $('rateStars').querySelectorAll('.star').forEach((b) => b.classList.remove('on'));
-  $('rateForm').hidden = true;
+  // Keep the stars and the retry guidance with a pending or failed comment.
+  if ($('rateError').hidden && !$('rateForm').inert) {
+    stars = 0;
+    $('rateStars').querySelectorAll('input').forEach((b) => (b.checked = false));
+    $('rateStars').querySelectorAll('.star').forEach((b) => b.classList.remove('on'));
+    $('rateForm').hidden = true;
+  }
   $('rateThanks').hidden = true;
-  $('rateError').hidden = true;
   renderRating();
   $('rate').classList.add('open');
   $('rateTab').setAttribute('aria-expanded', 'true');
@@ -132,6 +134,7 @@ export function wireRating(): void {
   const form = $('rateForm') as HTMLFormElement;
   const message = $('rateMessage') as HTMLTextAreaElement;
   const send = $('rateSend') as HTMLButtonElement;
+  const submit = feedbackSender(send, $('rateError'));
 
   // the stars are one radio group, so the selected state is announced and the arrow keys work
   $('rateStars').replaceChildren(
@@ -168,6 +171,7 @@ export function wireRating(): void {
 
   // more to say: carry the text over to the full form
   $('rateMore').addEventListener('click', () => {
+    if ($('feedbackForm').inert) return;
     $('feedbackOpen').click();
     ($('feedbackMessage') as HTMLTextAreaElement).value = message.value;
     hide();
@@ -175,22 +179,16 @@ export function wireRating(): void {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    send.disabled = true;
+    if (send.disabled) return;
     flush();
-    $('rateError').hidden = true;
-    try {
-      // the stars are already counted; only a comment goes to the server
-      if (message.value.trim()) await sendFeedback({ kind: 'rating', stars, message: message.value });
-      form.reset();
-      form.hidden = true;
-      $('rateThanks').hidden = false;
-      send.textContent = t('feedback.send');
-      hideTimer = window.setTimeout(hide, 3000);
-    } catch {
-      // the text stays, so nothing is lost
-      $('rateError').hidden = false;
-      send.textContent = t('feedback.retry');
-    }
-    send.disabled = false;
+    // The stars are already counted. Only a comment goes to the server.
+    $('rateStars').inert = true;
+    const sent = await submit(async () => message.value.trim() ? { kind: 'rating', stars, message: message.value } : null);
+    $('rateStars').inert = false;
+    if (!sent) return;
+    form.reset();
+    form.hidden = true;
+    $('rateThanks').hidden = false;
+    hideTimer = window.setTimeout(hide, 3000);
   });
 }
