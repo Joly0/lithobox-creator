@@ -141,6 +141,8 @@ const statusError = $('statusError');
 // Changes invalidate the preview immediately, including during the debounce window.
 // A replacement request inherits the waiters of a superseded one.
 let revision = 0;
+// A background refinement can finish while the user is retrying a failed export.
+let exportErrorRevision: number | undefined;
 let ready: Promise<boolean> = Promise.resolve(false);
 let finishPreview: ((ok: boolean) => void) | undefined;
 
@@ -184,15 +186,16 @@ const client = new GeometryClient(
     // say whether the relief shown is the quick sketch or the chosen detail
     const fine = lastRes < PREVIEW_RES && r.parts.some((p) => p.relief);
     status.textContent = fine ? t('status.builtFine', { ms: Math.round(ms), res: lastRes }) : t('status.built', { ms: Math.round(ms) });
-    // a new build clears the failure shown by the last one
-    statusError.textContent = '';
+    if (exportErrorRevision !== revision) statusError.textContent = '';
     applyShare();
   },
   (err, failedRevision) => {
-    if (failedRevision !== undefined && failedRevision !== revision) return;
+    if (failedRevision !== revision) return;
+    clearTimeout(refineTimer);
     finishPreview?.(false);
     finishPreview = undefined;
     // the failure is announced through the alert element, not the progress line
+    exportErrorRevision = undefined;
     status.textContent = '';
     statusError.textContent = t('status.error', { error: err });
     applyShare();
@@ -635,11 +638,25 @@ async function exportResult(): Promise<BuildResult | null> {
   if (!last) return null;
   if (!pictures.placements.size) return last;
   const res = QUALITY_RES[String(values.lithoQuality)] ?? QUALITY_RES.normal;
+  const requested = revision;
   status.textContent = t('status.exporting');
   try {
-    return await client.buildOnce({ shape: shape.id, params: values, pictures: pictureGrids(res), resolution: res });
+    const result = await client.buildOnce({ shape: shape.id, params: values, pictures: pictureGrids(res), resolution: res });
+    if (requested === revision && exportErrorRevision === requested) {
+      exportErrorRevision = undefined;
+      statusError.textContent = '';
+      applyShare();
+    }
+    return result;
+  } catch (e) {
+    if (requested === revision) {
+      exportErrorRevision = requested;
+      statusError.textContent = t('status.error', { error: e instanceof Error ? e.message : String(e) });
+      applyShare();
+    }
+    return null;
   } finally {
-    status.textContent = '';
+    if (requested === revision) status.textContent = '';
   }
 }
 

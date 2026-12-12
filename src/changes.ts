@@ -52,6 +52,13 @@ export const CHANGES: ChangeDay[] = [
         it: 'Se condividi un link con le impostazioni predefinite, chi lo apre vedrà quelle impostazioni anche se ne aveva salvate altre.',
       },
       {
+        en: 'If the preview stops responding, the app tries once more to show your latest design. If a download stops, you can start it again.',
+        de: 'Wenn die Vorschau hängen bleibt, versucht die App noch einmal, deinen aktuellen Entwurf anzuzeigen. Einen abgebrochenen Download kannst du neu starten.',
+        fr: 'Si l’aperçu se bloque, l’application essaie à nouveau d’afficher votre modèle avec les dernières modifications. Si un téléchargement s’arrête, vous pouvez le relancer.',
+        es: 'Si la vista previa se bloquea, la aplicación vuelve a intentar mostrar tu diseño con los últimos cambios. Si una descarga se interrumpe, puedes volver a iniciarla.',
+        it: 'Se l’anteprima si blocca, l’app riprova a mostrare il modello con le ultime modifiche. Se un download si interrompe, puoi riavviarlo.',
+      },
+      {
         en: 'Accents and emoji now come through correctly when you send feedback.',
         de: 'Umlaute, Akzente und Emojis kommen in deinem Feedback jetzt richtig an.',
         fr: 'Les accents et les émojis de vos commentaires nous parviennent désormais correctement.',

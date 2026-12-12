@@ -20,14 +20,15 @@ export interface BuildRequest {
 
 export type BuildResponse =
   | { id: number; ok: true; result: BuildResult; ms: number }
-  | { id: number; ok: false; error: string };
-
-const kernel = loadKernel(() => wasmUrl);
+  | { id: number; ok: false; error: string; fatal?: boolean };
 
 self.onmessage = async (ev: MessageEvent<BuildRequest>) => {
   const { id, shape, pictures, resolution } = ev.data;
+  // loadKernel caches its promise. A failed initialization needs a new worker.
+  let starting = true;
   try {
-    const k = await kernel;
+    const k = await loadKernel(() => wasmUrl);
+    starting = false;
     const def = getShape(shape);
     // completed with this code's defaults: a page loaded before an update sends settings that
     // lack the newer ones, which would otherwise build as NaN (an empty part)
@@ -49,7 +50,8 @@ self.onmessage = async (ev: MessageEvent<BuildRequest>) => {
     const msg: BuildResponse = { id, ok: true, result, ms: performance.now() - t0 };
     (self as unknown as Worker).postMessage(msg, transfer);
   } catch (e) {
-    const msg: BuildResponse = { id, ok: false, error: e instanceof Error ? e.message : String(e) };
+    const fatal = starting || e instanceof WebAssembly.RuntimeError;
+    const msg: BuildResponse = { id, ok: false, error: e instanceof Error ? e.message : String(e), fatal };
     (self as unknown as Worker).postMessage(msg);
   }
 };
