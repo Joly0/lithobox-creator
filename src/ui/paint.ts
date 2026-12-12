@@ -1,6 +1,7 @@
 // Painting photos and placements onto canvases, with the slot's outline masked.
 import { insideOutline } from '../litho/mesh';
-import { sampleLuminance, type Photo, type Placement } from '../litho/image';
+import { photoBitmaps } from '../litho/photoCache';
+import { sampleLuminance, type Placement } from '../litho/image';
 import type { Outline } from '../core/types';
 
 export interface SlotInfo {
@@ -40,7 +41,17 @@ export function pictureMask(slot: SlotInfo, w: number, h: number): Uint8Array | 
 
 /** Grayscale preview of a placement, as it will be turned into relief; outside an outline dimmed. */
 export function paintPlacement(c: HTMLCanvasElement, pl: Placement, mmPerPixel: number, slot?: SlotInfo): void {
-  const lum = sampleLuminance(pl, c.width, c.height, mmPerPixel);
+  const version = pl.version;
+  void photoBitmaps.read(pl.photo.blob, bitmap => {
+    paint(c, bitmap, pl, mmPerPixel, slot);
+  }, () => c.isConnected && pl.version === version).catch(() => {
+    // The preview reports decode failures. Leave the editor available for a retry.
+    c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+  });
+}
+
+function paint(c: HTMLCanvasElement, bitmap: ImageBitmap, pl: Placement, mmPerPixel: number, slot?: SlotInfo): void {
+  const lum = sampleLuminance(bitmap, pl, c.width, c.height, mmPerPixel);
   const mask = slot ? pictureMask(slot, c.width, c.height) : null;
   const ctx = c.getContext('2d')!;
   const img = ctx.createImageData(c.width, c.height);
@@ -55,12 +66,4 @@ export function paintPlacement(c: HTMLCanvasElement, pl: Placement, mmPerPixel: 
     img.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
-}
-
-/** Colour thumbnail of a library photo (cropped to a square). */
-export function paintPhoto(c: HTMLCanvasElement, photo: Photo): void {
-  const ctx = c.getContext('2d')!;
-  const b = photo.bitmap;
-  const s = Math.max(c.width / b.width, c.height / b.height);
-  ctx.drawImage(b, (c.width - b.width * s) / 2, (c.height - b.height * s) / 2, b.width * s, b.height * s);
 }

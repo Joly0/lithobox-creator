@@ -16,6 +16,7 @@ import { CHRISTMAS, ChristmasRow } from './ui/christmas';
 import { christmasSeason } from './ui/season';
 import { loadLastShape, loadSettings, saveSettings } from './ui/storage';
 import { colourPicture, evenLight, inColour, photoSlots, pictureArea, PREVIEW_RES, QUALITY_RES, stitchRound, thinnest } from './litho/build';
+import { photoBitmaps, SampleCache } from './litho/photoCache';
 import { sampleLuminance, sampleSize } from './litho/image';
 import { triangleEstimate, type Luminance } from './litho/mesh';
 import { browserFamily } from './ui/browser';
@@ -161,10 +162,11 @@ const client = new GeometryClient(
     last = r;
     lastRes = res ?? PREVIEW_RES;
     if (!printView) viewer.setParts(r.parts);
-    updateLampMaps();
     pictures.setSlots(photoSlots(r.slots, values).map((s) => ({ id: s.id, width: s.width, height: s.height, outline: s.slot.outline, margin: values.lithoMargin as number, kind: s.slot.kind })));
     // A changed slot layout can request another build with newly assigned photos.
     if (builtRevision === revision) {
+      pruneGrids();
+      void updateLampMaps();
       finishPreview?.(true);
       finishPreview = undefined;
       if (printView) void showPrintView();
@@ -189,19 +191,31 @@ const client = new GeometryClient(
     if (exportErrorRevision !== revision) statusError.textContent = '';
     applyShare();
   },
-  (err, failedRevision) => {
-    if (failedRevision !== revision) return;
-    clearTimeout(refineTimer);
-    finishPreview?.(false);
-    finishPreview = undefined;
-    // the failure is announced through the alert element, not the progress line
-    exportErrorRevision = undefined;
-    status.textContent = '';
-    statusError.textContent = t('status.error', { error: err });
-    applyShare();
+  previewFailed,
+  (busy) => {
+    workerBusy = busy;
+    updateBusy();
   },
-  (busy) => document.body.classList.toggle('busy', busy),
 );
+
+let workerBusy = false;
+let sampling: symbol | undefined;
+function updateBusy(): void {
+  document.body.classList.toggle('busy', workerBusy || !!sampling);
+}
+
+function previewFailed(err: string, failedRevision: number): void {
+  if (failedRevision !== revision) return;
+  clearTimeout(refineTimer);
+  sampling = undefined;
+  updateBusy();
+  finishPreview?.(false);
+  finishPreview = undefined;
+  exportErrorRevision = undefined;
+  status.textContent = '';
+  statusError.textContent = t('status.error', { error: err });
+  applyShare();
+}
 
 let timer = 0;
 let refineTimer = 0;
@@ -213,6 +227,9 @@ const REFINE_DELAY = 500;
 function rebuild(): void {
   revision++;
   printSeq++;
+  pruneGrids();
+  sampling = undefined;
+  updateBusy();
   if (!finishPreview) ready = new Promise((resolve) => { finishPreview = resolve; });
   before = { ...values };
   clearTimeout(timer);
@@ -220,17 +237,43 @@ function rebuild(): void {
   // coarse while editing, so sliders stay quick; the address bar is updated in the same
   // pause, since browsers limit how often replaceState may be called
   timer = window.setTimeout(() => {
-    client.request({ revision, shape: shape.id, params: values, pictures: pictureGrids(PREVIEW_RES) });
     writeHash();
+    void requestPreview();
   }, 30);
-  refineTimer = window.setTimeout(refine, REFINE_DELAY);
+}
+
+async function requestPreview(resolution?: number): Promise<void> {
+  const requested = revision;
+  const ticket = Symbol();
+  const current = () => sampling === ticket;
+  sampling = ticket;
+  updateBusy();
+  try {
+    const grids = await pictureGrids(resolution ?? PREVIEW_RES, current);
+    if (!current()) return;
+    // Wait for the coarse samples, but arm before posting so a synchronous
+    // worker failure can cancel refinement too.
+    if (!resolution) refineTimer = window.setTimeout(refine, REFINE_DELAY);
+    client.request({ revision, shape: shape.id, params: values, pictures: grids, resolution });
+  } catch {
+    if (current()) previewFailed(t('pictures.loadError'), requested);
+  } finally {
+    if (current()) {
+      sampling = undefined;
+      updateBusy();
+    }
+  }
+}
+
+function detailResolution(): number {
+  return QUALITY_RES[String(values.lithoQuality)] ?? QUALITY_RES.normal;
 }
 
 /** Rebuild once at the chosen detail when editing has paused (the print view does its own). */
 function refine(): void {
-  const res = QUALITY_RES[String(values.lithoQuality)] ?? QUALITY_RES.normal;
+  const res = detailResolution();
   if (printView || !pictures.placements.size || res >= PREVIEW_RES) return;
-  client.request({ revision, shape: shape.id, params: values, pictures: pictureGrids(res), resolution: res });
+  void requestPreview(res);
 }
 
 // ------------------------------------------------------------ settings panel
@@ -530,7 +573,7 @@ async function showPrintView(): Promise<void> {
   const { parts, plates } = printLayout(r.parts, printBed());
   viewer.setParts(parts);
   viewer.setPlates(plates);
-  const res = QUALITY_RES[String(values.lithoQuality)] ?? QUALITY_RES.normal;
+  const res = detailResolution();
   const tris = parts.reduce((n, p) => n + p.mesh.indices.length / 3, 0);
   status.textContent = t(r.parts.some((p) => p.relief) ? 'status.printView' : 'status.printViewPlain', { res, tris: Math.round(tris) });
 }
@@ -543,9 +586,9 @@ $<HTMLInputElement>('printView').addEventListener('change', (e) => {
     viewer.setPlates(null);
     viewer.setParts(last.parts);
     applyGhosts();
-    updateLampMaps();
+    void updateLampMaps();
     status.textContent = '';
-    if (lastRes >= PREVIEW_RES) refine();
+    if (!finishPreview && lastRes >= PREVIEW_RES) refine();
   }
 });
 /**
@@ -557,7 +600,11 @@ function applyLamp(): void {
 }
 $<HTMLInputElement>('lamp').addEventListener('change', () => {
   applyLamp();
-  updateLampMaps();
+  // Fine detail shares the lamp resolution. Its grids can survive switch-off,
+  // but the colour separation computed only for the lamp can be released.
+  if (!$<HTMLInputElement>('lamp').checked) colourCache = new WeakMap();
+  pruneGrids();
+  void updateLampMaps();
 });
 
 /** The lamp view samples the pictures finer than the preview mesh (only while it is on). */
@@ -565,11 +612,24 @@ const LAMP_RES = 0.2;
 /** A picture that is all white: a ball with only its back photo. */
 const WHITE: Luminance = { cols: 2, rows: 2, data: new Float32Array(4).fill(1) };
 /** Colour pictures' stacks per lamp grid, so a rebuild with the same colours reuses them. */
-const colourCache = new WeakMap<Luminance, { key: string } & ReturnType<typeof colourPicture>>();
-function updateLampMaps(): void {
-  if (!$<HTMLInputElement>('lamp').checked || !last) return;
+let colourCache = new WeakMap<Luminance, { key: string } & ReturnType<typeof colourPicture>>();
+let lampRequest = 0;
+async function updateLampMaps(): Promise<void> {
+  const request = ++lampRequest, requested = revision;
+  if (!$<HTMLInputElement>('lamp').checked || !last) {
+    viewer.setLampMaps({});
+    return;
+  }
+  const current = () => request === lampRequest && requested === revision;
+  const grids = await pictureGrids(LAMP_RES, current).catch(() => null);
+  if (!current()) return;
+  if (!grids) {
+    viewer.setLampMaps({});
+    statusError.textContent = t('pictures.loadError');
+    return;
+  }
   const maps: Record<string, LampMap> = {};
-  for (const [id, grid] of Object.entries(pictureGrids(LAMP_RES))) {
+  for (const [id, grid] of Object.entries(grids)) {
     const slot = last.slots.find((s) => s.id === id)!;
     const area = pictureArea(slot, values);
     // as in src/litho/build.ts: the thickness range, and a colour picture's stacks
@@ -602,26 +662,38 @@ $('frame').addEventListener('click', () => viewer.frame());
 const pictures = new PicturesPanel($('pictures'), () => rebuild());
 // photos and their placements from the last visit
 void pictures.restore();
-const gridCache = new Map<string, { key: string; lum: Luminance }>();
+const gridCache = new SampleCache();
 
-/** Grayscale grids of all pictures at a resolution, cropped to their slot's picture area. */
-function pictureGrids(resolution: number): Record<string, Luminance> {
-  const out: Record<string, Luminance> = {};
-  for (const { id, slot, ...area } of photoSlots(last?.slots ?? [], values)) {
+function pruneGrids(): void {
+  const resolutions = [PREVIEW_RES, detailResolution()];
+  if ($<HTMLInputElement>('lamp').checked) resolutions.push(LAMP_RES);
+  gridCache.retain(pictures.placements, resolutions);
+}
+
+/** Snapshot edits before decoding. A download finishes its snapshot even when
+ * a later edit cancels the preview, but never repopulates a stale cache. */
+async function pictureGrids(resolution: number, current: () => boolean = () => true): Promise<Record<string, Luminance>> {
+  const requested = revision;
+  const slots = last?.slots ?? [];
+  const entries = await Promise.all(photoSlots(slots, values).map(({ id, slot, ...area }) => {
     const pic = pictures.placements.get(id);
-    if (!pic) continue;
+    if (!pic) return;
     const { cols, rows } = sampleSize(area.width, area.height, resolution);
     const colour = inColour(slot, values);
-    const key = `${pic.photo.id}:${pic.version}:${cols}x${rows}:${colour}`;
-    const cached = gridCache.get(`${id}@${resolution}`);
-    if (cached?.key === key) out[id] = cached.lum;
-    else {
-      out[id] = sampleLuminance(pic, cols, rows, resolution, colour);
-      gridCache.set(`${id}@${resolution}`, { key, lum: out[id] });
-    }
-  }
+    const cached = gridCache.get(id, pic, resolution, cols, rows, colour);
+    if (cached) return [id, cached] as const;
+    const snapshot = { ...pic, edit: { ...pic.edit } };
+    return photoBitmaps.read(pic.photo.blob, bitmap => {
+      const grid = sampleLuminance(bitmap, snapshot, cols, rows, resolution, colour);
+      if (requested === revision) gridCache.put(id, pic, resolution, grid);
+      return [id, grid] as const;
+    }, current);
+  }));
+  if (!current()) return {};
+  // Preserve slot order even when only some photos need decoding.
+  const out: Record<string, Luminance> = Object.fromEntries(entries.filter(e => e !== undefined));
   // several photos round one wrap make one picture
-  for (const s of last?.slots ?? []) {
+  for (const s of slots) {
     const ids = Array.from({ length: s.pictures ?? 0 }, (_, i) => `${s.id}${i + 1}`);
     if (ids.length < 2) continue;
     const strips = ids.map((id) => out[id]);
@@ -637,11 +709,13 @@ function pictureGrids(resolution: number): Record<string, Luminance> {
 async function exportResult(): Promise<BuildResult | null> {
   if (!last) return null;
   if (!pictures.placements.size) return last;
-  const res = QUALITY_RES[String(values.lithoQuality)] ?? QUALITY_RES.normal;
+  const res = detailResolution();
   const requested = revision;
   status.textContent = t('status.exporting');
   try {
-    const result = await client.buildOnce({ shape: shape.id, params: values, pictures: pictureGrids(res), resolution: res });
+    const job = { shape: shape.id, params: { ...values }, resolution: res };
+    const grids = await pictureGrids(res);
+    const result = await client.buildOnce({ ...job, pictures: grids });
     if (requested === revision && exportErrorRevision === requested) {
       exportErrorRevision = undefined;
       statusError.textContent = '';
@@ -746,7 +820,7 @@ function renderInfo(r: BuildResult): void {
   if (pictures.placements.size) {
     // the reliefs: slots with a photo, or whose second photo (a ball's back) or a strip of it has one
     const reliefs = r.slots.filter((s) => !s.pictureOf && photoSlots([s, ...r.slots.filter((b) => b.pictureOf === s.id)], values).some((b) => pictures.placements.has(b.id)));
-    const res = QUALITY_RES[String(values.lithoQuality)] ?? QUALITY_RES.normal;
+    const res = detailResolution();
     let tris = 0;
     for (const s of reliefs)
       tris += triangleEstimate({ width: s.width, height: s.height, thickness: s.thickness, margin: 2, minThickness: 0.8, resolution: res, wrapRadius: s.wrap?.radius, wrapOpen: s.wrap?.open });
@@ -1078,7 +1152,6 @@ $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
   if (hasWork && !confirm(t('project.replaceConfirm'))) return;
   // Keep the old design intact during decoding, then switch photos and settings together.
   const failed = await pictures.replace(project.photos, project.slots);
-  gridCache.clear();
   setShape(resolved.id, resolved.values);
   if (read.missing + failed) alert(t('project.photosMissing', { n: read.missing + failed }));
 });

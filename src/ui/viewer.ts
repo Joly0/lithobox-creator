@@ -261,6 +261,9 @@ export class Viewer implements ModelViewer {
       const u = (v.lit as THREE.ShaderMaterial).uniforms;
       const m = this.lampMaps.get(v.part.id);
       u.hasMap.value = m ? 1 : 0;
+      if (!m) u.map.value = null;
+      if (!m?.back) u.mapBack.value = null;
+      if (!m?.tint) u.tint.value = null;
       if (!m) continue;
       let tex = this.lampTextures.get(m.lum);
       if (!tex) this.lampTextures.set(m.lum, (tex = lampTexture(m)));

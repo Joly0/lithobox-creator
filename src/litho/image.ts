@@ -3,6 +3,7 @@
 //
 // The settings are the usual ones of lithophane tools (scale, rotation, flips, exposure,
 // contrast, highlights, shadows) plus sharpness and fit / fill.
+import { photoBitmaps } from './photoCache';
 import type { Luminance } from './mesh';
 
 export interface PictureEdit {
@@ -38,7 +39,10 @@ export const DEFAULT_EDIT: PictureEdit = {
 export interface Photo {
   id: string;
   name: string;
-  bitmap: ImageBitmap;
+  width: number;
+  height: number;
+  /** A small square for the library and chooser, even when no side uses this photo. */
+  thumbnail: ImageData;
   /** The original file, kept so the photo can be stored in the browser between visits. */
   blob: Blob;
 }
@@ -54,9 +58,14 @@ export interface Placement {
 const newId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 export async function loadPhoto(file: Blob, name = (file as File).name ?? 'photo', id = newId()): Promise<Photo> {
-  // respect the EXIF orientation of phone photos
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  return { id, name, bitmap, blob: file };
+  return photoBitmaps.read(file, bitmap => {
+    const { width, height } = bitmap;
+    const size = 56, scale = size / Math.min(width, height);
+    const ctx = canvas(size, size).getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+    ctx.drawImage(bitmap, (size - width * scale) / 2, (size - height * scale) / 2, width * scale, height * scale);
+    // Copy out just the thumbnail so even a deferred canvas cannot pin the original.
+    return { id, name, width, height, thumbnail: ctx.getImageData(0, 0, size, size), blob: file };
+  });
 }
 
 export function canvas(w: number, h: number): OffscreenCanvas | HTMLCanvasElement {
@@ -70,7 +79,7 @@ export function canvas(w: number, h: number): OffscreenCanvas | HTMLCanvasElemen
 /** Size of the photo after rotation, and the scale that covers / fits a w × h target. */
 function layout(pl: Placement, w: number, h: number) {
   const e = pl.edit;
-  const iw = pl.photo.bitmap.width, ih = pl.photo.bitmap.height;
+  const iw = pl.photo.width, ih = pl.photo.height;
   const a = (e.rotation * Math.PI) / 180;
   const rw = Math.abs(iw * Math.cos(a)) + Math.abs(ih * Math.sin(a));
   const rh = Math.abs(iw * Math.sin(a)) + Math.abs(ih * Math.cos(a));
@@ -86,7 +95,7 @@ export function overflow(pl: Placement, w: number, h: number): { maxX: number; m
 }
 
 /** Draw the placed photo so it fills a w × h target (white where it doesn't reach). */
-export function drawPlacement(ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, pl: Placement, w: number, h: number): void {
+function drawPlacement(bitmap: ImageBitmap, ctx: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D, pl: Placement, w: number, h: number): void {
   const e = pl.edit;
   const l = layout(pl, w, h);
   ctx.save();
@@ -97,7 +106,7 @@ export function drawPlacement(ctx: OffscreenCanvasRenderingContext2D | CanvasRen
   ctx.translate(w / 2 - e.offsetX * l.maxX, h / 2 - e.offsetY * l.maxY);
   ctx.rotate(l.a);
   ctx.scale(e.flipH ? -l.s : l.s, e.flipV ? -l.s : l.s);
-  ctx.drawImage(pl.photo.bitmap, -l.iw / 2, -l.ih / 2);
+  ctx.drawImage(bitmap, -l.iw / 2, -l.ih / 2);
   ctx.restore();
 }
 
@@ -145,10 +154,10 @@ function blurLines(src: Float32Array, dst: Float32Array, len: number, lines: num
  * `mmPerSample` keeps the sharpening radius the same in millimetres at any resolution.
  * `colour`: also keep each sample's colour, scaled to its toned brightness.
  */
-export function sampleLuminance(pl: Placement, cols: number, rows: number, mmPerSample = 0.6, colour = false): Luminance {
+export function sampleLuminance(bitmap: ImageBitmap, pl: Placement, cols: number, rows: number, mmPerSample = 0.6, colour = false): Luminance {
   const c = canvas(cols, rows);
   const ctx = c.getContext('2d', { willReadFrequently: true }) as OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
-  drawPlacement(ctx, pl, cols, rows);
+  drawPlacement(bitmap, ctx, pl, cols, rows);
   const px = ctx.getImageData(0, 0, cols, rows).data;
   let data = new Float32Array(cols * rows);
   const rgb = colour ? new Float32Array(cols * rows * 3) : undefined;
