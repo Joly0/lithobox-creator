@@ -8,3 +8,7 @@ Before committing, check whether the changes affect people using Lithobox Creato
 - Check the wording against the actual behavior. Run the news tests and check the rendered list in each language.
 
 Keep `CLAUDE.md` as a relative symlink to this file.
+
+# Publishing changes
+
+Wait for the user's final approval to commit and push. For routine changes, merge the approved work locally into `main`, test the combined result, then push `main` directly. For large changes, discuss the scope with the user and agree on a pull request before publishing.
