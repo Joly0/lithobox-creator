@@ -398,6 +398,7 @@
   "pictures.choose": "Choisir",
   "pictures.edit": "Modifier",
   "pictures.done": "Terminé",
+  "pictures.saveFailed": "Le navigateur n’a pas pu enregistrer les modifications des photos. Enregistrez un fichier de projet avant de fermer cette page pour conserver les photos placées sur votre modèle.",
   "pictures.loadError": "Ce fichier n'a pas pu être ouvert en tant qu'image.",
   "pictures.editHint": "Faites glisser pour déplacer, molette pour zoomer, double-clic sur un curseur pour le réinitialiser. Les zones sombres deviennent épaisses, les zones claires fines.",
   "pictures.editHintTouch": "Faites glisser pour déplacer, pincez pour zoomer, touchez deux fois un curseur pour le réinitialiser. Les zones sombres deviennent épaisses, les zones claires fines.",

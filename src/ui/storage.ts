@@ -1,8 +1,8 @@
 // Keeps the user's work in this browser between visits: settings in localStorage, photos
 // (original files) and their placements in IndexedDB. Nothing leaves the computer. Every
-// call is allowed to fail (private windows, blocked storage): the app then simply starts
-// empty next time.
+// photo write reports whether its transaction committed, including in private windows.
 
+import type { PictureEdit } from '../litho/image';
 import { resolveShapeId } from '../shapes';
 import { heartToOrnament } from '../shapes/ornament/legacy';
 import type { ParamValues } from '../core/types';
@@ -30,33 +30,57 @@ function db(): Promise<IDBDatabase | null> {
   return dbPromise;
 }
 
-function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
-  return db().then(
-    (d) =>
-      new Promise((resolve) => {
-        if (!d) return resolve(null);
-        try {
-          const req = fn(d.transaction(store, mode).objectStore(store));
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => resolve(null);
-        } catch {
-          resolve(null);
-        }
-      }),
-  );
-}
-
 export interface StoredPhoto {
   id: string;
   name: string;
   blob: Blob;
 }
 
-export const savePhoto = (p: StoredPhoto) => run(PHOTOS, 'readwrite', (s) => s.put(p));
-export const deletePhoto = (id: string) => run(PHOTOS, 'readwrite', (s) => s.delete(id));
-export const loadPhotos = async () => (await run<StoredPhoto[]>(PHOTOS, 'readonly', (s) => s.getAll())) ?? [];
-export const saveValue = (key: string, value: unknown) => run(KV, 'readwrite', (s) => s.put(value, key));
-export const loadValue = <T>(key: string) => run<T>(KV, 'readonly', (s) => s.get(key));
+type SavedSlots = Record<string, { photo: string; edit: PictureEdit }>;
+export interface PictureState {
+  order: string[];
+  slots: SavedSlots;
+  parked?: SavedSlots;
+}
+
+/** Keep the version 1 stores and the classic app's 'pictures' record compatible. */
+export async function loadPictures(): Promise<{ photos: StoredPhoto[]; state?: PictureState } | null> {
+  const d = await db();
+  if (!d) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = d.transaction([PHOTOS, KV], 'readonly');
+      const photos = tx.objectStore(PHOTOS).getAll();
+      const state = tx.objectStore(KV).get('pictures');
+      tx.oncomplete = () => resolve({ photos: photos.result, state: state.result });
+      tx.onabort = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/** A quota error can abort even after every individual request succeeded. */
+export async function savePictures(put: StoredPhoto[], remove: string[], state: PictureState): Promise<boolean> {
+  const d = await db();
+  if (!d) return false;
+  return new Promise((resolve) => {
+    let tx: IDBTransaction | undefined;
+    try {
+      tx = d.transaction([PHOTOS, KV], 'readwrite');
+      tx.oncomplete = () => resolve(true);
+      tx.onabort = () => resolve(false);
+      const store = tx.objectStore(PHOTOS);
+      for (const id of remove) store.delete(id);
+      for (const photo of put) store.put(photo);
+      tx.objectStore(KV).put(state, 'pictures');
+    } catch {
+      // A synchronous error while queuing a write must roll back earlier requests too.
+      tx?.abort();
+      resolve(false);
+    }
+  });
+}
 
 // ---------------------------------------------------------------- settings
 

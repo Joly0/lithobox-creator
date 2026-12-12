@@ -75,25 +75,22 @@ export function save(blob: Blob, name: string, notify = true): void {
 }
 
 export interface ExportContext {
-  /** The result to export, or null when there is none yet. */
-  result: () => Promise<BuildResult | null>;
+  result: Promise<BuildResult | null>;
   partName: PartName;
-  /** File name without extension, e.g. lithobox-box. */
-  baseName: () => string;
-  title: () => string;
-  /** The bed from the settings, used when no slicer profile is loaded. */
-  bed: () => [number, number];
-  profile: () => StoredProfile | null;
+  baseName: string;
+  title: string;
+  bed: [number, number];
+  profile: StoredProfile | null;
 }
 
 /** Wire the three export buttons; returns the download for one part's STL (the info list's links). */
-export function wireExports(ctx: ExportContext, buttons: { bambu: HTMLElement; plain: HTMLElement; stl: HTMLElement }): (partId: string) => Promise<void> {
+export function wireExports(snapshot: () => Promise<ExportContext | null>, buttons: { bambu: HTMLElement; plain: HTMLElement; stl: HTMLElement }): (partId: string) => Promise<void> {
   const all = [buttons.bambu, buttons.plain, buttons.stl] as HTMLButtonElement[];
   const split = document.getElementById('exportSplit') as HTMLButtonElement | null;
   let busy = false;
 
   /** One export at a time: the full-quality build can take a while, so the button shows it. */
-  async function run(task: () => Promise<void>): Promise<void> {
+  async function run(task: (ctx: ExportContext, r: BuildResult) => Promise<void>): Promise<void> {
     if (busy) return;
     busy = true;
     for (const b of all) b.disabled = true;
@@ -101,7 +98,10 @@ export function wireExports(ctx: ExportContext, buttons: { bambu: HTMLElement; p
     buttons.bambu.classList.add('busy');
     buttons.bambu.setAttribute('aria-busy', 'true');
     try {
-      await task();
+      const ctx = await snapshot();
+      if (!ctx) return;
+      const result = await ctx.result;
+      if (result) await task(ctx, result);
     } finally {
       busy = false;
       for (const b of all) b.disabled = false;
@@ -112,35 +112,27 @@ export function wireExports(ctx: ExportContext, buttons: { bambu: HTMLElement; p
   }
 
   buttons.bambu.addEventListener('click', () =>
-    run(async () => {
-      const r = await ctx.result();
-      if (!r) return;
+    run(async (ctx, r) => {
       const objects = printObjects(r, ctx.partName);
-      const profile = ctx.profile();
+      const profile = ctx.profile;
       if (profile) fitFilaments(objects, profile);
-      save(await toBambu3mf(objects, { title: ctx.title(), bed: profile?.bed ?? ctx.bed(), profile: profile ?? undefined }), `${ctx.baseName()}.3mf`);
+      save(await toBambu3mf(objects, { title: ctx.title, bed: profile?.bed ?? ctx.bed, profile: profile ?? undefined }), `${ctx.baseName}.3mf`);
     }),
   );
   buttons.plain.addEventListener('click', () =>
-    run(async () => {
-      const r = await ctx.result();
-      if (!r) return;
-      save(await to3mf(printFiles(r, ctx.partName), ctx.title()), `${ctx.baseName()}-plain.3mf`);
+    run(async (ctx, r) => {
+      save(await to3mf(printFiles(r, ctx.partName), ctx.title), `${ctx.baseName}-plain.3mf`);
     }),
   );
   buttons.stl.addEventListener('click', () =>
-    run(async () => {
-      const r = await ctx.result();
-      if (!r) return;
-      const files = printFiles(r, ctx.partName).map((p) => ({ name: `${ctx.baseName()}-${p.id}.stl`, data: toStl(p.positions, p.indices) }));
-      save(await zip(files), `${ctx.baseName()}-stl.zip`);
+    run(async (ctx, r) => {
+      const files = printFiles(r, ctx.partName).map((p) => ({ name: `${ctx.baseName}-${p.id}.stl`, data: toStl(p.positions, p.indices) }));
+      save(await zip(files), `${ctx.baseName}-stl.zip`);
     }),
   );
   return (partId) =>
-    run(async () => {
-      const r = await ctx.result();
-      if (!r) return;
+    run(async (ctx, r) => {
       const p = printFiles(r, ctx.partName).find((x) => x.id === partId);
-      if (p) save(new Blob([toStl(p.positions, p.indices) as BlobPart]), `${ctx.baseName()}-${p.id}.stl`);
+      if (p) save(new Blob([toStl(p.positions, p.indices) as BlobPart]), `${ctx.baseName}-${p.id}.stl`);
     });
 }

@@ -398,6 +398,7 @@
   "pictures.choose": "Choose",
   "pictures.edit": "Edit",
   "pictures.done": "Done",
+  "pictures.saveFailed": "This browser could not save your photo changes. Save a project file before closing this page to keep the photos placed on your design.",
   "pictures.loadError": "This file could not be opened as a picture.",
   "pictures.editHint": "Drag to move, scroll to zoom, double-click a slider to reset it. Dark areas become thick, light areas thin.",
   "pictures.editHintTouch": "Drag to move, pinch to zoom, double-tap a slider to reset it. Dark areas become thick, light areas thin.",

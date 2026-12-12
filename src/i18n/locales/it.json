@@ -398,6 +398,7 @@
   "pictures.choose": "Scegli",
   "pictures.edit": "Modifica",
   "pictures.done": "Fatto",
+  "pictures.saveFailed": "Il browser non ha potuto salvare le modifiche alle foto. Salva un file di progetto prima di chiudere questa pagina per conservare le foto inserite nel modello.",
   "pictures.loadError": "Impossibile aprire questo file come immagine.",
   "pictures.editHint": "Trascina per spostare, scorri per ingrandire, doppio clic su un cursore per azzerarlo. Le aree scure diventano spesse, le aree chiare sottili.",
   "pictures.editHintTouch": "Trascina per spostare, pizzica per ingrandire, tocca due volte un cursore per azzerarlo. Le aree scure diventano spesse, le aree chiare sottili.",

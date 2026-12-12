@@ -7,7 +7,7 @@ import { round } from '../core/shape';
 import { DEFAULT_EDIT, loadPhoto, samplePhoto, type Photo, type PictureEdit, type Placement } from '../litho/image';
 import { designPhoto, designsFor } from '../litho/designs';
 import { christmasSeason } from './season';
-import { deletePhoto, loadPhotos, loadValue, savePhoto, saveValue, type StoredPhoto } from './storage';
+import { loadPictures, savePictures, type PictureState, type StoredPhoto } from './storage';
 import { button, cleanEdit, pictureEditor, THUMB } from './editor';
 import { maskKey, paintPhoto, paintPlacement, type SlotInfo } from './paint';
 import { TOUCH_TARGETS_QUERY } from './breakpoints';
@@ -39,36 +39,60 @@ export class PicturesPanel {
     this.box.className = 'group pictures';
     this.box.open = true;
     host.append(this.box);
+    window.addEventListener('pagehide', () => this.flushSave());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.flushSave();
+    });
   }
 
-  /** Every change is saved in the browser (debounced) and triggers a rebuild. */
   private saveTimer = 0;
-  private changed(): void {
+  private committed = new Map<string, Blob>();
+  private saving = Promise.resolve();
+  private warned = false;
+  private slotsReady = false;
+  private restoring?: Promise<void>;
+
+  private changed(debounce = false): void {
     this.saveLater();
+    if (!debounce) this.flushSave();
     this.onChange();
   }
 
   private saveLater(): void {
     clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => void this.persist(), 400);
+    this.saveTimer = window.setTimeout(() => this.flushSave(), 400);
   }
 
-  private persist(): Promise<unknown> {
-    const record = (m: Map<string, Placement>) => {
-      const out: Record<string, { photo: string; edit: PictureEdit }> = {};
-      for (const [id, p] of m) out[id] = { photo: p.photo.id, edit: p.edit };
-      return out;
-    };
-    // parked too: the sides a shape lacks get their photos back after a reload
-    return saveValue('pictures', { order: this.library.map((p) => p.id), slots: record(this.placements), parked: record(this.parked) });
+  private flushSave(): void {
+    if (!this.saveTimer) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = 0;
+    const record = (m: Map<string, Placement>): PictureState['slots'] =>
+      Object.fromEntries([...m].map(([id, p]) => [id, { photo: p.photo.id, edit: { ...p.edit } }]));
+    const photos = this.library.map(({ id, name, blob }) => ({ id, name, blob }));
+    const state = { order: photos.map((p) => p.id), slots: record(this.placements), parked: record(this.parked) };
+    // Compare against the last committed library, even when a previous save failed.
+    // Moving or cropping a photo only writes metadata.
+    this.saving = this.saving.then(async () => {
+      const current = new Map(photos.map((p) => [p.id, p.blob]));
+      const put = photos.filter((p) => this.committed.get(p.id) !== p.blob);
+      const remove = [...this.committed.keys()].filter((id) => !current.has(id));
+      const ok = await savePictures(put, remove, state);
+      if (ok) this.committed = current;
+      if (!ok && !this.warned) alert(t('pictures.saveFailed'));
+      this.warned = !ok;
+    });
   }
 
-  /** Bring back the photos and placements of the last visit. */
-  async restore(): Promise<void> {
-    const stored = await loadPhotos();
-    if (!stored.length) return;
-    type Saved = Record<string, { photo: string; edit: PictureEdit }>;
-    const state = await loadValue<{ order: string[]; slots: Saved; parked?: Saved }>('pictures');
+  /** Decode once. A slow restore must finish before new library changes can be saved. */
+  restore(): Promise<void> {
+    return this.restoring ??= this.restoreLibrary();
+  }
+
+  private async restoreLibrary(): Promise<void> {
+    const saved = await loadPictures();
+    if (!saved?.photos.length) return;
+    const { photos: stored, state } = saved;
     const photos = new Map<string, Photo>();
     for (const sp of stored) {
       try {
@@ -77,6 +101,7 @@ export class PicturesPanel {
         /* a photo the browser can no longer decode: skip it */
       }
     }
+    this.committed = new Map([...photos].map(([id, p]) => [id, p.blob]));
     const order = state?.order ?? [...photos.keys()];
     this.library.push(...order.map((id) => photos.get(id)).filter((p): p is Photo => !!p));
     for (const [slot, s] of Object.entries(state?.slots ?? {})) {
@@ -87,6 +112,7 @@ export class PicturesPanel {
       const photo = photos.get(s.photo);
       if (photo && !this.placements.has(slot)) this.parked.set(slot, { photo, edit: { ...DEFAULT_EDIT, ...s.edit }, version: 1 });
     }
+    if (this.slotsReady && this.reconcileSlots()) this.saveLater();
     this.render();
     this.onChange();
   }
@@ -94,8 +120,13 @@ export class PicturesPanel {
   /** The photos placed on a side (in library order) and every side's placement, for a project file. */
   snapshot(): { photos: Photo[]; slots: Record<string, { photo: string; edit: PictureEdit }> } {
     const slots: Record<string, { photo: string; edit: PictureEdit }> = {};
-    for (const [id, p] of this.placements) slots[id] = { photo: p.photo.id, edit: { ...p.edit } };
-    const used = new Set([...this.placements.values()].map((p) => p.photo));
+    const used = new Set<Photo>();
+    for (const { id } of this.slots) {
+      const p = this.placements.get(id);
+      if (!p) continue;
+      slots[id] = { photo: p.photo.id, edit: { ...p.edit } };
+      used.add(p.photo);
+    }
     return { photos: this.library.filter((p) => used.has(p)), slots };
   }
 
@@ -112,13 +143,12 @@ export class PicturesPanel {
       }
     }
     const versions = new Map([...this.placements].map(([id, p]) => [id, p.version]));
-    const oldIds = this.library.map((p) => p.id);
+    this.slotsReady = false; // reconcile against the incoming project on its next build
     this.library.length = 0;
     this.placements.clear();
     this.parked.clear();
     this.editing = this.choosing = this.moving = null;
     this.library.push(...photos.values());
-    void this.storeLibrary(oldIds);
     for (const [slot, s] of Object.entries(slots)) {
       const photo = photos.get(s.photo);
       // a new version, so cached samples of the side's old photo are not reused
@@ -129,22 +159,20 @@ export class PicturesPanel {
     return failed;
   }
 
-  /**
-   * Save the library's photos, then drop the old ones it no longer has. Only once every
-   * save worked: when storage is full, the last visit's photos are kept rather than lost.
-   */
-  private async storeLibrary(oldIds: string[]): Promise<void> {
-    const saved = await Promise.all(this.library.map((p) => savePhoto({ id: p.id, name: p.name, blob: p.blob })));
-    if (saved.some((r) => r === null)) return;
-    const keep = new Set(this.library.map((p) => p.id));
-    await Promise.all(oldIds.filter((id) => !keep.has(id)).map((id) => deletePhoto(id)));
-  }
-
   /** Called after every build: the slots (and their sizes) can change with the settings. */
   setSlots(slots: SlotInfo[]): void {
     const key = (s: SlotInfo[]) => s.map((x) => `${x.id}:${x.width.toFixed(1)}x${x.height.toFixed(1)}:${maskKey(x)}`).join('|');
-    if (key(slots) === key(this.slots)) return;
+    if (this.slotsReady && key(slots) === key(this.slots)) return;
+    this.slotsReady = true;
     this.slots = slots;
+    if (this.reconcileSlots()) this.saveLater();
+    this.render();
+    if (this.placements.size) this.onChange();
+  }
+
+  /** Both the worker and photo decoding can finish first. */
+  private reconcileSlots(): boolean {
+    const slots = this.slots;
     const has = (id: string) => slots.some((s) => s.id === id);
     let moved = false;
     for (const [id, p] of [...this.placements]) {
@@ -164,10 +192,7 @@ export class PicturesPanel {
       this.placements.set(s.id, { ...p, version: p.version + 1 });
       moved = true;
     }
-    if (moved) this.saveLater();
-    this.render();
-    // photos restored before the first build: now that the slots are known, show them
-    if (this.placements.size) this.onChange();
+    return moved;
   }
 
   render(): void {
@@ -259,7 +284,6 @@ export class PicturesPanel {
     clearAll.addEventListener('click', () => {
       if (!confirm(t('pictures.removeAllConfirm'))) return;
       this.dismissToast(); // the last undo would restore a photo this wipe throws away
-      for (const p of this.library) void deletePhoto(p.id);
       this.library.length = 0;
       this.placements.clear();
       this.parked.clear();
@@ -303,6 +327,7 @@ export class PicturesPanel {
   }
 
   private async addFiles(files: File[]): Promise<void> {
+    await this.restore();
     if (this.adding) return; // a second batch is dropped, not queued: the add buttons are disabled while this one decodes
     this.adding = { done: 0, total: files.length };
     const added: Photo[] = [];
@@ -322,7 +347,6 @@ export class PicturesPanel {
       return;
     }
     this.library.push(...added);
-    for (const p of added) void savePhoto({ id: p.id, name: p.name, blob: p.blob });
     // new photos fill the sides that are still empty, in order
     const queue = [...added];
     for (const s of this.slots) if (!this.placements.has(s.id) && queue.length) this.place(s.id, queue.shift()!);
@@ -362,6 +386,7 @@ export class PicturesPanel {
 
   /** Put design `id` on every side that has no photo yet (or the first side when all have one); a fitted design only where it fits. */
   async useDesign(id: string): Promise<void> {
+    await this.restore();
     const fits = this.slots.filter((s) => designsFor(s).some((d) => d.id === id));
     const empty = fits.filter((s) => !this.placements.has(s.id));
     const targets = empty.length ? empty : fits.slice(0, 1);
@@ -371,10 +396,7 @@ export class PicturesPanel {
       const fitted = !!designsFor(s).find((d) => d.id === id)?.kinds;
       const photo: Photo = fitted || !shared ? await designPhoto(id, s, t(`design.${id}`)) : shared;
       if (!fitted) shared = photo;
-      if (!this.library.includes(photo)) {
-        this.library.push(photo);
-        void savePhoto({ id: photo.id, name: photo.name, blob: photo.blob });
-      }
+      if (!this.library.includes(photo)) this.library.push(photo);
       this.place(s.id, photo);
     }
     this.render();
@@ -383,11 +405,11 @@ export class PicturesPanel {
 
   /** Fill every side with a sample picture: the empty preview and its "try sample pictures" link. */
   async useSamples(): Promise<void> {
+    await this.restore();
     let i = 0;
     for (const s of this.slots) {
       const photo = await samplePhoto(this.label(s.id), i++);
       this.library.push(photo);
-      void savePhoto({ id: photo.id, name: photo.name, blob: photo.blob });
       this.place(s.id, photo);
     }
     this.render();
@@ -450,7 +472,6 @@ export class PicturesPanel {
     const parkedLost = [...this.parked].filter(([, p]) => p.photo === photo);
     const sides = lost.map(([id]) => this.label(id));
     this.library.splice(index, 1);
-    void deletePhoto(photo.id);
     for (const [id, p] of [...this.placements]) if (p.photo === photo) this.placements.delete(id);
     for (const [id, p] of [...this.parked]) if (p.photo === photo) this.parked.delete(id);
     if (this.editing && !this.placements.has(this.editing)) this.editing = null;
@@ -465,7 +486,6 @@ export class PicturesPanel {
           : t('pictures.removedPhoto'),
       () => {
         this.library.splice(Math.min(index, this.library.length), 0, photo);
-        void savePhoto({ id: photo.id, name: photo.name, blob: photo.blob });
         for (const [id, p] of lost) this.placements.set(id, { ...p, version: p.version + 1 });
         for (const [id, p] of parkedLost) this.parked.set(id, p);
         this.render();
@@ -596,7 +616,7 @@ export class PicturesPanel {
     });
 
     if (this.choosing === slot.id) row.append(this.chooser(slot));
-    if (pl && this.editing === slot.id) row.append(pictureEditor(slot, pl, thumb, () => this.changed()));
+    if (pl && this.editing === slot.id) row.append(pictureEditor(slot, pl, thumb, () => this.changed(true)));
     return row;
   }
 

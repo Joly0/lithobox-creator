@@ -7,18 +7,20 @@ import type { BuildRequest, BuildResponse } from './worker';
 
 type Job = { shape: string; params: ParamValues; pictures?: Record<string, Luminance>; resolution?: number };
 
+type Preview = Job & { revision: number };
+
 export class GeometryClient {
   private worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   private nextId = 1;
   private busy = false;
-  private pending: Job | null = null;
+  private pending: Preview | null = null;
   /** The live build in the worker now, so its result can say which grid it used. */
-  private running: Job | null = null;
+  private running: Preview | null = null;
   private once = new Map<number, { resolve: (r: BuildResult) => void; reject: (e: Error) => void }>();
 
   constructor(
-    private onResult: (r: BuildResult, ms: number, resolution: number | undefined, shape: string | undefined) => void,
-    private onError: (msg: string) => void,
+    private onResult: (r: BuildResult, ms: number, resolution: number | undefined, revision: number) => void,
+    private onError: (msg: string, revision?: number) => void,
     private onBusy: (busy: boolean) => void,
   ) {
     this.worker.onmessage = (ev: MessageEvent<BuildResponse>) => {
@@ -30,10 +32,16 @@ export class GeometryClient {
         else waiter.reject(new Error(d.error));
         return;
       }
-      if (d.ok) this.onResult(d.result, d.ms, this.running?.resolution, this.running?.shape);
-      else this.onError(d.error);
-      this.busy = false;
-      this.flush();
+      const job = this.running;
+      if (!job) return;
+      try {
+        if (d.ok) this.onResult(d.result, d.ms, job.resolution, job.revision);
+        else this.onError(d.error, job.revision);
+      } finally {
+        this.running = null;
+        this.busy = false;
+        this.flush();
+      }
     };
     // an error outside the worker's own try (or a crash) sends no reply: without this the
     // live queue would stay busy and every later request would wait forever
@@ -42,13 +50,14 @@ export class GeometryClient {
       for (const w of this.once.values()) w.reject(new Error(msg));
       this.once.clear();
       this.busy = false;
-      this.onError(msg);
+      this.onError(msg, this.running?.revision);
+      this.running = null;
       this.flush();
     };
   }
 
   /** Live preview: replaces any request still waiting. */
-  request(job: Job): void {
+  request(job: Preview): void {
     this.pending = { ...job, params: { ...job.params } };
     this.flush();
   }

@@ -22,12 +22,12 @@ import { browserFamily } from './ui/browser';
 import { COMPACT_QUERY, TABLET_QUERY } from './ui/breakpoints';
 import { replayRestored } from './ui/restore';
 import { printLayout } from './ui/printlayout';
-import { bounds, printMatrix } from './export/transform';
+import { oversizedPart } from './core/printBed';
 import { renderChanges, wireChanges } from './ui/changes';
 import { wireDesign } from './ui/design';
 import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
-import { save, wireExports } from './ui/export';
+import { save, wireExports, type ExportContext } from './ui/export';
 import { changedValues, hashFor, readHash } from './ui/hash';
 import { NoViewer, PendingViewer, webglAvailable, type ModelViewer } from './ui/noviewer';
 import type { LampMap } from './ui/lampmaterial';
@@ -138,17 +138,35 @@ void startViewer().then((ok) => {
 });
 const status = $('status');
 const statusError = $('statusError');
+// Changes invalidate the preview immediately, including during the debounce window.
+// A replacement request inherits the waiters of a superseded one.
+let revision = 0;
+let ready: Promise<boolean> = Promise.resolve(false);
+let finishPreview: ((ok: boolean) => void) | undefined;
+
+async function currentPreview(): Promise<boolean> {
+  await pictures.restore();
+  while (true) {
+    const requested = revision;
+    const ok = await ready;
+    if (requested === revision) return ok;
+  }
+}
+
 const client = new GeometryClient(
-  (r, ms, res, from) => {
-    // a build of the shape shown before (still running when the shape changed): its slots would
-    // move the new shape's photos onto sides it does not have
-    if (from && from !== shape.id) return;
+  (r, ms, res, builtRevision) => {
+    if (builtRevision !== revision) return;
     last = r;
     lastRes = res ?? PREVIEW_RES;
-    if (printView) void showPrintView();
-    else viewer.setParts(r.parts);
+    if (!printView) viewer.setParts(r.parts);
     updateLampMaps();
     pictures.setSlots(photoSlots(r.slots, values).map((s) => ({ id: s.id, width: s.width, height: s.height, outline: s.slot.outline, margin: values.lithoMargin as number, kind: s.slot.kind })));
+    // A changed slot layout can request another build with newly assigned photos.
+    if (builtRevision === revision) {
+      finishPreview?.(true);
+      finishPreview = undefined;
+      if (printView) void showPrintView();
+    }
     // a Christmas card's design, once the sides it fits are built (an earlier build may still come in)
     if (pendingDesign && pictures.slotsFit(pendingDesign)) {
       const d = pendingDesign;
@@ -170,7 +188,10 @@ const client = new GeometryClient(
     statusError.textContent = '';
     applyShare();
   },
-  (err) => {
+  (err, failedRevision) => {
+    if (failedRevision !== undefined && failedRevision !== revision) return;
+    finishPreview?.(false);
+    finishPreview = undefined;
     // the failure is announced through the alert element, not the progress line
     status.textContent = '';
     statusError.textContent = t('status.error', { error: err });
@@ -187,13 +208,16 @@ let lastRes = PREVIEW_RES;
 const REFINE_DELAY = 500;
 
 function rebuild(): void {
+  revision++;
+  printSeq++;
+  if (!finishPreview) ready = new Promise((resolve) => { finishPreview = resolve; });
   before = { ...values };
   clearTimeout(timer);
   clearTimeout(refineTimer);
   // coarse while editing, so sliders stay quick; the address bar is updated in the same
   // pause, since browsers limit how often replaceState may be called
   timer = window.setTimeout(() => {
-    client.request({ shape: shape.id, params: values, pictures: pictureGrids(PREVIEW_RES) });
+    client.request({ revision, shape: shape.id, params: values, pictures: pictureGrids(PREVIEW_RES) });
     writeHash();
   }, 30);
   refineTimer = window.setTimeout(refine, REFINE_DELAY);
@@ -203,7 +227,7 @@ function rebuild(): void {
 function refine(): void {
   const res = QUALITY_RES[String(values.lithoQuality)] ?? QUALITY_RES.normal;
   if (printView || !pictures.placements.size || res >= PREVIEW_RES) return;
-  client.request({ shape: shape.id, params: values, pictures: pictureGrids(res), resolution: res });
+  client.request({ revision, shape: shape.id, params: values, pictures: pictureGrids(res), resolution: res });
 }
 
 // ------------------------------------------------------------ settings panel
@@ -495,6 +519,7 @@ function printBed(): [number, number] {
 }
 
 async function showPrintView(): Promise<void> {
+  if (finishPreview) return; // the new preview will refresh the plates
   const seq = ++printSeq;
   status.textContent = t('status.printViewBusy');
   const r = await exportResult();
@@ -619,57 +644,23 @@ async function exportResult(): Promise<BuildResult | null> {
 }
 
 /** Display name of a part; lithophanes are named after their slot. */
-function partName(id: string): string {
+function partName(id: string, shapeId = shape.id): string {
   const m = id.match(/^litho-(\w+?)(-fins|-cyan|-magenta|-yellow)?$/);
   if (m) return t(m[2] ? `litho.${m[2].slice(1)}` : 'litho.part', { slot: t(`slot.${m[1]}`) });
-  return t(shapeKey(shape.id, `part.${id}`));
+  return t(shapeKey(shapeId, `part.${id}`));
 }
 
-/**
- * The widest slicer object footprint in print orientation. Objects are grouped as the
- * export groups them; the bounding box turns with the part's print rotation, so no
- * vertices are rotated just to decide whether the print fits.
- */
-function printFootprint(r: BuildResult): { x: number; y: number } | null {
-  const groups = new Map<string, typeof r.parts>();
-  for (const p of r.parts.filter((x) => !x.preview && x.mesh.indices.length > 0)) {
-    const key = p.object ?? p.id;
-    groups.set(key, [...(groups.get(key) ?? []), p]);
-  }
-  let worst: { x: number; y: number } | null = null;
-  for (const group of groups.values()) {
-    const m = printMatrix(group[0].printRotation, [0, 0, 0]);
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const p of group) {
-      const b = bounds(p.mesh.positions);
-      for (const x of [b.min[0], b.max[0]])
-        for (const y of [b.min[1], b.max[1]])
-          for (const z of [b.min[2], b.max[2]]) {
-            const px = m[0] * x + m[4] * y + m[8] * z;
-            const py = m[1] * x + m[5] * y + m[9] * z;
-            minX = Math.min(minX, px);
-            maxX = Math.max(maxX, px);
-            minY = Math.min(minY, py);
-            maxY = Math.max(maxY, py);
-          }
-    }
-    if (!Number.isFinite(minX)) continue;
-    const x = maxX - minX, y = maxY - minY;
-    if (!worst || Math.max(x, y) > Math.max(worst.x, worst.y)) worst = { x, y };
-  }
-  return worst;
+function bedLabel(): string {
+  const [width, depth] = printBed();
+  return width === depth ? String(width) : `${width} × ${depth}`;
 }
 
-/** The bed warning when a printed object does not fit, with a 90 degree turn allowed. */
-function bedIssue(r: BuildResult, warnings: Message[]): Message | null {
-  const f = printFootprint(r);
+function bedIssue(r: BuildResult): Message | null {
+  const f = oversizedPart(r, printBed());
   if (!f) return null;
-  const [bx, by] = printBed();
-  if ((f.x <= bx && f.y <= by) || (f.x <= by && f.y <= bx)) return null;
-  // a shape's own warning says the same problem; keep its wording and name the same bed
-  const own = warnings.find((w) => w.key === 'warn.bed');
-  if (own) return { key: own.key, vars: { ...own.vars, bed: bx } };
-  return { key: 'warn.bedPart', vars: { x: round(f.x), y: round(f.y), bed: bx } };
+  const own = r.warnings.find((w) => w.key === 'warn.bed');
+  if (own && !profile) return own;
+  return { key: 'warn.bedPart', vars: { x: round(f.x), y: round(f.y), bed: bedLabel() } };
 }
 
 /** The size facts under the preview, and the same facts on the Print step. */
@@ -680,7 +671,7 @@ function renderFacts(r: BuildResult, warning: Message | null): void {
   const size = outer ? `${outer.x} × ${outer.y} × ${outer.z} mm` : panel ? `${panel.w} × ${panel.h} × ${panel.t} mm` : '';
   const parts = r.parts.filter((p) => !p.preview && !p.printOnly).length;
   const partsText = parts === 1 ? t('export.part', { n: parts }) : t('export.parts', { n: parts });
-  const bedText = warning ? t(warning.key, warning.vars) : t('export.fitsBed', { bed: printBed()[0] });
+  const bedText = warning ? t(warning.key, warning.vars) : t('export.fitsBed', { bed: bedLabel() });
   const hasSize = size !== '';
   const hasParts = parts > 0;
 
@@ -710,10 +701,10 @@ function renderFacts(r: BuildResult, warning: Message | null): void {
 function renderInfo(r: BuildResult): void {
   const list = $('info');
   list.replaceChildren();
-  const warnings = r.warnings;
-  // the generic check is against the same bed the download uses; the shape's own warning stays
-  const issue = bedIssue(r, warnings);
-  const allWarnings = issue && !warnings.some((w) => w.key === 'warn.bed') ? [...warnings, issue] : warnings;
+  // The shape checks the manual bed size. An imported profile supersedes it.
+  const warnings = profile ? r.warnings.filter((w) => w.key !== 'warn.bed') : r.warnings;
+  const issue = bedIssue(r);
+  const allWarnings = issue && !warnings.includes(issue) ? [...warnings, issue] : warnings;
   renderFacts(r, issue);
   warningCount = allWarnings.length;
   renderExportLabel();
@@ -774,6 +765,13 @@ function renderProfile(): void {
   $('profileClear').hidden = !profile;
 }
 
+function refreshProfile(): void {
+  saveProfile(profile);
+  renderProfile();
+  if (last) renderInfo(last);
+  if (printView) void showPrintView();
+}
+
 $('profileLoad').addEventListener('click', () => $<HTMLInputElement>('profileFile').click());
 $<HTMLInputElement>('profileFile').addEventListener('change', async (e) => {
   const input = e.target as HTMLInputElement;
@@ -782,30 +780,31 @@ $<HTMLInputElement>('profileFile').addEventListener('change', async (e) => {
   if (!file) return;
   try {
     profile = await profileFromFile(file);
-    saveProfile(profile);
   } catch (err) {
     profileInfo.textContent = t(err instanceof Error ? err.message : 'profile.errNotProject');
     return;
   }
-  renderProfile();
+  refreshProfile();
 });
 $('profileClear').addEventListener('click', () => {
   profile = null;
-  saveProfile(null);
-  renderProfile();
+  refreshProfile();
 });
 
-const downloadStl = wireExports(
-  {
-    result: exportResult,
-    partName,
-    baseName,
-    title: () => t('app.title'),
-    bed: () => (typeof values.bedSize === 'number' ? [values.bedSize, values.bedSize] : [256, 256]),
-    profile: () => profile,
-  },
-  { bambu: $('export3mf'), plain: $('exportPlain'), stl: $('exportStl') },
-);
+async function exportSnapshot(): Promise<ExportContext | null> {
+  if (!await currentPreview()) return null;
+  const shapeId = shape.id;
+  return {
+    result: exportResult(),
+    partName: (id) => partName(id, shapeId),
+    baseName: baseName(),
+    title: t('app.title'),
+    bed: printBed(),
+    profile,
+  };
+}
+
+const downloadStl = wireExports(exportSnapshot, { bambu: $('export3mf'), plain: $('exportPlain'), stl: $('exportStl') });
 // shortcut: counts the click, also in the rare case the build fails and nothing downloads
 for (const [format, id] of [['3mf', 'export3mf'], ['plain3mf', 'exportPlain'], ['stl', 'exportStl']]) {
   $(id).addEventListener('click', () => track('export', { format, shape: shape.id, preset: matchingPreset(shape, values)?.id ?? 'custom' }));
@@ -1032,8 +1031,10 @@ applyShare();
 // ------------------------------------------------------------ project file
 // One .lithobox file with the settings and the placed photos: a backup, or a design to send.
 $('saveProject').addEventListener('click', async () => {
+  if (!await currentPreview()) return;
+  const name = baseName();
   const { photos, slots } = pictures.snapshot();
-  save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${baseName()}${PROJECT_EXT}`, false);
+  save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${name}${PROJECT_EXT}`, false);
 });
 $('projectOpen').addEventListener('click', () => $<HTMLInputElement>('projectFile').click());
 $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
@@ -1054,12 +1055,14 @@ $<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
     alert(t('project.errShape'));
     return;
   }
+  await pictures.restore();
   const defs = defaultValues(shape);
   const hasWork = pictures.library.length > 0 || Object.entries(values).some(([k, v]) => defs[k] !== v);
   if (hasWork && !confirm(t('project.replaceConfirm'))) return;
-  // settings first; the photos land on the project's slots once its shape's first build is back
-  setShape(resolved.id, resolved.values);
+  // Keep the old design intact during decoding, then switch photos and settings together.
   const failed = await pictures.replace(project.photos, project.slots);
+  gridCache.clear();
+  setShape(resolved.id, resolved.values);
   if (read.missing + failed) alert(t('project.photosMissing', { n: read.missing + failed }));
 });
 
