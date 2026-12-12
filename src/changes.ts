@@ -14,6 +14,53 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-12',
+    headline: {
+      en: 'Downloads now use your latest measurements.',
+      de: 'Deine Downloads haben jetzt immer die zuletzt eingestellten Maße.',
+      fr: 'Vos téléchargements reprennent les dernières dimensions choisies.',
+      es: 'Tus descargas ya incluyen las últimas medidas que elegiste.',
+      it: 'I modelli scaricati ora hanno le ultime misure che hai scelto.',
+    },
+    items: [
+      {
+        en: 'If you change a size and download straight away, the file uses the new size.',
+        de: 'Wenn du ein Maß änderst und die Datei sofort herunterlädst, hat das Modell schon das neue Maß.',
+        fr: 'Si vous modifiez une dimension et téléchargez le modèle aussitôt, il a bien la nouvelle dimension.',
+        es: 'Si cambias una medida y descargas el modelo enseguida, ya tiene la nueva medida.',
+        it: 'Se cambi una misura e scarichi subito il modello, il file contiene già la nuova misura.',
+      },
+      {
+        en: 'The app now checks that every part fits on your print bed, even if the bed is rectangular.',
+        de: 'Die App prüft jetzt für jedes Teil, ob es auf dein Druckbett passt, auch bei rechteckigen Druckbetten.',
+        fr: 'L’application vérifie désormais que chaque pièce tient sur votre plateau d’impression, même s’il est rectangulaire.',
+        es: 'La aplicación ahora comprueba que cada pieza cabe en tu cama de impresión, aunque sea rectangular.',
+        it: 'Ora l’app controlla che ogni pezzo stia sul tuo piano di stampa, anche se è rettangolare.',
+      },
+      {
+        en: 'If your browser can’t save changes to your photos, you’ll see a warning. Save a project file before closing the page to keep the photos you placed on your design. Only those photos go into the file.',
+        de: 'Du siehst eine Warnung, wenn dein Browser Änderungen an den Fotos nicht speichern kann. Speichere dann vor dem Schließen der Seite eine Projektdatei. Sie enthält nur die Fotos, die du auf deinem Entwurf platziert hast.',
+        fr: 'Un message vous prévient si votre navigateur ne peut pas enregistrer les changements apportés à vos photos. Enregistrez alors le projet avant de fermer la page. Le fichier contient uniquement les photos placées sur votre modèle.',
+        es: 'Verás un aviso si tu navegador no puede guardar los cambios en tus fotos. En ese caso, guarda el proyecto antes de cerrar la página. El archivo solo incluye las fotos que has colocado en el diseño.',
+        it: 'Se il browser non riesce a salvare le modifiche alle foto, vedrai un avviso. In questo caso, salva il progetto prima di chiudere la pagina. Il file contiene solo le foto che hai posizionato sul modello.',
+      },
+      {
+        en: 'When you share a link with the default settings, the person who opens it now sees those settings even if they saved different ones.',
+        de: 'Wenn du einen Link mit den Standardeinstellungen teilst, gelten diese auch für alle, die zuvor andere Einstellungen gespeichert haben.',
+        fr: 'Si vous partagez un lien avec les réglages par défaut, la personne qui l’ouvre retrouve ces réglages même si elle en avait enregistré d’autres.',
+        es: 'Si compartes un enlace con los ajustes predeterminados, quien lo abra verá esos ajustes aunque haya guardado otros.',
+        it: 'Se condividi un link con le impostazioni predefinite, chi lo apre vedrà quelle impostazioni anche se ne aveva salvate altre.',
+      },
+      {
+        en: 'Accents and emoji now come through correctly when you send feedback.',
+        de: 'Umlaute, Akzente und Emojis kommen in deinem Feedback jetzt richtig an.',
+        fr: 'Les accents et les émojis de vos commentaires nous parviennent désormais correctement.',
+        es: 'Las tildes y los emojis de tus comentarios ahora nos llegan correctamente.',
+        it: 'Ora le lettere accentate e le emoji nei tuoi messaggi di feedback ci arrivano correttamente.',
+      },
+    ],
+  },
+  {
     date: '2026-12-11',
     items: [
       {
