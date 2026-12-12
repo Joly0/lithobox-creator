@@ -1,6 +1,6 @@
 // Core feature: the language switch translates the app and moves it to its own page.
 import { expect, test } from './fixtures';
-import { blockExternals, built, open } from './helpers';
+import { blockExternals, built, loadSamples, open } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await blockExternals(page);
@@ -21,6 +21,17 @@ test('changing the language switches the UI text, html lang and the URL', async 
   await expect(page).toHaveURL((url) => url.pathname.endsWith('/de/'));
   const saved = await page.evaluate(() => localStorage.getItem('lang'));
   expect(saved).toBe('de');
+});
+
+test('switching languages updates the tooltip on an existing photo', async ({ page }) => {
+  await open(page, '/?no3d#s=panel');
+  await built(page);
+  await loadSamples(page);
+  const thumb = page.locator('.pic-row .pic-thumb').first();
+  await expect(thumb).toHaveAttribute('title', 'Drag onto another side to swap');
+  await page.locator('#langButton').click();
+  await page.locator('#langMenu').getByRole('button', { name: 'Deutsch' }).click();
+  await expect(thumb).toHaveAttribute('title', 'Zieh es auf eine andere Seite, um zu tauschen');
 });
 
 test('the /de/ page loads in German', async ({ page }) => {

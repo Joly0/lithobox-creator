@@ -38,6 +38,13 @@ export const CHANGES: ChangeDay[] = [
         it: 'Ora l’app controlla che ogni pezzo stia sul tuo piano di stampa, anche se è rettangolare.',
       },
       {
+        en: 'Switching shapes now uses less memory, especially with large photos.',
+        de: 'Beim Wechsel der Form braucht die App jetzt weniger Speicher, besonders bei großen Fotos.',
+        fr: 'Changer de forme demande moins de mémoire, surtout avec de grandes photos.',
+        es: 'Cambiar de forma ahora requiere menos memoria, sobre todo con fotos grandes.',
+        it: 'Ora cambiare forma richiede meno memoria, soprattutto con foto di grandi dimensioni.',
+      },
+      {
         en: 'If your browser can’t save changes to your photos, you’ll see a warning. Save a project file before closing the page to keep the photos you placed on your design. Only those photos go into the file.',
         de: 'Du siehst eine Warnung, wenn dein Browser Änderungen an den Fotos nicht speichern kann. Speichere dann vor dem Schließen der Seite eine Projektdatei. Sie enthält nur die Fotos, die du auf deinem Entwurf platziert hast.',
         fr: 'Un message vous prévient si votre navigateur ne peut pas enregistrer les changements apportés à vos photos. Enregistrez alors le projet avant de fermer la page. Le fichier contient uniquement les photos placées sur votre modèle.',

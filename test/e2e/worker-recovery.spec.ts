@@ -64,3 +64,26 @@ test('a failed full-quality build releases the download button for a retry', asy
   await expect(page.locator('#statusError')).toBeEmpty();
   expect(errors).toEqual([]);
 });
+
+test('a synchronous post failure cancels refinement of a photo preview', async ({ page }) => {
+  // The initial preview schedules a refinement too. Its timer must use the same
+  // clock as the photo edit that cancels it.
+  await page.clock.install();
+  await open(page, '/?no3d#s=panel');
+  await built(page);
+  await page.clock.pauseAt(new Date(Date.now() + 2000));
+  await page.evaluate(() => {
+    let attempts = 0;
+    Worker.prototype.postMessage = () => {
+      document.body.dataset.attempts = String(++attempts);
+      throw new Error('test post failure');
+    };
+    document.querySelector<HTMLButtonElement>('.pic-demo')!.click();
+  });
+  await expect(page.locator('.pic-cell')).toHaveCount(1);
+  await page.clock.runFor(100);
+  await expect(page.locator('#statusError')).not.toBeEmpty();
+  await page.clock.runFor(1000);
+  await expect(page.locator('body')).toHaveAttribute('data-attempts', '2');
+  await expect(page.locator('body')).not.toHaveClass(/busy/);
+});

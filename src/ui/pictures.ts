@@ -9,7 +9,8 @@ import { designPhoto, designsFor } from '../litho/designs';
 import { christmasSeason } from './season';
 import { loadPictures, savePictures, type PictureState, type StoredPhoto } from './storage';
 import { button, cleanEdit, pictureEditor, THUMB } from './editor';
-import { maskKey, paintPhoto, paintPlacement, type SlotInfo } from './paint';
+import { photoBitmaps } from '../litho/photoCache';
+import { maskKey, paintPlacement, type SlotInfo } from './paint';
 import { TOUCH_TARGETS_QUERY } from './breakpoints';
 
 export type { SlotInfo } from './paint';
@@ -196,6 +197,7 @@ export class PicturesPanel {
   }
 
   render(): void {
+    photoBitmaps.retain([...this.placements.values()].map(p => p.photo.blob));
     this.box.replaceChildren();
     const sum = document.createElement('summary');
     sum.textContent = t('pictures.title');
@@ -300,8 +302,8 @@ export class PicturesPanel {
       cell.title = photo.name;
       cell.addEventListener('dragstart', (e) => e.dataTransfer?.setData(DRAG_TYPE, `photo:${photo.id}`));
       const c = document.createElement('canvas');
-      c.width = c.height = 56;
-      paintPhoto(c, photo);
+      c.width = c.height = photo.thumbnail.width;
+      c.getContext('2d')!.putImageData(photo.thumbnail, 0, 0);
       const used = [...this.placements.entries()].filter(([, p]) => p.photo === photo).map(([id]) => this.label(id));
       if (used.length) {
         const tag = document.createElement('span');
@@ -461,7 +463,7 @@ export class PicturesPanel {
       this.placeToast(el);
       const left = document.body.classList.contains('busy') ? remaining : remaining - 500;
       if (left > 0) this.countdown(el, left);
-      else el.remove();
+      else this.dismissToast();
     }, 500);
   }
 
@@ -514,6 +516,28 @@ export class PicturesPanel {
     return has(`slot.${id}`) ? t(`slot.${id}`) : id;
   }
 
+  // Import progress and menus redraw the panel. Keep each unchanged side's
+  // small canvas so those redraws don't re-decode every original in the box.
+  private thumbs = new WeakMap<SlotInfo, { pl: Placement; version: number; thumb: HTMLCanvasElement }>();
+
+  private thumbnail(slot: SlotInfo, pl?: Placement): HTMLCanvasElement {
+    const cached = this.thumbs.get(slot);
+    if (cached && cached.pl === pl && cached.version === pl.version) return cached.thumb;
+    this.thumbs.delete(slot);
+    const thumb = document.createElement('canvas');
+    thumb.className = 'pic-thumb';
+    thumb.width = THUMB;
+    thumb.height = Math.max(8, Math.round((THUMB * slot.height) / slot.width));
+    if (pl) {
+      this.thumbs.set(slot, { pl, version: pl.version, thumb });
+      paintPlacement(thumb, pl, slot.width / THUMB, slot);
+      thumb.draggable = true;
+      thumb.addEventListener('dragstart', (e) => e.dataTransfer?.setData(DRAG_TYPE, `slot:${slot.id}`));
+    }
+
+    return thumb;
+  }
+
   private row(slot: SlotInfo): HTMLElement {
     const pl = this.placements.get(slot.id);
     const row = document.createElement('div');
@@ -521,17 +545,8 @@ export class PicturesPanel {
     const head = document.createElement('div');
     head.className = 'pic-head';
 
-    const thumb = document.createElement('canvas');
-    thumb.className = 'pic-thumb';
-    thumb.width = THUMB;
-    thumb.height = Math.max(8, Math.round((THUMB * slot.height) / slot.width));
-    if (pl) {
-      paintPlacement(thumb, pl, slot.width / THUMB, slot);
-      thumb.draggable = true;
-      thumb.title = t('pictures.dragToSwap');
-      thumb.addEventListener('dragstart', (e) => e.dataTransfer?.setData(DRAG_TYPE, `slot:${slot.id}`));
-    }
-
+    const thumb = this.thumbnail(slot, pl);
+    if (pl) thumb.title = t('pictures.dragToSwap');
     const text = document.createElement('div');
     text.className = 'pic-text';
     const name = document.createElement('strong');
@@ -629,8 +644,8 @@ export class PicturesPanel {
       item.type = 'button';
       item.className = 'pic-choice' + (this.placements.get(slot.id)?.photo === photo ? ' current' : '');
       const c = document.createElement('canvas');
-      c.width = c.height = 48;
-      paintPhoto(c, photo);
+      c.width = c.height = photo.thumbnail.width;
+      c.getContext('2d')!.putImageData(photo.thumbnail, 0, 0);
       item.append(c);
       const used = [...this.placements.entries()].filter(([, p]) => p.photo === photo).map(([id]) => this.label(id));
       if (used.length) {
