@@ -13,7 +13,8 @@
 Pick one of eight shapes, from a light box with five pictures to a cylinder lamp, ball
 lamp, lampshade or ornament, add your photos, set the sizes and closures, and
 download print ready STL or 3MF files. Any size works, from a small ornament to a
-21 cm box. Free, open source, and your photos never leave your device.
+21 cm box. Free, open source, and your design is built on your own device: the photos
+you add to it are not uploaded.
 
 ## How it works
 
@@ -57,12 +58,19 @@ to start with that shape already chosen.
   all settings in the URL.
 - Five languages: English, German, French, Spanish, Italian.
 
-Everything runs locally in the browser: no server, no upload, photos never
-leave the device. The live site counts anonymous usage (visits, chosen shapes,
-presets and download formats) with a self-hosted Umami: no cookies, no photos,
-no settings. The Feedback button sends only what the person types, plus the app
-version, shape, browser and language; it is kept as an issue in a private GitHub
-repository (see `server/feedback/README.md`).
+Models are built in the browser, and the photos in a design are never uploaded.
+The live site counts anonymous usage (visits, chosen shapes, presets, download
+formats and star ratings) with a self-hosted Umami: no cookies, no photos, no
+settings.
+
+Feedback is the exception to staying local, and only when the person sends it.
+The Feedback form sends the kind (bug or idea), the message, an email address if
+one is given and up to three screenshots if any are added, plus the app version,
+shape, browser and language. A screenshot can show anything that was on screen,
+photos included. A comment written after a star rating goes the same way, with
+the stars and the same four details. The server files each one as an issue in a
+private GitHub repository and stores screenshots as files in that repository
+(see `server/feedback/README.md`).
 
 ## Development
 
