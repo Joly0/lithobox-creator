@@ -118,6 +118,71 @@ test('a placed photo moves to another side through Move to...', async ({ page })
   expect(await photo(1)).toBe(first);
 });
 
+test('moving to a cleared side by keyboard leaves the source empty', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await loadSamples(page);
+
+  const rows = page.locator('.pic-row');
+  const source = rows.nth(0);
+  const target = rows.nth(1);
+  const name = await source.locator('.pic-text span').innerText();
+  const side = await target.locator('.pic-text strong').innerText();
+  const count = await page.locator('.pic-cell').count();
+  await target.locator('button[title="Clear this side"]').press('Enter');
+  await expect(target).toHaveClass(/empty/);
+  await source.getByRole('button', { name: 'Move to...' }).press('Enter');
+  await armBuild(page);
+  await source.locator('.pic-move').getByRole('button', { name: side, exact: true }).press('Enter');
+  await built(page);
+  await expect(source).toHaveClass(/empty/);
+  await expect(target.locator('.pic-text span')).toHaveText(name);
+  await expect(page.locator('.pic-cell')).toHaveCount(count);
+});
+
+test('undoing deletion of a parked photo restores its side and crop when the box returns', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await loadSamples(page);
+  const names = page.locator('.pic-row .pic-text span');
+  const original = await names.allTextContents();
+  expect(original.length).toBeGreaterThan(1);
+  const second = page.locator('.pic-row').nth(1);
+  const zoom = second.getByRole('slider', { name: /Zoom/ });
+  await second.getByRole('button', { name: 'Edit', exact: true }).click();
+  await zoom.fill('1.75');
+  await second.getByRole('button', { name: 'Done', exact: true }).click();
+
+  const switchShape = async (shape: string) => {
+    await page.locator('#tab-design').click();
+    await armBuild(page);
+    await page.locator(`#shapes [data-shape="${shape}"]`).click();
+    await built(page);
+    await page.locator('#tab-pictures').click();
+  };
+  await switchShape('panel');
+  await expect(names).toHaveCount(1);
+  const front = await names.first().textContent();
+  const cells = page.locator('.pic-cell');
+  await expect(cells).toHaveCount(original.length);
+  const parked = cells.nth(1);
+  await expect(parked).toHaveAttribute('title', original[1]);
+  await expect(parked.locator('.pic-used')).toHaveCount(0);
+  await parked.hover();
+  await parked.locator('.pic-del').click();
+  await expect(cells).toHaveCount(original.length - 1);
+  await armBuild(page);
+  await page.locator('.pic-toast button').click();
+  await built(page);
+  await expect(cells).toHaveCount(original.length);
+  await expect(names).toHaveText([front!]);
+
+  await switchShape('box');
+  await expect(names).toHaveText(original);
+  await second.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(zoom).toHaveValue('1.75');
+});
+
 test('Remove all drops the pending undo toast', async ({ page }) => {
   page.on('dialog', (d) => d.accept());
   await open(page, '/');

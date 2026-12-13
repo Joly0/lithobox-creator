@@ -4,11 +4,16 @@
 // tone. Photos stay in this browser tab; nothing is uploaded.
 import { has, t } from '../i18n';
 import { round } from '../core/shape';
-import { DEFAULT_EDIT, loadPhoto, samplePhoto, type Photo, type PictureEdit, type Placement } from '../litho/image';
+import { loadPhoto, samplePhoto, type Photo, type Placement } from '../litho/image';
 import { designPhoto, designsFor } from '../litho/designs';
 import { christmasSeason } from './season';
 import { loadPictures, savePictures, type PictureState, type StoredPhoto } from './storage';
-import { button, cleanEdit, pictureEditor, THUMB } from './editor';
+import { button, pictureEditor, THUMB } from './editor';
+import {
+  addAndPlace, addPhotos, clearPhotos, clearSide, createPhotoState, designTargets, placePhoto,
+  projectSnapshot, reconcileSlots, removePhoto, replacePhotos, restorePhotos, sidesUsing, swapSides,
+  undoRemoval, type ProjectSlots, type Removal,
+} from './photoState';
 import { photoBitmaps } from '../litho/photoCache';
 import { maskKey, paintPlacement, type SlotInfo } from './paint';
 import { TOUCH_TARGETS_QUERY } from './breakpoints';
@@ -18,14 +23,10 @@ export type { SlotInfo } from './paint';
 const DRAG_TYPE = 'text/x-lithobox';
 
 export class PicturesPanel {
-  readonly library: Photo[] = [];
-  readonly placements = new Map<string, Placement>();
+  private readonly state = createPhotoState();
+  readonly library = this.state.library;
+  readonly placements = this.state.placements;
   private slots: SlotInfo[] = [];
-  /**
-   * Placements of sides the current shape doesn't have (after a switch to another shape), by
-   * their old side: they come back when that side does, or fill the new shape's empty sides.
-   */
-  private parked = new Map<string, Placement>();
   private editing: string | null = null;
   private choosing: string | null = null;
   /** The side whose "Move to..." menu is open, set while the photo list of target sides shows. */
@@ -71,7 +72,7 @@ export class PicturesPanel {
     const record = (m: Map<string, Placement>): PictureState['slots'] =>
       Object.fromEntries([...m].map(([id, p]) => [id, { photo: p.photo.id, edit: { ...p.edit } }]));
     const photos = this.library.map(({ id, name, blob }) => ({ id, name, blob }));
-    const state = { order: photos.map((p) => p.id), slots: record(this.placements), parked: record(this.parked) };
+    const state = { order: photos.map((p) => p.id), slots: record(this.placements), parked: record(this.state.parked) };
     // Compare against the last committed library, even when a previous save failed.
     // Moving or cropping a photo only writes metadata.
     this.saving = this.saving.then(async () => {
@@ -103,36 +104,18 @@ export class PicturesPanel {
       }
     }
     this.committed = new Map([...photos].map(([id, p]) => [id, p.blob]));
-    const order = state?.order ?? [...photos.keys()];
-    this.library.push(...order.map((id) => photos.get(id)).filter((p): p is Photo => !!p));
-    for (const [slot, s] of Object.entries(state?.slots ?? {})) {
-      const photo = photos.get(s.photo);
-      if (photo) this.placements.set(slot, { photo, edit: { ...DEFAULT_EDIT, ...s.edit }, version: 1 });
-    }
-    for (const [slot, s] of Object.entries(state?.parked ?? {})) {
-      const photo = photos.get(s.photo);
-      if (photo && !this.placements.has(slot)) this.parked.set(slot, { photo, edit: { ...DEFAULT_EDIT, ...s.edit }, version: 1 });
-    }
-    if (this.slotsReady && this.reconcileSlots()) this.saveLater();
+    restorePhotos(this.state, photos, state);
+    if (this.slotsReady && reconcileSlots(this.state, this.slots)) this.saveLater();
     this.render();
     this.onChange();
   }
 
-  /** The photos placed on a side (in library order) and every side's placement, for a project file. */
-  snapshot(): { photos: Photo[]; slots: Record<string, { photo: string; edit: PictureEdit }> } {
-    const slots: Record<string, { photo: string; edit: PictureEdit }> = {};
-    const used = new Set<Photo>();
-    for (const { id } of this.slots) {
-      const p = this.placements.get(id);
-      if (!p) continue;
-      slots[id] = { photo: p.photo.id, edit: { ...p.edit } };
-      used.add(p.photo);
-    }
-    return { photos: this.library.filter((p) => used.has(p)), slots };
+  snapshot() {
+    return projectSnapshot(this.state, this.slots);
   }
 
   /** Replace the library and every placement with a project's. Returns how many photos could not be decoded. */
-  async replace(stored: StoredPhoto[], slots: Record<string, { photo: string; edit: Partial<PictureEdit> }>): Promise<number> {
+  async replace(stored: StoredPhoto[], slots: ProjectSlots): Promise<number> {
     this.dismissToast(); // an Undo from the project open before would corrupt the new one
     const photos = new Map<string, Photo>();
     let failed = 0;
@@ -143,18 +126,9 @@ export class PicturesPanel {
         failed++;
       }
     }
-    const versions = new Map([...this.placements].map(([id, p]) => [id, p.version]));
     this.slotsReady = false; // reconcile against the incoming project on its next build
-    this.library.length = 0;
-    this.placements.clear();
-    this.parked.clear();
     this.editing = this.choosing = this.moving = null;
-    this.library.push(...photos.values());
-    for (const [slot, s] of Object.entries(slots)) {
-      const photo = photos.get(s.photo);
-      // a new version, so cached samples of the side's old photo are not reused
-      if (photo) this.placements.set(slot, { photo, edit: cleanEdit(s.edit), version: (versions.get(slot) ?? 0) + 1 });
-    }
+    replacePhotos(this.state, photos, slots);
     this.render();
     this.changed();
     return failed;
@@ -166,34 +140,9 @@ export class PicturesPanel {
     if (this.slotsReady && key(slots) === key(this.slots)) return;
     this.slotsReady = true;
     this.slots = slots;
-    if (this.reconcileSlots()) this.saveLater();
+    if (reconcileSlots(this.state, slots)) this.saveLater();
     this.render();
     if (this.placements.size) this.onChange();
-  }
-
-  /** Both the worker and photo decoding can finish first. */
-  private reconcileSlots(): boolean {
-    const slots = this.slots;
-    const has = (id: string) => slots.some((s) => s.id === id);
-    let moved = false;
-    for (const [id, p] of [...this.placements]) {
-      if (has(id)) continue;
-      moved = true;
-      this.parked.delete(id);
-      this.parked.set(id, p);
-      this.placements.delete(id);
-    }
-    // empty sides take back their own photo, else the next photo a missing side left behind
-    for (const s of slots) {
-      if (this.placements.has(s.id)) continue;
-      const from = this.parked.has(s.id) ? s.id : [...this.parked.keys()].find((id) => !has(id));
-      if (from === undefined) continue;
-      const p = this.parked.get(from)!;
-      this.parked.delete(from);
-      this.placements.set(s.id, { ...p, version: p.version + 1 });
-      moved = true;
-    }
-    return moved;
   }
 
   render(): void {
@@ -286,9 +235,7 @@ export class PicturesPanel {
     clearAll.addEventListener('click', () => {
       if (!confirm(t('pictures.removeAllConfirm'))) return;
       this.dismissToast(); // the last undo would restore a photo this wipe throws away
-      this.library.length = 0;
-      this.placements.clear();
-      this.parked.clear();
+      clearPhotos(this.state);
       this.editing = this.choosing = this.moving = null;
       this.render();
       this.changed();
@@ -304,7 +251,7 @@ export class PicturesPanel {
       const c = document.createElement('canvas');
       c.width = c.height = photo.thumbnail.width;
       c.getContext('2d')!.putImageData(photo.thumbnail, 0, 0);
-      const used = [...this.placements.entries()].filter(([, p]) => p.photo === photo).map(([id]) => this.label(id));
+      const used = sidesUsing(this.state, photo).map(id => this.label(id));
       if (used.length) {
         const tag = document.createElement('span');
         tag.className = 'pic-used';
@@ -348,10 +295,7 @@ export class PicturesPanel {
       alert(t('pictures.loadError'));
       return;
     }
-    this.library.push(...added);
-    // new photos fill the sides that are still empty, in order
-    const queue = [...added];
-    for (const s of this.slots) if (!this.placements.has(s.id) && queue.length) this.place(s.id, queue.shift()!);
+    addPhotos(this.state, this.slots, added);
     this.render();
     this.changed();
   }
@@ -390,16 +334,14 @@ export class PicturesPanel {
   async useDesign(id: string): Promise<void> {
     await this.restore();
     const fits = this.slots.filter((s) => designsFor(s).some((d) => d.id === id));
-    const empty = fits.filter((s) => !this.placements.has(s.id));
-    const targets = empty.length ? empty : fits.slice(0, 1);
+    const targets = designTargets(this.state, fits);
     // a design for any picture is the same everywhere: one photo; a fitted one is drawn per side
     let shared: Photo | null = null;
     for (const s of targets) {
       const fitted = !!designsFor(s).find((d) => d.id === id)?.kinds;
       const photo: Photo = fitted || !shared ? await designPhoto(id, s, t(`design.${id}`)) : shared;
       if (!fitted) shared = photo;
-      if (!this.library.includes(photo)) this.library.push(photo);
-      this.place(s.id, photo);
+      addAndPlace(this.state, s.id, photo);
     }
     this.render();
     this.changed();
@@ -411,8 +353,7 @@ export class PicturesPanel {
     let i = 0;
     for (const s of this.slots) {
       const photo = await samplePhoto(this.label(s.id), i++);
-      this.library.push(photo);
-      this.place(s.id, photo);
+      addAndPlace(this.state, s.id, photo);
     }
     this.render();
     this.changed();
@@ -426,7 +367,7 @@ export class PicturesPanel {
    * Its bottom edge sits above the download bar's measured viewport position,
    * including the app footer below the bar, so it never covers the Download button.
    */
-  private toast(message: string, undo: () => void): void {
+  private toast(message: string, removal: Removal): void {
     this.dismissToast();
     const el = document.createElement('div');
     el.className = 'pic-toast';
@@ -436,7 +377,9 @@ export class PicturesPanel {
     text.textContent = message;
     el.append(text, button(t('pictures.undo'), () => {
       this.dismissToast();
-      undo();
+      undoRemoval(this.state, removal);
+      this.render();
+      this.changed();
     }));
     document.body.append(el);
     this.toastEl = el;
@@ -468,14 +411,8 @@ export class PicturesPanel {
   }
 
   private removePhoto(photo: Photo): void {
-    const index = this.library.indexOf(photo);
-    // what goes: the photo, its crops and tones, and every side it was on
-    const lost = [...this.placements].filter(([, p]) => p.photo === photo);
-    const parkedLost = [...this.parked].filter(([, p]) => p.photo === photo);
-    const sides = lost.map(([id]) => this.label(id));
-    this.library.splice(index, 1);
-    for (const [id, p] of [...this.placements]) if (p.photo === photo) this.placements.delete(id);
-    for (const [id, p] of [...this.parked]) if (p.photo === photo) this.parked.delete(id);
+    const removal = removePhoto(this.state, photo);
+    const sides = removal.placements.map(([id]) => this.label(id));
     if (this.editing && !this.placements.has(this.editing)) this.editing = null;
     if (this.moving && !this.placements.has(this.moving)) this.moving = null;
     this.render();
@@ -486,28 +423,8 @@ export class PicturesPanel {
         : sides.length
           ? t('pictures.removedFromSides', { sides: sides.join(', ') })
           : t('pictures.removedPhoto'),
-      () => {
-        this.library.splice(Math.min(index, this.library.length), 0, photo);
-        for (const [id, p] of lost) this.placements.set(id, { ...p, version: p.version + 1 });
-        for (const [id, p] of parkedLost) this.parked.set(id, p);
-        this.render();
-        this.changed();
-      },
+      removal,
     );
-  }
-
-  private place(slotId: string, photo: Photo): void {
-    const old = this.placements.get(slotId);
-    this.placements.set(slotId, { photo, edit: { ...DEFAULT_EDIT }, version: (old?.version ?? 0) + 1 });
-  }
-
-  /** Swap two slots, each photo keeping its crop and tone. */
-  private swap(a: string, b: string): void {
-    const pa = this.placements.get(a), pb = this.placements.get(b);
-    if (pa) this.placements.set(b, { ...pa, version: pa.version + 1 });
-    else this.placements.delete(b);
-    if (pb) this.placements.set(a, { ...pb, version: pb.version + 1 });
-    else this.placements.delete(a);
   }
 
   // ---------------------------------------------------------------- slots
@@ -576,17 +493,12 @@ export class PicturesPanel {
         this.render();
       }));
       actions.append(button('✕', () => {
-        const cleared = this.placements.get(slot.id)!;
-        this.placements.delete(slot.id);
+        const removal = clearSide(this.state, slot.id);
         if (this.editing === slot.id) this.editing = null;
         if (this.moving === slot.id) this.moving = null;
         this.render();
         this.changed();
-        this.toast(t('pictures.removedFromSide', { side: this.label(slot.id) }), () => {
-          this.placements.set(slot.id, { ...cleared, version: cleared.version + 1 });
-          this.render();
-          this.changed();
-        });
+        this.toast(t('pictures.removedFromSide', { side: this.label(slot.id) }), removal);
       }, 'ghost', t('pictures.clear')));
     }
     head.append(thumb, text, actions);
@@ -599,7 +511,7 @@ export class PicturesPanel {
       for (const other of this.slots) {
         if (other.id === slot.id) continue;
         menu.append(button(this.label(other.id), () => {
-          this.swap(slot.id, other.id);
+          swapSides(this.state, slot.id, other.id);
           this.moving = null;
           this.render();
           this.changed();
@@ -624,8 +536,8 @@ export class PicturesPanel {
       const [kind, id] = data.split(':');
       if (kind === 'photo') {
         const photo = this.library.find((p) => p.id === id);
-        if (photo) this.place(slot.id, photo);
-      } else if (kind === 'slot' && id !== slot.id) this.swap(id, slot.id);
+        if (photo) placePhoto(this.state, slot.id, photo);
+      } else if (kind === 'slot' && id !== slot.id) swapSides(this.state, id, slot.id);
       this.render();
       this.changed();
     });
@@ -647,7 +559,7 @@ export class PicturesPanel {
       c.width = c.height = photo.thumbnail.width;
       c.getContext('2d')!.putImageData(photo.thumbnail, 0, 0);
       item.append(c);
-      const used = [...this.placements.entries()].filter(([, p]) => p.photo === photo).map(([id]) => this.label(id));
+      const used = sidesUsing(this.state, photo).map(id => this.label(id));
       if (used.length) {
         const tag = document.createElement('span');
         tag.className = 'pic-used';
@@ -657,7 +569,7 @@ export class PicturesPanel {
       item.title = photo.name;
       item.setAttribute('aria-label', used.length ? `${photo.name}, ${used.join(', ')}` : photo.name);
       item.addEventListener('click', () => {
-        this.place(slot.id, photo);
+        placePhoto(this.state, slot.id, photo);
         this.choosing = null;
         this.render();
         this.changed();

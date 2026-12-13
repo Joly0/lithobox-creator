@@ -167,10 +167,3 @@ export function button(label: string, onClick: () => void, kind = '', title = ''
 
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const wrap = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
-
-/** A stored crop and tone, with anything missing or of the wrong type back at its default. */
-export function cleanEdit(e: Partial<PictureEdit>): PictureEdit {
-  const out: PictureEdit = { ...DEFAULT_EDIT };
-  for (const k of Object.keys(out) as (keyof PictureEdit)[]) if (typeof e[k] === typeof out[k]) (out as unknown as Record<string, unknown>)[k] = e[k];
-  return out;
-}
