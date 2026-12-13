@@ -14,6 +14,18 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-13',
+    items: [
+      {
+        en: 'Empty parts no longer appear in the parts list or in your STL and 3MF downloads.',
+        de: 'Leere Teile erscheinen nicht mehr in der Teileliste oder in deinen STL- und 3MF-Dateien.',
+        fr: 'Les pièces vides ne figurent plus dans la liste des pièces ni dans vos fichiers STL et 3MF.',
+        es: 'Las piezas vacías ya no aparecen en la lista de piezas ni en tus archivos STL y 3MF.',
+        it: 'I pezzi vuoti non compaiono più nell’elenco dei pezzi né nei file STL e 3MF.',
+      },
+    ],
+  },
+  {
     date: '2026-12-12',
     headline: {
       en: 'Downloads now use your latest measurements.',

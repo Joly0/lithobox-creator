@@ -923,6 +923,7 @@
   "export.other": "Other formats",
   "export.busy": "Preparing the download...",
   "export.errPart": "This part is no longer in your design. Choose a part from the updated list.",
+  "export.errEmpty": "This design has no printable parts. Adjust your settings and try again.",
   "export.errBuild": "The download could not be prepared. Your design is unchanged. Try again. If it keeps failing, set Detail to Normal or Draft. (Reason: {error})",
   "export.errFile": "The download file could not be created. Your design is unchanged. Close other tabs to free memory, then try again.",
   "export.toast": "{name} is downloaded. Open it in Bambu Studio, OrcaSlicer or your slicer.",

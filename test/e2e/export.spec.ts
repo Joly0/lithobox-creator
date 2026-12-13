@@ -1,10 +1,71 @@
 // Core feature: exports. Each format downloads a non-empty file, and a changed setting
 // (the picture panel width) is measurable inside the downloaded geometry.
+import type { Page } from '@playwright/test';
+import type { BuildResponse } from '../../src/geometry/worker';
 import { expect, test } from './fixtures';
 import { blockExternals, built, download, loadSamples, modelExtent, open, setNumber, stlExtent, zipEntries, zipText } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await blockExternals(page);
+});
+
+/** Keep the real box geometry and give its lid an empty second-colour text layer. */
+async function emptyBoxLayer(page: Page, emptyAll = false): Promise<void> {
+  await page.addInitScript((emptyAll) => {
+    window.Worker = new Proxy(Worker, {
+      construct(WorkerClass, args: ConstructorParameters<typeof Worker>) {
+        const worker = new WorkerClass(...args);
+        worker.addEventListener('message', ({ data }: MessageEvent<BuildResponse>) => {
+          if (!data.ok) return;
+          const parts = data.result.parts;
+          const lid = parts.find(p => p.id === 'lid');
+          if (!lid) return;
+          const mesh = { positions: new Float32Array(), indices: new Uint32Array() };
+          parts.push({ ...lid, id: 'text-top', object: 'lid', extruder: 2, mesh });
+          if (emptyAll) for (const part of parts) if (!part.preview) part.mesh = mesh;
+        });
+        return worker;
+      },
+    });
+  }, emptyAll);
+}
+
+test('empty lettering is absent from both parts lists and all three box downloads', async ({ page }) => {
+  await emptyBoxLayer(page);
+  await open(page, '/?no3d#s=box');
+  await built(page);
+  await expect(page.locator('#factParts')).toHaveText('2 parts');
+  await expect(page.locator('#printParts')).toHaveText('2 parts');
+  await expect(page.locator('#parts .part')).toHaveText(['Body', 'Lid']);
+
+  const bambu = await download(page, '#export3mf', 'lithobox-box.3mf');
+  const settings = await zipText(bambu, 'Metadata/model_settings.config');
+  expect(settings).toContain('Lid');
+  expect(settings).not.toContain('Text (top)');
+  const plain = await download(page, '#exportPlain', 'lithobox-box-plain.3mf');
+  const model = await zipText(plain, '3D/3dmodel.model');
+  expect(model).toContain('Lid');
+  expect(model).not.toMatch(/Text \(top\)|NaN|Infinity/);
+  const stl = await download(page, '#exportStl', 'lithobox-box-stl.zip');
+  expect(zipEntries(stl)).toEqual(['lithobox-box-body.stl', 'lithobox-box-lid.stl']);
+});
+
+test('a box with no printable parts offers a retry without downloading an empty file', async ({ page }) => {
+  await emptyBoxLayer(page, true);
+  const downloads: string[] = [];
+  page.on('download', file => downloads.push(file.suggestedFilename()));
+  await open(page, '/?no3d#s=box');
+  await built(page);
+  await expect(page.locator('#factParts')).toBeHidden();
+  await expect(page.locator('#parts .part')).toHaveCount(0);
+  await page.locator('#export3mf').click();
+  await expect(page.locator('#statusError')).toContainText('no printable parts');
+  await expect(page.locator('#export3mf')).toBeEnabled();
+  await expect(page.locator('#downloadToast')).toBeHidden();
+  expect(downloads).toEqual([]);
+  await page.locator('#shapes [data-shape=panel]').click();
+  await expect(page.locator('#statusError')).toBeEmpty();
+  await download(page, '#export3mf', 'lithobox-panel.3mf');
 });
 
 test('the Bambu 3MF button downloads a non-empty slicer file', async ({ page }) => {

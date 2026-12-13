@@ -24,11 +24,12 @@ import { COMPACT_QUERY, TABLET_QUERY } from './ui/breakpoints';
 import { replayRestored } from './ui/restore';
 import { printLayout } from './ui/printlayout';
 import { oversizedPart } from './core/printBed';
+import { isPrintablePart } from './core/printObjects';
 import { renderChanges, wireChanges } from './ui/changes';
 import { wireDesign } from './ui/design';
 import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
-import { MissingPartError, save, wireExports, type ExportContext } from './ui/export';
+import { MissingPartError, NoPrintablePartsError, save, wireExports, type ExportContext } from './ui/export';
 import { changedValues, hashFor, readHash } from './ui/hash';
 import { NoViewer, PendingViewer, webglAvailable, type ModelViewer } from './ui/noviewer';
 import type { LampMap } from './ui/lampmaterial';
@@ -773,12 +774,11 @@ function bedIssue(r: BuildResult): Message | null {
 }
 
 /** The size facts under the preview, and the same facts on the Print step. */
-function renderFacts(r: BuildResult, warning: Message | null): void {
+function renderFacts(r: BuildResult, warning: Message | null, parts: number): void {
   // most shapes report the outer size; a plain flat picture only has its panel size
   const outer = r.info.find((m) => m.key === 'info.outer')?.vars;
   const panel = r.info.find((m) => m.key === 'info.panel')?.vars;
   const size = outer ? `${outer.x} × ${outer.y} × ${outer.z} mm` : panel ? `${panel.w} × ${panel.h} × ${panel.t} mm` : '';
-  const parts = r.parts.filter((p) => !p.preview && !p.printOnly).length;
   const partsText = parts === 1 ? t('export.part', { n: parts }) : t('export.parts', { n: parts });
   const bedText = warning ? t(warning.key, warning.vars) : t('export.fitsBed', { bed: bedLabel() });
   const hasSize = size !== '';
@@ -814,7 +814,9 @@ function renderInfo(r: BuildResult): void {
   const warnings = profile ? r.warnings.filter((w) => w.key !== 'warn.bed') : r.warnings;
   const issue = bedIssue(r);
   const allWarnings = issue && !warnings.includes(issue) ? [...warnings, issue] : warnings;
-  renderFacts(r, issue);
+  const printable = r.parts.filter(isPrintablePart);
+  const listed = printable.filter(p => !p.printOnly);
+  renderFacts(r, issue, listed.length);
   warningCount = allWarnings.length;
   renderExportLabel();
   const warnBadge = $('exportWarn');
@@ -828,7 +830,7 @@ function renderInfo(r: BuildResult): void {
   }
   // support fins only stay a separate part in the slicer 3MF (see supports.ts): a note for the
   // other formats in this menu, not a warning, since the main download is fine
-  const notes = r.parts.some((p) => p.id.endsWith('-fins')) ? [{ key: 'warn.finsMerged' }, ...r.info] : r.info;
+  const notes = printable.some((p) => p.id.endsWith('-fins')) ? [{ key: 'warn.finsMerged' }, ...r.info] : r.info;
   for (const i of notes) {
     const li = document.createElement('li');
     li.textContent = t(i.key, 'vars' in i ? i.vars : undefined);
@@ -849,7 +851,7 @@ function renderInfo(r: BuildResult): void {
   }
   const parts = $('parts');
   parts.replaceChildren();
-  for (const p of r.parts.filter((p) => !p.preview && !p.printOnly)) {
+  for (const p of listed) {
     const b = document.createElement('button');
     b.className = 'part';
     b.innerHTML = `<span class="sw" style="background:${p.color}"></span>`;
@@ -931,7 +933,9 @@ const downloadStl = wireExports(exportSnapshot, { bambu: $('export3mf'), plain: 
     applyShare();
   },
   failed(err) {
-    downloadFailed(t(err instanceof MissingPartError ? 'export.errPart' : 'export.errFile'));
+    if (err instanceof NoPrintablePartsError) downloadFailed(t('export.errEmpty'));
+    else if (err instanceof MissingPartError) downloadFailed(t('export.errPart'));
+    else downloadFailed(t('export.errFile'));
   },
 });
 // shortcut: counts the click, also in the rare case the build fails and nothing downloads

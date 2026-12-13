@@ -1,5 +1,6 @@
 // The print view's layout and the floor the viewer draws its grid on, without three.js so
 // every shape can be tested: parts stand on z = 0 both assembled and laid out for printing.
+import { groupPrintableParts } from '../core/printObjects';
 import type { PartOutput, Vec3 } from '../core/types';
 import { orientGroup, printMatrix } from '../export/transform';
 
@@ -44,12 +45,11 @@ export function groundLevel(parts: Iterable<PartOutput>): number {
  * view still reads the relief.
  */
 export function printLayout(parts: PartOutput[], bed: [number, number] = [256, 256]): { parts: PartOutput[]; plates: Plate[] } {
-  const groups = new Map<string, PartOutput[]>();
   // a part without triangles would get a plate of its own with nothing on it: left out, but
   // said in the console, as it means something upstream built nothing
   const empty = parts.filter((x) => !x.preview && x.mesh.indices.length === 0);
   if (empty.length) console.warn('print view: parts without geometry left out:', empty.map((x) => x.id).join(', '));
-  for (const p of parts.filter((x) => !x.preview && x.mesh.indices.length > 0)) groups.set(p.object ?? p.id, [...(groups.get(p.object ?? p.id) ?? []), p]);
+  const groups = groupPrintableParts(parts);
   const plates = plateGrid(groups.size, bed);
   const placed: { src: PartOutput; rot: Vec3; t: Vec3 }[] = [];
   [...groups.values()].forEach((group, i) => {

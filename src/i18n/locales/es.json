@@ -923,6 +923,7 @@
   "export.other": "Otros formatos",
   "export.busy": "Preparando...",
   "export.errPart": "Esta pieza ya no forma parte de tu diseño. Elige una pieza de la lista actualizada.",
+  "export.errEmpty": "Este diseño no tiene piezas que se puedan imprimir. Ajusta la configuración y vuelve a intentarlo.",
   "export.errBuild": "No se ha podido preparar la descarga. Tu diseño no ha cambiado. Inténtalo de nuevo. Si sigue fallando, pon Detalle en Normal o Borrador. (Motivo: {error})",
   "export.errFile": "No se ha podido crear el archivo de descarga. Tu diseño no ha cambiado. Cierra otras pestañas para liberar memoria y vuelve a intentarlo.",
   "export.toast": "{name} se ha descargado. Ábrelo en Bambu Studio, OrcaSlicer o tu laminador.",

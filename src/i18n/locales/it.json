@@ -923,6 +923,7 @@
   "export.other": "Altri formati",
   "export.busy": "Preparazione...",
   "export.errPart": "Questo pezzo non fa più parte del tuo modello. Scegli un pezzo dall’elenco aggiornato.",
+  "export.errEmpty": "Questo modello non contiene pezzi stampabili. Modifica le impostazioni e riprova.",
   "export.errBuild": "Non è stato possibile preparare il download. Il progetto resta invariato. Riprova. Se continua a non funzionare, imposta Dettaglio su Normale o Bozza. (Motivo: {error})",
   "export.errFile": "Non è stato possibile creare il file da scaricare. Il progetto resta invariato. Chiudi altre schede per liberare memoria, poi riprova.",
   "export.toast": "{name} è stato scaricato. Aprilo in Bambu Studio, OrcaSlicer o nel tuo slicer.",

@@ -1,14 +1,10 @@
+import { groupPrintableParts } from './printObjects';
 import type { BuildResult } from './types';
 import { bounds, printMatrix } from '../export/transform';
 
 /** Each object has its own plate. Its volumes must fit together, allowing a quarter turn. */
 export function oversizedPart(r: BuildResult, [width, depth]: [number, number]): { x: number; y: number } | null {
-  const groups = new Map<string, typeof r.parts>();
-  for (const p of r.parts.filter((x) => !x.preview && x.mesh.indices.length > 0)) {
-    const key = p.object ?? p.id;
-    groups.set(key, [...(groups.get(key) ?? []), p]);
-  }
-  for (const group of groups.values()) {
+  for (const group of groupPrintableParts(r.parts).values()) {
     const m = printMatrix(group[0].printRotation, [0, 0, 0]);
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const p of group) {

@@ -923,6 +923,7 @@
   "export.other": "Autres formats",
   "export.busy": "Préparation...",
   "export.errPart": "Cette pièce ne fait plus partie de votre modèle. Choisissez une pièce dans la liste mise à jour.",
+  "export.errEmpty": "Ce modèle ne contient aucune pièce imprimable. Modifiez les réglages et réessayez.",
   "export.errBuild": "Le téléchargement n’a pas pu être préparé. Votre modèle reste inchangé. Réessayez. Si l’échec se répète, réglez Détail sur Normal ou Brouillon. (Raison : {error})",
   "export.errFile": "Le fichier à télécharger n’a pas pu être créé. Votre modèle reste inchangé. Fermez d’autres onglets pour libérer de la mémoire, puis réessayez.",
   "export.toast": "{name} a été téléchargé. Ouvrez-le dans Bambu Studio, OrcaSlicer ou votre slicer.",

@@ -1,4 +1,5 @@
 // Turning a build result into files to download: slicer objects, plain 3MF, STL.
+import { groupPrintableParts, isPrintablePart } from '../core/printObjects';
 import type { BuildResult } from '../core/types';
 import { toBambu3mf, type PrintObject } from '../export/bambu3mf';
 import type { StoredProfile } from '../export/profile';
@@ -12,12 +13,7 @@ export type PartName = (id: string) => string;
 
 /** Printable parts grouped into slicer objects (volumes of one object stay together). */
 export function printObjects(r: BuildResult, partName: PartName): (PrintObject & { ids: string[] })[] {
-  const groups = new Map<string, typeof r.parts>();
-  for (const p of r.parts.filter((x) => !x.preview)) {
-    const key = p.object ?? p.id;
-    groups.set(key, [...(groups.get(key) ?? []), p]);
-  }
-  return [...groups.entries()].map(([key, parts]) => {
+  return [...groupPrintableParts(r.parts)].map(([key, parts]) => {
     const pos = orientGroup(parts.map((p) => p.mesh), parts[0].printRotation);
     return {
       name: partName(key),
@@ -85,6 +81,9 @@ export function save(blob: Blob, name: string, notify = true): void {
 /** A part can disappear while a new preview replaces the list of STL files. */
 export class MissingPartError extends Error {}
 
+/** The build completed but has no geometry to download. */
+export class NoPrintablePartsError extends Error {}
+
 export interface ExportContext {
   isCurrent: () => boolean;
   result: Promise<BuildResult | null>;
@@ -123,6 +122,7 @@ export function wireExports(snapshot: () => Promise<ExportContext | null>, butto
       if (!ctx) return;
       const result = await ctx.result;
       if (!result) return;
+      if (!result.parts.some(isPrintablePart)) throw new NoPrintablePartsError();
       await task(ctx, result);
       if (ctx.isCurrent()) outcome.done();
     } catch (err) {
