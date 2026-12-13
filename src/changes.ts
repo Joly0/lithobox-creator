@@ -17,6 +17,20 @@ export const CHANGES: ChangeDay[] = [
     date: '2026-12-13',
     items: [
       {
+        en: 'Your crop now stays in place if you reload the page right after editing a photo.',
+        de: 'Wenn du die Seite direkt nach dem Zuschneiden neu lädst, bleibt der Bildausschnitt erhalten.',
+        fr: 'Vous pouvez recharger la page juste après avoir recadré une photo sans perdre le cadrage.',
+        es: 'Puedes volver a cargar la página justo después de recortar una foto sin perder el recorte.',
+        it: 'Puoi ricaricare la pagina subito dopo aver ritagliato una foto senza perdere il ritaglio.',
+      },
+      {
+        en: 'If you work in two tabs, the last tab to save now keeps its photos and crops together.',
+        de: 'Wenn du in zwei Tabs arbeitest, bleiben die Fotos und Bildausschnitte aus dem Tab erhalten, der zuletzt speichert.',
+        fr: 'Si vous travaillez dans deux onglets, les photos et les cadrages du dernier onglet à enregistrer restent ensemble.',
+        es: 'Si trabajas en dos pestañas, se conservan las fotos y los recortes de la última pestaña que guarde los cambios.',
+        it: 'Se lavori in due schede, si conservano le foto e i ritagli della scheda che salva per ultima.',
+      },
+      {
         en: 'Empty parts no longer appear in the parts list or in your STL and 3MF downloads.',
         de: 'Leere Teile erscheinen nicht mehr in der Teileliste oder in deinen STL- und 3MF-Dateien.',
         fr: 'Les pièces vides ne figurent plus dans la liste des pièces ni dans vos fichiers STL et 3MF.',
