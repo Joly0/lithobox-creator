@@ -7,7 +7,8 @@ import { round } from '../core/shape';
 import { loadPhoto, samplePhoto, type Photo, type Placement } from '../litho/image';
 import { designPhoto, designsFor } from '../litho/designs';
 import { christmasSeason } from './season';
-import { loadPictures, savePictures, type PictureState, type StoredPhoto } from './storage';
+import { loadPictures, type StoredPhoto } from './storage';
+import { PhotoAutosave } from './photoAutosave';
 import { button, pictureEditor, THUMB } from './editor';
 import {
   addAndPlace, addPhotos, clearPhotos, clearSide, createPhotoState, designTargets, placePhoto,
@@ -41,49 +42,22 @@ export class PicturesPanel {
     this.box.className = 'group pictures';
     this.box.open = true;
     host.append(this.box);
-    window.addEventListener('pagehide', () => this.flushSave());
+    window.addEventListener('pagehide', () => this.autosave.flush());
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.flushSave();
+      if (document.hidden) this.autosave.flush();
     });
   }
 
-  private saveTimer = 0;
-  private committed = new Map<string, Blob>();
-  private saving = Promise.resolve();
-  private warned = false;
+  private readonly autosave = new PhotoAutosave(
+    this.state,
+    () => alert(t('pictures.saveFailed')),
+  );
   private slotsReady = false;
   private restoring?: Promise<void>;
 
   private changed(debounce = false): void {
-    this.saveLater();
-    if (!debounce) this.flushSave();
+    this.autosave.schedule(debounce);
     this.onChange();
-  }
-
-  private saveLater(): void {
-    clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => this.flushSave(), 400);
-  }
-
-  private flushSave(): void {
-    if (!this.saveTimer) return;
-    clearTimeout(this.saveTimer);
-    this.saveTimer = 0;
-    const record = (m: Map<string, Placement>): PictureState['slots'] =>
-      Object.fromEntries([...m].map(([id, p]) => [id, { photo: p.photo.id, edit: { ...p.edit } }]));
-    const photos = this.library.map(({ id, name, blob }) => ({ id, name, blob }));
-    const state = { order: photos.map((p) => p.id), slots: record(this.placements), parked: record(this.state.parked) };
-    // Compare against the last committed library, even when a previous save failed.
-    // Moving or cropping a photo only writes metadata.
-    this.saving = this.saving.then(async () => {
-      const current = new Map(photos.map((p) => [p.id, p.blob]));
-      const put = photos.filter((p) => this.committed.get(p.id) !== p.blob);
-      const remove = [...this.committed.keys()].filter((id) => !current.has(id));
-      const ok = await savePictures(put, remove, state);
-      if (ok) this.committed = current;
-      if (!ok && !this.warned) alert(t('pictures.saveFailed'));
-      this.warned = !ok;
-    });
   }
 
   /** Decode once. A slow restore must finish before new library changes can be saved. */
@@ -103,9 +77,9 @@ export class PicturesPanel {
         /* a photo the browser can no longer decode: skip it */
       }
     }
-    this.committed = new Map([...photos].map(([id, p]) => [id, p.blob]));
+    this.autosave.restored(photos.values(), saved.generation);
     restorePhotos(this.state, photos, state);
-    if (this.slotsReady && reconcileSlots(this.state, this.slots)) this.saveLater();
+    if (this.slotsReady && reconcileSlots(this.state, this.slots)) this.autosave.schedule(true);
     this.render();
     this.onChange();
   }
@@ -140,7 +114,7 @@ export class PicturesPanel {
     if (this.slotsReady && key(slots) === key(this.slots)) return;
     this.slotsReady = true;
     this.slots = slots;
-    if (reconcileSlots(this.state, slots)) this.saveLater();
+    if (reconcileSlots(this.state, slots)) this.autosave.schedule(true);
     this.render();
     if (this.placements.size) this.onChange();
   }

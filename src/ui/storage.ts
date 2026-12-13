@@ -44,7 +44,7 @@ export interface PictureState {
 }
 
 /** Keep the version 1 stores and the classic app's 'pictures' record compatible. */
-export async function loadPictures(): Promise<{ photos: StoredPhoto[]; state?: PictureState } | null> {
+export async function loadPictures(): Promise<{ photos: StoredPhoto[]; state?: PictureState; generation: string } | null> {
   const d = await db();
   if (!d) return null;
   return new Promise((resolve) => {
@@ -52,7 +52,7 @@ export async function loadPictures(): Promise<{ photos: StoredPhoto[]; state?: P
       const tx = d.transaction([PHOTOS, KV], 'readonly');
       const photos = tx.objectStore(PHOTOS).getAll();
       const state = tx.objectStore(KV).get('pictures');
-      tx.oncomplete = () => resolve({ photos: photos.result, state: state.result });
+      tx.oncomplete = () => resolve({ photos: photos.result, state: state.result, generation: state.result?.generation ?? '' });
       tx.onabort = () => resolve(null);
     } catch {
       resolve(null);
@@ -60,24 +60,57 @@ export async function loadPictures(): Promise<{ photos: StoredPhoto[]; state?: P
   });
 }
 
-/** A quota error can abort even after every individual request succeeded. */
-export async function savePictures(put: StoredPhoto[], remove: string[], state: PictureState): Promise<boolean> {
+export interface PictureSnapshot {
+  photos: StoredPhoto[];
+  state: PictureState;
+}
+
+interface PhotoDelta {
+  generation: string;
+  put: StoredPhoto[];
+  remove: string[];
+}
+
+/** Return the committed library generation, or null on failure, including a late quota abort. */
+export async function savePictures({ photos, state }: PictureSnapshot, delta?: PhotoDelta): Promise<string | null> {
   const d = await db();
-  if (!d) return false;
+  if (!d) return null;
   return new Promise((resolve) => {
-    let tx: IDBTransaction | undefined;
     try {
-      tx = d.transaction([PHOTOS, KV], 'readwrite');
-      tx.oncomplete = () => resolve(true);
-      tx.onabort = () => resolve(false);
+      const tx = d.transaction([PHOTOS, KV], 'readwrite');
       const store = tx.objectStore(PHOTOS);
-      for (const id of remove) store.delete(id);
-      for (const photo of put) store.put(photo);
-      tx.objectStore(KV).put(state, 'pictures');
+      const kv = tx.objectStore(KV);
+      let generation = delta?.generation ?? '';
+      tx.oncomplete = () => resolve(generation);
+      tx.onabort = () => resolve(null);
+
+      const write = (current?: string) => {
+        try {
+          // Another tab may even have replaced a photo under the same ID. Only
+          // reuse originals checked in this transaction against our last commit.
+          const replace = !delta || !current || current !== delta.generation;
+          if (replace) store.clear();
+          else for (const id of delta.remove) store.delete(id);
+          for (const photo of replace ? photos : delta.put) store.put(photo);
+          if (replace || delta.put.length || delta.remove.length) {
+            generation = crypto.getRandomValues(new Uint32Array(4)).join('-');
+          }
+          // An older tab replaces this record without the optional generation.
+          // The next save then writes its own originals with the matching crops.
+          kv.put({ ...state, generation }, 'pictures');
+          // On page hide we cannot wait for the generation read or auto-commit.
+          if (!delta) tx.commit?.();
+        } catch {
+          // A synchronous error must roll back earlier requests too.
+          tx.abort();
+        }
+      };
+      if (delta) {
+        const check = kv.get('pictures');
+        check.onsuccess = () => write(check.result?.generation);
+      } else write();
     } catch {
-      // A synchronous error while queuing a write must roll back earlier requests too.
-      tx?.abort();
-      resolve(false);
+      resolve(null);
     }
   });
 }
