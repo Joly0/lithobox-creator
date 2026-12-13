@@ -1,4 +1,4 @@
-import { zip } from '../../src/export/zip';
+import { slicerApplication, slicerProfile, slicerSettings } from './compatibility-fixtures';
 import { expect, test } from './fixtures';
 import { blockExternals, built, download, loadSamples, modelExtent, open, zipEntries, zipText } from './helpers';
 
@@ -65,17 +65,23 @@ test('a download during the debounce uses the new dimensions', async ({ page }) 
   expect(modelExtent((await zipText(file, '3D/3dmodel.model'))!)).toBeGreaterThan(245);
 });
 
-test('loading and clearing a rectangular profile immediately updates both bed checks', async ({ page }) => {
+test('a rectangular slicer profile survives reload and is preserved in export', async ({ page }) => {
   await open(page, '/');
   await built(page);
-  const enc = new TextEncoder();
-  const file = await zip([
-    { name: '3D/3dmodel.model', data: enc.encode('<model><metadata name="Application">OrcaSlicer-2.4.2</metadata></model>') },
-    { name: 'Metadata/project_settings.config', data: enc.encode(JSON.stringify({ printable_area: ['0x0', '220x0', '220x100', '0x100'] })) },
-  ]);
-  await page.setInputFiles('#profileFile', { name: 'small.3mf', mimeType: 'application/zip', buffer: Buffer.from(await file.arrayBuffer()) });
+  await page.setInputFiles('#profileFile', { name: 'fixture.3mf', mimeType: 'application/zip', buffer: await slicerProfile() });
   for (const id of ['factBed', 'printBed']) await expect(page.locator('#' + id)).toContainText('larger than your 220 × 100 mm');
   await expect(page.locator('#exportWarn')).not.toHaveAttribute('hidden');
+
+  await page.reload();
+  await built(page);
+  for (const id of ['factBed', 'printBed']) await expect(page.locator('#' + id)).toContainText('larger than your 220 × 100 mm');
+  for (const name of ['Fixture printer 0.4', '0.20 mm Standard', 'Fixture PLA White, Fixture PLA Black']) {
+    await expect(page.locator('#profileInfo')).toContainText(name);
+  }
+  const exported = await download(page, '#export3mf', 'lithobox-box.3mf');
+  expect(await zipText(exported, '3D/3dmodel.model')).toContain(`<metadata name="Application">${slicerApplication}</metadata>`);
+  expect(await zipText(exported, 'Metadata/project_settings.config')).toBe(slicerSettings);
+
   await page.evaluate(() => document.getElementById('profileClear')!.click());
   for (const id of ['factBed', 'printBed']) await expect(page.locator('#' + id)).toHaveText('Fits a 256 mm bed');
   await expect(page.locator('#exportWarn')).toBeHidden();
