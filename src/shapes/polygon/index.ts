@@ -12,7 +12,7 @@ import { applyFrontText, cableCuts, cableSlot, type CableSlot, frontText, lampCu
 import { ensureFont } from '../../geometry/text';
 import { buildPowerTray, PILLAR, powerFit, POWER_LIMITS, POWER_WARNS, POWER_LEDGE, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo } from '../common/power';
 import { applyLidJoint, jointGeometry, type JointGeometry, jointLayout, type JointLayout, type LatchFace, snapTabs, type Socket, TOP_SKIN, topLidNeeds } from '../common/lid';
-import { polygonGroups } from './params';
+import { polygonGroups, polygonPanels, type PolygonPanelValues } from './params';
 
 const COLORS = { body: '#c9ccd3', lid: '#e9a23b', power: '#9aa3b5', panel: '#fff4dc', lamp: '#8fb7ff', text: '#3b4150' };
 
@@ -62,10 +62,9 @@ export const sideAngle = (i: number, n: number) => -Math.PI / 2 + (i * 2 * Math.
 
 export function polygonLayout(p: ParamValues): PolygonLayout {
   const warnings: Message[] = [];
-  const n = Number(p.sides) || 6;
+  const { sides, panelWidth: panelW, panelHeight: panelH } = polygonPanels(p);
+  const n = Number(sides);
   const phi = Math.PI / n;
-  const panelW = num(p, 'panelWidth');
-  const panelH = num(p, 'panelHeight');
   const thick = num(p, 'panelThickness');
   const gap = num(p, 'slotClearance') / 2;
   const wgap = num(p, 'slotWidthClearance') / 2;
@@ -313,7 +312,7 @@ export const polygonShape: ShapeDefinition = {
     { id: 'small', values: { sides: '6', panelWidth: 60, panelHeight: 80 } },
     { id: 'medium', values: { sides: '6', panelWidth: 80, panelHeight: 100 } },
     { id: 'lantern', values: { sides: '8', panelWidth: 70, panelHeight: 150 } },
-  ],
+  ] satisfies { id: string; values: Partial<PolygonPanelValues> }[],
   validate: (p) => polygonLayout(p).warnings,
   limits: [
     ...POWER_LIMITS,

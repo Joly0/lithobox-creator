@@ -1,9 +1,31 @@
 import { formatParam } from '../../core/format';
-import type { ParamGroup } from '../../core/types';
+import type { NumberParam, ParamGroup, SelectParam } from '../../core/types';
 import { boxGroups } from '../box/params';
 import { always, clearanceGroup, fromBox } from '../common/params';
 
-export const SIDES = ['3', '5', '6', '8'];
+// Keep the local keys and options literal before the shared groups widen them to ParamDef.
+const sideCount = { key: 'sides', type: 'select', default: '6', options: ['3', '5', '6', '8'] } as const satisfies SelectParam;
+const width = { key: 'panelWidth', type: 'number', default: 80, min: 30, max: 250, step: 0.5, unit: 'mm' } as const satisfies NumberParam;
+const height = { key: 'panelHeight', type: 'number', default: 100, min: 30, max: 300, step: 0.5, unit: 'mm' } as const satisfies NumberParam;
+export const SIDES = sideCount.options;
+
+type PanelParam = typeof sideCount | typeof width | typeof height;
+export type PolygonPanelValues = {
+  [D in PanelParam as D['key']]: D extends SelectParam ? D['options'][number] : number;
+};
+
+/** Layout also runs while sanitize is settling limits, so read just these fields without restarting it. */
+export function polygonPanels(p: Record<string, unknown>): PolygonPanelValues {
+  const dimension = (def: NumberParam) => {
+    const v = p[def.key];
+    return typeof v === 'number' && Number.isFinite(v) ? Math.min(def.max, Math.max(def.min, v)) : def.default;
+  };
+  return {
+    [sideCount.key]: SIDES.find((s) => s === p[sideCount.key]) ?? sideCount.default,
+    [width.key]: dimension(width),
+    [height.key]: dimension(height),
+  };
+}
 
 const group = (id: string) => boxGroups.find((g) => g.id === id)!;
 const box = (...keys: string[]) => keys.map((k) => fromBox(k, always));
@@ -12,10 +34,10 @@ export const polygonGroups: ParamGroup[] = [
   {
     id: 'panels',
     params: [
-      { key: 'sides', type: 'select', default: '6', options: SIDES },
+      sideCount,
       formatParam,
-      { key: 'panelWidth', type: 'number', default: 80, min: 30, max: 250, step: 0.5, unit: 'mm' },
-      { key: 'panelHeight', type: 'number', default: 100, min: 30, max: 300, step: 0.5, unit: 'mm' },
+      width,
+      height,
       ...box('panelThickness', 'slotEngage'),
     ],
   },

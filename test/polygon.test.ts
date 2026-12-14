@@ -1,12 +1,66 @@
-import { describe, expect, it } from 'vitest';
-import { defaultValues, sanitize } from '../src/core/shape';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { defaultValues, matchingPreset, sanitize } from '../src/core/shape';
 import type { MeshData } from '../src/core/types';
+import { readProject, writeProject } from '../src/export/project';
 import { loadKernel, withScope, type Kernel } from '../src/geometry/kernel';
 import { polygonLayout, polygonShape } from '../src/shapes/polygon';
-import { SIDES } from '../src/shapes/polygon/params';
+import { polygonPanels, SIDES, type PolygonPanelValues } from '../src/shapes/polygon/params';
 import { LID_JOINTS } from '../src/shapes/box/params';
+import { hashFor, readHash } from '../src/ui/hash';
 
 const solid = (k: Kernel, m: MeshData) => new k.Manifold(new k.wasm.Mesh({ numProp: 3, vertProperties: m.positions, triVerts: m.indices }));
+
+describe('polygon panel settings', () => {
+  it('keeps the exact panel keys and side choices, with editable numeric dimensions', () => {
+    const panels = polygonPanels({});
+    expectTypeOf(panels).toEqualTypeOf<{ sides: '3' | '5' | '6' | '8'; panelWidth: number; panelHeight: number }>();
+    expect(panels).toEqual({ sides: '6', panelWidth: 80, panelHeight: 100 });
+  });
+
+  it('rejects invalid polygon preset keys and values at compile time', () => {
+    type Values = Partial<PolygonPanelValues>;
+    expectTypeOf<'panelHieght'>().not.toExtend<keyof Values>();
+    expectTypeOf<{ sides: 8 }>().not.toExtend<Values>();
+    expectTypeOf<{ sides: '7' }>().not.toExtend<Values>();
+    expectTypeOf<{ panelWidth: '70' }>().not.toExtend<Values>();
+    expectTypeOf<{ panelHeight: boolean }>().not.toExtend<Values>();
+  });
+
+  it('keeps all preset values and restores the lantern with shared settings from links and projects', async () => {
+    const lantern = { sides: '8', panelWidth: 70, panelHeight: 150 };
+    expect(polygonShape.presets).toEqual([
+      { id: 'small', values: { sides: '6', panelWidth: 60, panelHeight: 80 } },
+      { id: 'medium', values: { sides: '6', panelWidth: 80, panelHeight: 100 } },
+      { id: 'lantern', values: lantern },
+    ]);
+    const params = { ...lantern, panelThickness: 3.5, topPanel: true };
+    const link = readHash('#' + hashFor('polygon', params));
+    const { project } = await readProject(await writeProject({ shape: 'polygon', params, photos: [], slots: {} }));
+    for (const input of [link.params, project.params]) {
+      const p = sanitize(polygonShape, input);
+      expect(p).toMatchObject(params);
+      expect(matchingPreset(polygonShape, p)?.id).toBe('lantern');
+      expect(polygonLayout(p)).toMatchObject({ n: 8, panelW: 70, panelH: 150, thick: 3.5 });
+    }
+  });
+
+  it('preserves defaults and bounds for malformed settings in links and projects', async () => {
+    const params = { sides: 8, panelWidth: 999, panelHeight: '150', obsolete: true };
+    const link = readHash('#' + hashFor('polygon', params));
+    const { project } = await readProject(await writeProject({ shape: 'polygon', params, photos: [], slots: {} }));
+    for (const input of [link.params, project.params]) {
+      const p = sanitize(polygonShape, input);
+      expect(p).toMatchObject({ sides: '6', panelWidth: 250, panelHeight: 100 });
+      expect(p).not.toHaveProperty('obsolete');
+      expect(polygonLayout(p)).toMatchObject({ n: 6, panelW: 250, panelH: 100 });
+    }
+  });
+
+  it('checks the panel fields even when layout is called directly', () => {
+    const p = { ...defaultValues(polygonShape), sides: '7', panelWidth: 64.5, panelHeight: Infinity };
+    expect(polygonLayout(p)).toMatchObject({ n: 6, panelW: 64.5, panelH: 100 });
+  });
+});
 
 describe('polygon lamp', () => {
   for (const sides of SIDES)
