@@ -1,6 +1,5 @@
 # Builds the site and publishes it to GitHub Pages on every push to main.
-# Pull requests (including Dependabot's) only run the unit tests, the browser
-# suite and the build; they never deploy.
+# Pull requests (including Dependabot's) run checks and builds without deploying.
 name: Deploy to GitHub Pages
 
 on:
@@ -20,6 +19,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Feedback tooling pilot
+  # Show failures on every pull request, including grouped Dependabot updates.
+  # Keep this check optional in branch rules while the pilot runs. Deployment
+  # depends only on build, so this job cannot block a Pages release.
+  tooling:
+    if: github.event_name == 'pull_request'
+    # Match the build runner. Change both jobs together if the project
+    # requires a different operating system or runner image.
+    runs-on: ubuntu-latest
+    # The checks only read the checkout. Keep Pages deployment permissions
+    # out of this job unless its responsibilities change.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # Use the same Node major as the build. Update both together
+          # when switching the project to a new runtime.
+          node-version: 26
+          # Cache npm downloads by lockfile. Change this setting if the
+          # package manager changes. npm ci still installs the locked tools.
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      # Report lint results even when a formatter update changes the output.
+      # Keep cancellation effective if a newer push supersedes this run.
+      - if: ${{ !cancelled() }}
+        run: npm run lint -- --format github
+
   build:
     runs-on: ubuntu-latest
     steps:
