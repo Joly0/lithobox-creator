@@ -173,11 +173,7 @@ export function wireFeedback(shape: () => string): void {
     );
     $('feedbackShotAdd').hidden = shots.length >= MAX_SHOTS;
   };
-  let preparing = 0;
-  const addShots = async (files: Iterable<Blob>) => {
-    if (form.inert) return;
-    preparing++;
-    send.disabled = true;
+  const prepareShots = async (files: Iterable<Blob>) => {
     for (const file of files) {
       if (shots.length >= MAX_SHOTS) break;
       if (!file.type.startsWith('image/')) continue;
@@ -189,12 +185,26 @@ export function wireFeedback(shape: () => string): void {
       }
     }
     renderShots();
-    send.disabled = --preparing > 0;
+  };
+  let preparing = 0;
+  const addShots = (files: Iterable<Blob>) => {
+    if (form.inert) return;
+    preparing++;
+    send.disabled = true;
+    prepareShots(files)
+      .finally(() => {
+        send.disabled = --preparing > 0;
+      })
+      .catch((error) => {
+        // Never send new pictures if their previews could not be displayed.
+        shots.splice(list.childElementCount);
+        console.error('Could not prepare feedback screenshots', error);
+      });
   };
   const picker = $('feedbackShotFile') as HTMLInputElement;
   $('feedbackShotAdd').addEventListener('click', () => picker.click());
   picker.addEventListener('change', () => {
-    void addShots([...(picker.files ?? [])]);
+    addShots([...(picker.files ?? [])]);
     picker.value = '';
   });
   // Ctrl+V with a picture on the clipboard, anywhere in the dialog
@@ -202,7 +212,7 @@ export function wireFeedback(shape: () => string): void {
     const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith('image/'));
     if (!files.length) return;
     e.preventDefault();
-    void addShots(files);
+    addShots(files);
   });
 
   $('feedbackOpen').addEventListener('click', () => {
@@ -230,8 +240,7 @@ export function wireFeedback(shape: () => string): void {
     if (e.target === dialog) dialog.close();
   });
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  const submitForm = async () => {
     if (shots.some((shot) => shot.size > MAX_IMAGE)) {
       label($('feedbackError'), 'feedback.tooLarge');
       $('feedbackError').hidden = false;
@@ -247,5 +256,14 @@ export function wireFeedback(shape: () => string): void {
     renderShots();
     form.hidden = true;
     thanks.hidden = false;
+  };
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitForm().catch((error) => {
+      // The sender handles delivery errors. A UI failure can also occur after success.
+      form.inert = false;
+      send.disabled = false;
+      console.error('Could not update the feedback form', error);
+    });
   });
 }
