@@ -1,0 +1,24 @@
+{
+  // Pilot scope
+  // Turn off the default correctness checks. Enable the category only
+  // after reviewing its additional diagnostics on the pilot files.
+  "categories": { "correctness": "off" },
+
+  // TypeScript rules
+  "rules": {
+    // Mark imports used only as types. Change the preference if runtime
+    // imports become necessary even for type-only references.
+    "typescript/consistent-type-imports": ["error", {
+      "prefer": "type-imports",
+      // Keep mixed imports together when fixing a missing marker.
+      // Use separate-type-imports to split the declarations instead.
+      "fixStyle": "inline-type-imports"
+    }],
+    // Require rejection handling even when a caller discards the result.
+    // Enable ignoreVoid only if bare void becomes an accepted opt-out.
+    "typescript/no-floating-promises": ["error", { "ignoreVoid": false }],
+    // Flag promises returned to callers that expect void, including DOM listeners.
+    // Narrow this only for callers known to handle async callbacks.
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": true }]
+  }
+}

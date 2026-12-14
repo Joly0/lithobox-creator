@@ -12,7 +12,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test -c test/e2e/playwright.config.ts",
     "typecheck": "tsc --noEmit",
-    "render:shapes": "node scripts/render-shapes.ts"
+    "render:shapes": "node scripts/render-shapes.ts",
+    "format:check": "prettier --config scripts/prettier.mjs --check src/ui/feedback.ts",
+    "lint": "oxlint --config scripts/oxlint.jsonc --type-aware src/ui/feedback.ts"
   },
   "dependencies": {
     "manifold-3d": "3.5.5",
@@ -25,6 +27,9 @@
     "@types/opentype.js": "^1.3.10",
     "@types/three": "0.187.0",
     "marked": "^18.4.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.2",
     "typescript": "7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"
