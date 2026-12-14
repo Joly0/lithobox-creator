@@ -4,13 +4,13 @@ import { allParams, defaultValues, matchingPreset, round, sanitize, settleLimits
 import { track } from './track';
 import type { BuildResult, Message, ParamValues } from './core/types';
 import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from './export/profile';
-import { PROJECT_EXT, PROJECT_LIMITS, ProjectError, readProject, writeProject } from './export/project';
 import { BuildCoordinator } from './geometry/buildCoordinator';
 import { detectLanguage, languageFromPath, languages, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
 import { shapeFromPath, shapePageFromPath, shapePagePath } from './i18n/pages';
 import { getShape, resolveShapeId, shapes } from './shapes';
 import { ParamPanel } from './ui/panel';
 import { PicturesPanel } from './ui/pictures';
+import { wireProject } from './ui/project';
 import { PresetChips, ShapePicker } from './ui/shapepicker';
 import { CHRISTMAS, ChristmasRow } from './ui/christmas';
 import { christmasSeason } from './ui/season';
@@ -29,7 +29,7 @@ import { renderChanges, wireChanges } from './ui/changes';
 import { wireDesign } from './ui/design';
 import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
-import { MissingPartError, NoPrintablePartsError, save, wireExports, type ExportContext } from './ui/export';
+import { MissingPartError, NoPrintablePartsError, wireExports, type ExportContext } from './ui/export';
 import { changedValues, hashFor, readHash } from './ui/hash';
 import { NoViewer, PendingViewer, webglAvailable, type ModelViewer } from './ui/noviewer';
 import type { LampMap } from './ui/lampmaterial';
@@ -903,7 +903,6 @@ function hideDownloadToast(): void {
   $('downloadStatus').textContent = '';
 }
 $('toastClose').addEventListener('click', hideDownloadToast);
-$('printSave').addEventListener('click', () => $('saveProject').click());
 
 // ------------------------------------------------------------ phone layout
 
@@ -1069,55 +1068,13 @@ try {
 applyShare();
 
 // ------------------------------------------------------------ project file
-// One .lithobox file with the settings and the placed photos: a backup, or a design to send.
-$('saveProject').addEventListener('click', async () => {
-  // a project save is no download: an earlier "downloaded" note must not stand for it
-  hideDownloadToast();
-  try {
-    await pictures.restore();
-    if (!await preview.wait()) return;
-    const name = baseName();
-    const { photos, slots } = pictures.snapshot();
-    // Do not offer a project file that the app would refuse to reopen.
-    const large = photos.find(p => p.blob.size > PROJECT_LIMITS.photoBytes);
-    if (large) {
-      alert(t('project.errSavePhoto', { name: large.name, max: PROJECT_LIMITS.photoBytes / (1 << 20) }));
-      return;
-    }
-    save(await writeProject({ shape: shape.id, params: { ...values }, photos, slots }), `${name}${PROJECT_EXT}`, false);
-  } catch (err) {
-    // packing the photos or handing the file over failed; the design itself is untouched
-    console.error(err);
-    alert(t('project.errSave'));
-  }
-});
-$('projectOpen').addEventListener('click', () => $<HTMLInputElement>('projectFile').click());
-$<HTMLInputElement>('projectFile').addEventListener('change', async (e) => {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-  let read: Awaited<ReturnType<typeof readProject>>;
-  try {
-    read = await readProject(file);
-  } catch (err) {
-    alert(t(err instanceof ProjectError ? err.message : 'project.errInvalid'));
-    return;
-  }
-  const { project } = read;
-  const resolved = resolveShapeId(project.shape, project.params);
-  if (!shapes.some((s) => s.id === resolved.id)) {
-    alert(t('project.errShape'));
-    return;
-  }
-  await pictures.restore();
-  const defs = defaultValues(shape);
-  const hasWork = pictures.library.length > 0 || Object.entries(values).some(([k, v]) => defs[k] !== v);
-  if (hasWork && !confirm(t('project.replaceConfirm'))) return;
-  // Keep the old design intact during decoding, then switch photos and settings together.
-  const failed = await pictures.replace(project.photos, project.slots);
-  setShape(resolved.id, resolved.values);
-  if (read.missing + failed) alert(t('project.photosMissing', { n: read.missing + failed }));
+wireProject({
+  pictures,
+  waitForPreview: () => preview.wait(),
+  currentDesign: () => ({ shape, values }),
+  setShape,
+  baseName,
+  hideDownloadToast,
 });
 
 // ------------------------------------------------------------ language

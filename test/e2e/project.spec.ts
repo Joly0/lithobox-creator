@@ -46,13 +46,36 @@ test('a saved project reopens with its settings and pictures', async ({ page, br
   await second.close();
 });
 
-// Synthetic project files the app must refuse as a whole, before asking to replace anything.
+// Build a panel project with a controlled photo list for replacement and validation checks.
 const en = JSON.parse(readFileSync(new URL('../../src/i18n/locales/en.json', import.meta.url), 'utf8')) as Record<string, string>;
 const handMade = async (photos: unknown[], files: { name: string; data: Uint8Array }[]) =>
   Buffer.from(await (await zip([
     { name: 'project.json', data: new TextEncoder().encode(JSON.stringify({ format: 'lithobox', version: 1, shape: 'panel', params: {}, photos, slots: {} })) },
     ...files,
   ])).arrayBuffer());
+
+test('cancelling replacement keeps edited settings and allows opening the same file again', async ({ page }) => {
+  await open(page, '/?no3d');
+  await built(page);
+  await setNumber(page, 'panelWidth', 123.5);
+  const file = { name: 'panel.lithobox', mimeType: 'application/octet-stream', buffer: await handMade([], []) };
+  const dialogs: string[] = [];
+  page.on('dialog', async (dialog) => {
+    dialogs.push(dialog.message());
+    if (dialogs.length === 1) await dialog.dismiss();
+    else await dialog.accept();
+  });
+
+  await page.setInputFiles('#projectFile', file);
+  await expect.poll(() => dialogs).toEqual([en['project.replaceConfirm']]);
+  await expect(page.locator('#projectFile')).toHaveValue('');
+  await expect(page.locator('#shapes [data-shape="box"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#p-panelWidth')).toHaveValue('123.5');
+
+  await page.setInputFiles('#projectFile', file);
+  await expect(page.locator('#shapes [data-shape="panel"]')).toHaveAttribute('aria-checked', 'true');
+  expect(dialogs).toEqual([en['project.replaceConfirm'], en['project.replaceConfirm']]);
+});
 
 test('a refused project leaves the current design and photos as they were', async ({ page }) => {
   const dialogs: string[] = [];

@@ -37,10 +37,14 @@ for (const first of ['geometry', 'photos']) {
     await open(page, '/#s=panel');
     if (first === 'geometry') await built(page);
     else await expect(page.locator('.pic-cell')).toHaveCount(count);
-    await page.evaluate(() => window.dispatchEvent(new Event('release')));
-    await expect(page.locator('.pic-row:not(.empty)')).toHaveCount(1);
-
+    // Click Save while either photo restoration or the first preview is still pending.
+    await page.evaluate(() => {
+      document.getElementById('saveProject')!.addEventListener('click', () => {
+        setTimeout(() => window.dispatchEvent(new Event('release')), 0);
+      }, { once: true });
+    });
     const file = await download(page, '#saveProject', 'lithobox-panel.lithobox');
+    await expect(page.locator('.pic-row:not(.empty)')).toHaveCount(1);
     const manifest = JSON.parse((await zipText(file, 'project.json'))!);
     expect(Object.keys(manifest.slots)).toEqual(['front']);
     expect(manifest.photos).toHaveLength(1);
