@@ -65,6 +65,35 @@ test('a download during the debounce uses the new dimensions', async ({ page }) 
   expect(modelExtent((await zipText(file, '3D/3dmodel.model'))!)).toBeGreaterThan(245);
 });
 
+test('a waiting download follows an edit made while the worker builds the first preview', async ({ page }) => {
+  await open(page, '/?no3d');
+  await built(page);
+  await page.evaluate(() => {
+    const input = document.getElementById('p-panelWidth') as HTMLInputElement;
+    function resize(width: number) {
+      input.value = String(width);
+      input.dispatchEvent(new Event('change'));
+    }
+    document.getElementById('exportPlain')!.addEventListener('click', () => {
+      resize(190);
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = new Proxy(post, {
+        apply(target, worker, args) {
+          const result = Reflect.apply(target, worker, args);
+          if (args[0]?.params?.panelWidth === 190) {
+            Worker.prototype.postMessage = post;
+            // The first job is in flight. Its reply cannot run until after this edit.
+            resize(250);
+          }
+          return result;
+        },
+      });
+    }, { capture: true, once: true });
+  });
+  const file = await download(page, '#exportPlain', 'lithobox-box-plain.3mf');
+  expect(modelExtent((await zipText(file, '3D/3dmodel.model'))!)).toBeGreaterThan(245);
+});
+
 test('a rectangular slicer profile survives reload and is preserved in export', async ({ page }) => {
   await open(page, '/');
   await built(page);

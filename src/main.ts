@@ -5,7 +5,7 @@ import { track } from './track';
 import type { BuildResult, Message, ParamValues } from './core/types';
 import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from './export/profile';
 import { PROJECT_EXT, PROJECT_LIMITS, ProjectError, readProject, writeProject } from './export/project';
-import { GeometryClient } from './geometry/client';
+import { BuildCoordinator } from './geometry/buildCoordinator';
 import { detectLanguage, languageFromPath, languages, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
 import { shapeFromPath, shapePageFromPath, shapePagePath } from './i18n/pages';
 import { getShape, resolveShapeId, shapes } from './shapes';
@@ -15,7 +15,7 @@ import { PresetChips, ShapePicker } from './ui/shapepicker';
 import { CHRISTMAS, ChristmasRow } from './ui/christmas';
 import { christmasSeason } from './ui/season';
 import { loadLastShape, loadSettings, saveSettings } from './ui/storage';
-import { colourPicture, evenLight, inColour, photoSlots, pictureArea, PREVIEW_RES, QUALITY_RES, stitchRound, thinnest } from './litho/build';
+import { colourPicture, evenLight, inColour, photoSlots, pictureArea, PREVIEW_RES, stitchRound, thinnest } from './litho/build';
 import { photoBitmaps, SampleCache } from './litho/photoCache';
 import { sampleLuminance, sampleSize } from './litho/image';
 import { triangleEstimate, type Luminance } from './litho/mesh';
@@ -60,7 +60,6 @@ const pageValues = !fromLink.shape && fromPage?.shape === initial.id ? fromPage.
 let values = sanitize(shape, hasLink ? { ...pageValues, ...initial.values } : { ...storedValues(shape.id), ...pageValues, ...initial.values });
 /** The values as last built: a 'custom' picture format keeps their proportions. */
 let before: ParamValues = { ...values };
-let last: BuildResult | null = null;
 /** Re-centre the camera after the next build (set when the size jumps). */
 let reframe = false;
 
@@ -119,7 +118,7 @@ function showNoViewer(): void {
         noViewer?.remove();
         noViewer = null;
         document.body.classList.remove('no-3d');
-        if (last) viewer.setParts(last.parts);
+        if (preview.last) viewer.setParts(preview.last.parts);
         viewer.setExplode(+$<HTMLInputElement>('explode').value);
         viewer.setSection($<HTMLInputElement>('section').checked);
         viewer.setEdges($<HTMLInputElement>('edges').checked);
@@ -140,38 +139,28 @@ void startViewer().then((ok) => {
 });
 const status = $('status');
 const statusError = $('statusError');
-// Changes invalidate the preview immediately, including during the debounce window.
-// A replacement request inherits the waiters of a superseded one.
-let revision = 0;
 // A background refinement can finish while the user is retrying a failed export.
 let exportErrorRevision: number | undefined;
-let ready: Promise<boolean> = Promise.resolve(false);
-let finishPreview: ((ok: boolean) => void) | undefined;
 
-async function currentPreview(): Promise<boolean> {
-  await pictures.restore();
-  while (true) {
-    const requested = revision;
-    const ok = await ready;
-    if (requested === revision) return ok;
-  }
-}
-
-const client = new GeometryClient(
-  (r, ms, res, builtRevision) => {
-    if (builtRevision !== revision) return;
-    last = r;
-    lastRes = res ?? PREVIEW_RES;
+const preview = new BuildCoordinator({
+  get shape() { return shape.id; },
+  get params() { return values; },
+  get hasPictures() { return pictures.placements.size > 0; },
+  pictureGrids,
+  writeHash,
+}, {
+  busy(active) {
+    document.body.classList.toggle('busy', active);
+  },
+  setPreview(r, printView) {
     if (!printView) viewer.setParts(r.parts);
     pictures.setSlots(photoSlots(r.slots, values).map((s) => ({ id: s.id, width: s.width, height: s.height, outline: s.slot.outline, margin: values.lithoMargin as number, kind: s.slot.kind })));
-    // A changed slot layout can request another build with newly assigned photos.
-    if (builtRevision === revision) {
-      pruneGrids();
-      void updateLampMaps();
-      finishPreview?.(true);
-      finishPreview = undefined;
-      if (printView) void showPrintView();
-    }
+  },
+  ready() {
+    pruneGrids();
+    void updateLampMaps();
+  },
+  built(r, ms, lastRes) {
     // a Christmas card's design, once the sides it fits are built (an earlier build may still come in)
     if (pendingDesign && pictures.slotsFit(pendingDesign)) {
       const d = pendingDesign;
@@ -189,92 +178,27 @@ const client = new GeometryClient(
     // say whether the relief shown is the quick sketch or the chosen detail
     const fine = lastRes < PREVIEW_RES && r.parts.some((p) => p.relief);
     status.textContent = fine ? t('status.builtFine', { ms: Math.round(ms), res: lastRes }) : t('status.built', { ms: Math.round(ms) });
-    if (exportErrorRevision !== revision) statusError.textContent = '';
+    if (exportErrorRevision !== preview.revision) statusError.textContent = '';
     applyShare();
   },
-  previewFailed,
-  (busy) => {
-    workerBusy = busy;
-    updateBusy();
+  failed(message) {
+    exportErrorRevision = undefined;
+    status.textContent = '';
+    statusError.textContent = t('status.error', { error: message ?? t('pictures.loadError') });
+    applyShare();
   },
-);
-
-let workerBusy = false;
-let sampling: symbol | undefined;
-function updateBusy(): void {
-  document.body.classList.toggle('busy', workerBusy || !!sampling);
-}
-
-function previewFailed(err: string, failedRevision: number): void {
-  if (failedRevision !== revision) return;
-  clearTimeout(refineTimer);
-  sampling = undefined;
-  updateBusy();
-  finishPreview?.(false);
-  finishPreview = undefined;
-  exportErrorRevision = undefined;
-  status.textContent = '';
-  statusError.textContent = t('status.error', { error: err });
-  applyShare();
-}
-
-let timer = 0;
-let refineTimer = 0;
-/** Grid of the relief now shown (the coarse preview grid or the chosen detail). */
-let lastRes = PREVIEW_RES;
-/** After the last change, wait this long and then show the relief at the chosen detail. */
-const REFINE_DELAY = 500;
+  printing() {
+    status.textContent = t('status.printViewBusy');
+  },
+  showPrint,
+  printFailed,
+  restorePreview,
+});
 
 function rebuild(): void {
-  revision++;
-  printSeq++;
+  preview.rebuild();
   pruneGrids();
-  sampling = undefined;
-  updateBusy();
-  if (!finishPreview) ready = new Promise((resolve) => { finishPreview = resolve; });
   before = { ...values };
-  clearTimeout(timer);
-  clearTimeout(refineTimer);
-  // coarse while editing, so sliders stay quick; the address bar is updated in the same
-  // pause, since browsers limit how often replaceState may be called
-  timer = window.setTimeout(() => {
-    writeHash();
-    void requestPreview();
-  }, 30);
-}
-
-async function requestPreview(resolution?: number): Promise<void> {
-  const requested = revision;
-  const ticket = Symbol();
-  const current = () => sampling === ticket;
-  sampling = ticket;
-  updateBusy();
-  try {
-    const grids = await pictureGrids(resolution ?? PREVIEW_RES, current);
-    if (!current()) return;
-    // Wait for the coarse samples, but arm before posting so a synchronous
-    // worker failure can cancel refinement too.
-    if (!resolution) refineTimer = window.setTimeout(refine, REFINE_DELAY);
-    client.request({ revision, shape: shape.id, params: values, pictures: grids, resolution });
-  } catch {
-    if (current()) previewFailed(t('pictures.loadError'), requested);
-  } finally {
-    if (current()) {
-      sampling = undefined;
-      updateBusy();
-    }
-  }
-}
-
-function detailResolution(): number {
-  return QUALITY_RES[String(values.lithoQuality)] ?? QUALITY_RES.normal;
-}
-
-/** Rebuild once at the chosen detail when editing has paused (the print view does its own). */
-function refine(): void {
-  const res = detailResolution();
-  if (printView || !pictures.placements.size || res >= PREVIEW_RES) return;
-  void requestPreview(res);
 }
 
 // ------------------------------------------------------------ settings panel
@@ -474,7 +398,7 @@ $<HTMLInputElement>('explode').addEventListener('input', (e) => viewer.setExplod
 $<HTMLInputElement>('section').addEventListener('change', (e) => viewer.setSection((e.target as HTMLInputElement).checked));
 /** Hide or show the lithophanes and the lamp; re-applied after every build. */
 function applyGhosts(): void {
-  viewer.setHidden(last ? hiddenParts(last.parts, $<HTMLInputElement>('ghosts').checked, $<HTMLInputElement>('showLamp').checked) : []);
+  viewer.setHidden(preview.last ? hiddenParts(preview.last.parts, $<HTMLInputElement>('ghosts').checked, $<HTMLInputElement>('showLamp').checked) : []);
 }
 $<HTMLInputElement>('ghosts').addEventListener('change', applyGhosts);
 $<HTMLInputElement>('showLamp').addEventListener('change', applyGhosts);
@@ -556,8 +480,6 @@ placeExplode();
 
 // ------------------------------------------------------------ print view
 /** Show the parts as they go to the slicer: print orientation, fins, the chosen detail. */
-let printView = false;
-let printSeq = 0;
 let printError: string | undefined;
 
 function clearPrintError(): void {
@@ -574,47 +496,38 @@ function printBed(): [number, number] {
   return typeof values.bedSize === 'number' ? [values.bedSize, values.bedSize] : [256, 256];
 }
 
-async function showPrintView(): Promise<void> {
-  if (finishPreview) return; // the new preview will refresh the plates
-  const seq = ++printSeq;
-  status.textContent = t('status.printViewBusy');
-  let r: BuildResult | null;
-  try {
-    r = await fullQualityResult();
-  } catch (error) {
-    if (seq !== printSeq || !printView) return;
-    status.textContent = '';
-    if (exportErrorRevision !== revision) {
-      printError = t('status.error', { error: error instanceof Error ? error.message : String(error) });
-      statusError.textContent = printError;
-      applyShare();
-    }
-    return;
+function printFailed(error: string): void {
+  status.textContent = '';
+  if (exportErrorRevision !== preview.revision) {
+    printError = t('status.error', { error });
+    statusError.textContent = printError;
+    applyShare();
   }
-  if (!r || seq !== printSeq || !printView) return;
+}
+
+function showPrint(r: BuildResult): void {
   clearPrintError();
   const { parts, plates } = printLayout(r.parts, printBed());
   viewer.setParts(parts);
   viewer.setPlates(plates);
-  const res = detailResolution();
+  const res = preview.detailResolution;
   const tris = parts.reduce((n, p) => n + p.mesh.indices.length / 3, 0);
   status.textContent = t(r.parts.some((p) => p.relief) ? 'status.printView' : 'status.printViewPlain', { res, tris: Math.round(tris) });
 }
 
+function restorePreview(r: BuildResult): void {
+  clearPrintError();
+  viewer.setPlates(null);
+  viewer.setParts(r.parts);
+  applyGhosts();
+  void updateLampMaps();
+  status.textContent = '';
+}
+
 $<HTMLInputElement>('printView').addEventListener('change', (e) => {
-  printView = (e.target as HTMLInputElement).checked;
-  printSeq++;
-  if (printView) void showPrintView();
-  else if (last) {
-    clearPrintError();
-    viewer.setPlates(null);
-    viewer.setParts(last.parts);
-    applyGhosts();
-    void updateLampMaps();
-    status.textContent = '';
-    if (!finishPreview && lastRes >= PREVIEW_RES) refine();
-  }
+  preview.setPrintView((e.target as HTMLInputElement).checked);
 });
+
 /**
  * The lamp view only makes sense with a picture: the switch keeps its state, so it comes back
  * on by itself once a photo is there, and stays off while its Glow button is hidden.
@@ -639,12 +552,13 @@ const WHITE: Luminance = { cols: 2, rows: 2, data: new Float32Array(4).fill(1) }
 let colourCache = new WeakMap<Luminance, { key: string } & ReturnType<typeof colourPicture>>();
 let lampRequest = 0;
 async function updateLampMaps(): Promise<void> {
-  const request = ++lampRequest, requested = revision;
+  const request = ++lampRequest, requested = preview.revision;
+  const { last } = preview;
   if (!$<HTMLInputElement>('lamp').checked || !last) {
     viewer.setLampMaps({});
     return;
   }
-  const current = () => request === lampRequest && requested === revision;
+  const current = () => request === lampRequest && requested === preview.revision;
   const grids = await pictureGrids(LAMP_RES, current).catch(() => null);
   if (!current()) return;
   if (!grids) {
@@ -689,7 +603,7 @@ void pictures.restore();
 const gridCache = new SampleCache();
 
 function pruneGrids(): void {
-  const resolutions = [PREVIEW_RES, detailResolution()];
+  const resolutions = [PREVIEW_RES, preview.detailResolution];
   if ($<HTMLInputElement>('lamp').checked) resolutions.push(LAMP_RES);
   gridCache.retain(pictures.placements, resolutions);
 }
@@ -697,8 +611,8 @@ function pruneGrids(): void {
 /** Snapshot edits before decoding. A download finishes its snapshot even when
  * a later edit cancels the preview, but never repopulates a stale cache. */
 async function pictureGrids(resolution: number, current: () => boolean = () => true): Promise<Record<string, Luminance>> {
-  const requested = revision;
-  const slots = last?.slots ?? [];
+  const requested = preview.revision;
+  const slots = preview.last?.slots ?? [];
   const entries = await Promise.all(photoSlots(slots, values).map(({ id, slot, ...area }) => {
     const pic = pictures.placements.get(id);
     if (!pic) return;
@@ -709,7 +623,7 @@ async function pictureGrids(resolution: number, current: () => boolean = () => t
     const snapshot = { ...pic, edit: { ...pic.edit } };
     return photoBitmaps.read(pic.photo.blob, bitmap => {
       const grid = sampleLuminance(bitmap, snapshot, cols, rows, resolution, colour);
-      if (requested === revision) gridCache.put(id, pic, resolution, grid);
+      if (requested === preview.revision) gridCache.put(id, pic, resolution, grid);
       return [id, grid] as const;
     }, current);
   }));
@@ -729,27 +643,17 @@ async function pictureGrids(resolution: number, current: () => boolean = () => t
   return out;
 }
 
-/** Print view and downloads use the same geometry, but report errors separately. */
-async function fullQualityResult(): Promise<BuildResult | null> {
-  if (!last) return null;
-  if (!pictures.placements.size) return last;
-  const res = detailResolution();
-  const job = { shape: shape.id, params: { ...values }, resolution: res };
-  const grids = await pictureGrids(res);
-  return client.buildOnce({ ...job, pictures: grids });
-}
-
 async function exportResult(): Promise<BuildResult | null> {
-  if (!pictures.placements.size) return last;
-  const requested = revision;
+  if (!pictures.placements.size) return preview.last;
+  const requested = preview.revision;
   status.textContent = t('status.exporting');
   try {
-    return await fullQualityResult();
+    return await preview.fullQualityResult();
   } catch (e) {
-    if (requested === revision) downloadFailed(t('export.errBuild', { error: e instanceof Error ? e.message : String(e) }));
+    if (requested === preview.revision) downloadFailed(t('export.errBuild', { error: e instanceof Error ? e.message : String(e) }));
     return null;
   } finally {
-    if (requested === revision) status.textContent = '';
+    if (requested === preview.revision) status.textContent = '';
   }
 }
 
@@ -840,7 +744,7 @@ function renderInfo(r: BuildResult): void {
   if (pictures.placements.size) {
     // the reliefs: slots with a photo, or whose second photo (a ball's back) or a strip of it has one
     const reliefs = r.slots.filter((s) => !s.pictureOf && photoSlots([s, ...r.slots.filter((b) => b.pictureOf === s.id)], values).some((b) => pictures.placements.has(b.id)));
-    const res = detailResolution();
+    const res = preview.detailResolution;
     let tris = 0;
     for (const s of reliefs)
       tris += triangleEstimate({ width: s.width, height: s.height, thickness: s.thickness, margin: 2, minThickness: 0.8, resolution: res, wrapRadius: s.wrap?.radius, wrapOpen: s.wrap?.open });
@@ -879,8 +783,8 @@ function renderProfile(): void {
 function refreshProfile(): void {
   saveProfile(profile);
   renderProfile();
-  if (last) renderInfo(last);
-  if (printView) void showPrintView();
+  if (preview.last) renderInfo(preview.last);
+  void preview.refreshPrintView();
 }
 
 $('profileLoad').addEventListener('click', () => $<HTMLInputElement>('profileFile').click());
@@ -904,11 +808,12 @@ $('profileClear').addEventListener('click', () => {
 
 async function exportSnapshot(): Promise<ExportContext | null> {
   hideDownloadToast();
-  if (!await currentPreview()) return null;
-  const requested = revision;
+  await pictures.restore();
+  if (!await preview.wait()) return null;
+  const requested = preview.revision;
   const shapeId = shape.id;
   return {
-    isCurrent: () => requested === revision,
+    isCurrent: () => requested === preview.revision,
     result: exportResult(),
     partName: (id) => partName(id, shapeId),
     baseName: baseName(),
@@ -920,14 +825,14 @@ async function exportSnapshot(): Promise<ExportContext | null> {
 
 /** A download that did not happen: say what to do, in the alert under the preview, until the design changes or a download works. */
 function downloadFailed(message: string): void {
-  exportErrorRevision = revision;
+  exportErrorRevision = preview.revision;
   statusError.textContent = message;
   applyShare();
 }
 
 const downloadStl = wireExports(exportSnapshot, { bambu: $('export3mf'), plain: $('exportPlain'), stl: $('exportStl') }, {
   done() {
-    if (exportErrorRevision !== revision) return;
+    if (exportErrorRevision !== preview.revision) return;
     exportErrorRevision = undefined;
     statusError.textContent = '';
     applyShare();
@@ -1169,7 +1074,8 @@ $('saveProject').addEventListener('click', async () => {
   // a project save is no download: an earlier "downloaded" note must not stand for it
   hideDownloadToast();
   try {
-    if (!await currentPreview()) return;
+    await pictures.restore();
+    if (!await preview.wait()) return;
     const name = baseName();
     const { photos, slots } = pictures.snapshot();
     // Do not offer a project file that the app would refuse to reopen.
@@ -1359,7 +1265,7 @@ function translateStatic(): void {
   renderFeedback();
   renderRating();
   renderExportLabel();
-  if (last) renderInfo(last);
+  if (preview.last) renderInfo(preview.last);
 }
 // set by the inline script in index.html before the app stored anything
 const returning = (window as { lbReturning?: boolean }).lbReturning === true;
