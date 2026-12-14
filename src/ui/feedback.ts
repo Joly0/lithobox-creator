@@ -67,7 +67,8 @@ async function sendFeedback(body: string): Promise<Failure | null> {
     if (res.status === 413) return 'tooLarge';
     const result = await res.json().catch(() => null);
     if (res.status === 429) return result?.uncertain ? 'limitedUncertain' : 'limited';
-    if (res.status === 408 || result?.uncertain || (res.status >= 500 && result?.uncertain !== false)) return 'uncertain';
+    if (res.status === 408 || result?.uncertain || (res.status >= 500 && result?.uncertain !== false))
+      return 'uncertain';
     return 'failed';
   } catch {
     // A disconnected browser can't tell whether the message arrived.
@@ -96,9 +97,16 @@ export function feedbackSender(send: HTMLButtonElement, error: HTMLElement) {
         // Keep only a fingerprint so removing a picture also releases its encoded bytes.
         const bytes = new TextEncoder().encode(JSON.stringify(data));
         const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).join(',');
-        if (last?.digest !== digest) last = { digest, requestId: crypto.randomUUID(), started: Date.now(), uncertain: false };
+        if (last?.digest !== digest)
+          last = { digest, requestId: crypto.randomUUID(), started: Date.now(), uncertain: false };
         const ageMs = last.uncertain ? Date.now() - last.started : undefined;
-        const body = JSON.stringify({ ...data, ...feedbackContext(), requestId: last.requestId, retry: last.uncertain, ageMs });
+        const body = JSON.stringify({
+          ...data,
+          ...feedbackContext(),
+          requestId: last.requestId,
+          retry: last.uncertain,
+          ageMs,
+        });
         failure = await sendFeedback(body);
         // A later rejection (for example a proxy limit) can't rule out an earlier delivery.
         last.uncertain ||= failure === 'uncertain' || failure === 'limitedUncertain';
@@ -126,7 +134,9 @@ export function feedbackSender(send: HTMLButtonElement, error: HTMLElement) {
 export function renderFeedback(): void {
   $('feedbackOpen').setAttribute('aria-label', t('feedback.button'));
   $('feedbackShotAdd').setAttribute('aria-label', t('feedback.shotAdd'));
-  $('feedbackShots').querySelectorAll('button').forEach((b) => b.setAttribute('aria-label', t('feedback.shotRemove')));
+  $('feedbackShots')
+    .querySelectorAll('button')
+    .forEach((b) => b.setAttribute('aria-label', t('feedback.shotRemove')));
   ($('feedbackMessage') as HTMLTextAreaElement).placeholder = t('feedback.placeholder');
 }
 
