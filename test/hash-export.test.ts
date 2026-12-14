@@ -25,11 +25,31 @@ describe('share link', () => {
     expect(readHash('')).toEqual({ shape: null, params: {} });
   });
 
+  it('opens an old heart link with null settings using the heart defaults', () => {
+    expect(readHash('#s=heart&p=bnVsbA==')).toEqual({
+      shape: 'ornament',
+      params: { outline: 'heart', ornamentSize: 120, heartFlat: 25, ornamentStand: 'universal', lampKind: 'puck' },
+    });
+  });
+
+  it.each(['null', '"text"', '42', 'true', '["item"]'])('ignores invalid settings %s', (json) => {
+    const p = encodeURIComponent(btoa(json));
+    expect(readHash('#s=box&p=' + p)).toEqual({ shape: 'box', params: {} });
+  });
+
   it('opens an old heart link as an ornament with converted settings', () => {
     const hash = hashFor('heart', { panelWidth: 100, lighting: 'base' });
     expect(readHash('#' + hash)).toEqual({
       shape: 'ornament',
       params: { outline: 'heart', ornamentSize: 100, heartFlat: 25, ornamentStand: 'universal', lampKind: 'puck' },
+    });
+  });
+
+  it('keeps custom settings when converting an unlit heart link', () => {
+    const hash = hashFor('heart', { lighting: 'plain', heartFlat: 15, panelThickness: 3 });
+    expect(readHash('#' + hash)).toEqual({
+      shape: 'ornament',
+      params: { outline: 'heart', ornamentSize: 120, heartFlat: 15, ornamentStand: 'none', lampKind: 'puck', panelThickness: 3 },
     });
   });
 });

@@ -9,7 +9,10 @@ export function readHash(hash: string): { shape: string | null; params: Partial<
   let params: Partial<ParamValues> = {};
   try {
     const p = h.get('p');
-    if (p) params = JSON.parse(decodeURIComponent(escape(atob(p))));
+    if (p) {
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(p))));
+      if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) params = parsed;
+    }
   } catch {
     /* ignore a broken share link */
   }

@@ -37,6 +37,13 @@ export const CHANGES: ChangeDay[] = [
         es: 'Las piezas vacías ya no aparecen en la lista de piezas ni en tus archivos STL y 3MF.',
         it: 'I pezzi vuoti non compaiono più nell’elenco dei pezzi né nei file STL e 3MF.',
       },
+      {
+        en: 'Older heart links now open even if their settings are unreadable.',
+        de: 'Ältere Herz-Links funktionieren jetzt auch dann, wenn die Einstellungen darin nicht lesbar sind.',
+        fr: 'Les anciens liens vers des cœurs s’ouvrent même si leurs réglages sont illisibles.',
+        es: 'Los enlaces antiguos a corazones ahora se abren aunque no se puedan leer sus ajustes.',
+        it: 'Ora i vecchi link ai cuori si aprono anche se le impostazioni sono illeggibili.',
+      },
     ],
   },
   {
