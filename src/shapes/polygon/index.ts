@@ -349,8 +349,7 @@ export const polygonShape: ShapeDefinition = {
     if (top) lid = lid.subtract(top.cut);
     const parts: PartOutput[] = [
       { id: 'body', mesh: toMeshData(body), color: COLORS.body, explode: [0, 0, 0], printRotation: [0, 0, 0] },
-      // solid like the box's lid: infill patterns would cast shadows
-      { id: 'lid', mesh: toMeshData(lid), color: COLORS.lid, explode: [0, 0, 130], printRotation: [180, 0, 0], slicer: { sparse_infill_density: '100%' } },
+      { id: 'lid', mesh: toMeshData(lid), color: COLORS.lid, explode: [0, 0, 130], printRotation: [180, 0, 0] },
     ];
     if (tray) parts.push({ id: 'power', mesh: toMeshData(tray), color: COLORS.power, explode: [0, 0, -70], printRotation: [0, 0, 0] });
     if (base?.volume) parts.push({ id: 'text-base', object: tray ? 'power' : 'body', extruder: 2, mesh: toMeshData(base.volume), color: COLORS.text, explode: [0, 0, 0], printRotation: [0, 0, 0] });

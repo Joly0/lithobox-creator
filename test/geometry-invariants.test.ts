@@ -208,6 +208,15 @@ function topology(k: Kernel, parts: PartOutput[], fail: (msg: string) => void): 
     });
 }
 
+/** Only lithophanes print solid: a lamp's body, lid or base keeps the slicer's own infill. */
+function solidOnlyLithophanes(groups: Map<string, PartOutput[]>, fail: (msg: string) => void): void {
+  for (const [key, parts] of groups) {
+    if (parts.some((x) => x.relief)) continue;
+    const solid = parts.find((x) => x.slicer?.sparse_infill_density);
+    if (solid) fail(`${key}: not a lithophane, but sets sparse_infill_density ${solid.slicer!.sparse_infill_density} (on ${solid.id})`);
+  }
+}
+
 /** The lithophane stays in its slot: the picture's size, the wall's thickness, round its axis or centre. */
 function lithoInSlot(r: BuildResult, fail: (msg: string) => void): void {
   const E = 0.02;
@@ -459,6 +468,7 @@ async function run(c: Case): Promise<{ failures: string[]; notes: string[]; valu
   const groups = groupPrintableParts(r.parts);
   if (!groups.size) fail(`nothing printable: parts ${r.parts.map((x) => `${x.id}${x.preview ? ' (preview)' : ''}: ${x.mesh.indices.length / 3} triangles`).join(', ')}`);
   topology(k, [...groups.values()].flat(), fail);
+  solidOnlyLithophanes(groups, fail);
   lithoInSlot(r, fail);
   standsOnTable(r, values, fail);
   REQUESTED[c.shape.id]?.(values, r, fail);

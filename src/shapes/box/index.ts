@@ -240,9 +240,7 @@ export const boxShape: ShapeDefinition = {
       { id: 'body', mesh: toMeshData(applyText(buildBody(k, p, L, joint), text, 'body')), color: COLORS.body, explode: [0, 0, 0], printRotation: [0, 0, 0] },
       roof
         ? { id: 'lid', mesh: toMeshData(buildRoof(k, p, L)), color: COLORS.lid, explode: [0, 0, 130], printRotation: [0, 0, 0] }
-        : { id: 'lid', mesh: toMeshData(applyText(buildLid(k, p, L, joint), text, 'lid')), color: COLORS.lid, explode: [0, 0, 130], printRotation: [180, 0, 0],
-        // solid lid like the original recommends: infill patterns would cast shadows
-        slicer: { sparse_infill_density: '100%' } },
+        : { id: 'lid', mesh: toMeshData(applyText(buildLid(k, p, L, joint), text, 'lid')), color: COLORS.lid, explode: [0, 0, 130], printRotation: [180, 0, 0] },
     ];
     if (L.power) parts.push({ id: 'power', mesh: toMeshData(applyText(rectTray(k, p, L.outerX, L.outerY, L.power), text, 'power')), color: COLORS.power, explode: [0, 0, -70], printRotation: [0, 0, 0] });
     for (const v of text.volumes) {

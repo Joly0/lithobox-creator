@@ -14,6 +14,18 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-16',
+    items: [
+      {
+        en: 'In the 3MF for Bambu Studio and OrcaSlicer, only the lithophanes print at 100 % infill now. The lids of the box and the polygon lamp use your slicer’s normal infill, which saves filament and time.',
+        de: 'In der 3MF für Bambu Studio und OrcaSlicer werden jetzt nur noch die Lithophanien mit 100 % Infill gedruckt. Die Deckel der Box und der Vieleck-Lampe nutzen das normale Infill deines Slicers, das spart Filament und Zeit.',
+        fr: 'Dans le 3MF pour Bambu Studio et OrcaSlicer, seules les lithophanies sont maintenant imprimées avec un remplissage à 100 %. Les couvercles de la boîte et de la lampe polygonale utilisent le remplissage habituel de votre slicer, ce qui économise du filament et du temps.',
+        es: 'En el 3MF para Bambu Studio y OrcaSlicer, ahora solo las litofanías se imprimen con relleno al 100 %. Las tapas de la caja y de la lámpara poligonal usan el relleno normal de tu laminador, lo que ahorra filamento y tiempo.',
+        it: 'Nel 3MF per Bambu Studio e OrcaSlicer ora solo le litofanie vengono stampate con riempimento al 100 %. I coperchi della scatola e della lampada poligonale usano il riempimento normale del tuo slicer, così risparmi filamento e tempo.',
+      },
+    ],
+  },
+  {
     date: '2026-12-13',
     items: [
       {
