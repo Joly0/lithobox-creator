@@ -79,9 +79,16 @@
     </script>
     <!-- The classic design (src/ui/design.ts): a visitor who chose it goes there before anything
          paints, keeping the language and the share hash. It also notes whether this browser has
-         used the app before (any stored key), so only returning visitors see the new-design popup. -->
+         used the app before (any stored key), so only returning visitors see the new-design popup.
+         It also marks the Christmas season on <html> before the first paint, so the CSS shows the
+         Christmas row with its space kept and the shape cards below it do not jump down when the
+         script fills it in. -->
     <script>
       (function () {
+        // SEASON DATES: keep in step with christmasSeason() in src/ui/season.ts.
+        // Change the dates in both places; test/season.test.ts fails when they differ.
+        var now = new Date(), m = now.getMonth(), day = now.getDate();
+        if ((m === 10 && day >= 15) || m === 11 || (m === 0 && day <= 6)) document.documentElement.classList.add('christmas');
         try {
           window.lbReturning = localStorage.length > 0;
           if (localStorage.getItem('design') !== 'classic') return;

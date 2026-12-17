@@ -315,13 +315,21 @@ button, input, select { font: inherit; color: inherit; }
    the settings below do not jump down when they arrive. */
 #shapes:empty { min-height: 444px; }
 #presets:empty { min-height: 76px; }
+/* In the Christmas season the head script in index.html marks <html class="christmas"> before
+   the first paint (dates: see christmasSeason in src/ui/season.ts). The Christmas row then shows
+   from the start with its cards' height held, instead of appearing above the shape cards and
+   pushing them down once the script runs. */
+html.christmas #christmasRow[hidden] { display: block; }
+html.christmas #christmas:empty { min-height: 407px; }
 @media (600px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait) {
   #shapes:empty { min-height: 260px; }
   #presets:empty { min-height: 44px; }
+  html.christmas #christmas:empty { min-height: 224px; }
 }
 @media (width < 600px), (any-pointer: coarse) and (height <= 500px) {
   #shapes:empty { min-height: 265px; }
   #presets:empty { min-height: 96px; }
+  html.christmas #christmas:empty { min-height: 265px; }
 }
 .chip { min-height: 34px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--panel); font-weight: 600; font-size: 13.5px; cursor: pointer; }
 .chip[aria-checked='true'] { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }

@@ -14,6 +14,18 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-17',
+    items: [
+      {
+        en: 'In the Christmas season, the shape choices no longer jump down while the page loads.',
+        de: 'In der Weihnachtszeit springt die Formauswahl beim Laden der Seite nicht mehr nach unten.',
+        fr: 'Pendant la période de Noël, le choix des formes ne saute plus vers le bas pendant le chargement de la page.',
+        es: 'En la temporada navideña, la elección de formas ya no salta hacia abajo mientras se carga la página.',
+        it: 'Nel periodo natalizio, la scelta delle forme non salta più in basso durante il caricamento della pagina.',
+      },
+    ],
+  },
+  {
     date: '2026-12-16',
     items: [
       {
