@@ -26,6 +26,9 @@ export const CHRISTMAS: ChristmasCard[] = [
   { id: 'house', shape: 'box', preset: 'mini', values: { roof: true, lampKind: 'tealight', panelWidth: 60, panelHeight: 60 }, design: 'house' },
 ];
 
+/** A Christmas card's picture. index.html preloads them all (see CARD PICTURES there). */
+export const christmasCardImage = (id: string): string => `/img/christmas-${id}-card.jpg`;
+
 /** The row's cards; a pick hands the card on. */
 export class ChristmasRow {
   constructor(
@@ -44,7 +47,7 @@ export class ChristmasRow {
   /** Rebuild the cards (a new language changes their names). */
   render(): void {
     this.host.replaceChildren();
-    for (const card of CHRISTMAS) {
+    CHRISTMAS.forEach((card, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'shape';
@@ -52,19 +55,21 @@ export class ChristmasRow {
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(card.id === this.selected));
       const img = document.createElement('img');
-      img.src = `/img/christmas-${card.id}-card.jpg`;
+      img.src = christmasCardImage(card.id);
       // the name under the picture says what it shows
       img.alt = '';
       img.width = 320;
       img.height = 320;
       img.decoding = 'async';
-      img.loading = 'lazy';
+      // not lazy: in season this row is on top, where one of its pictures is the LCP
+      // (index.html preloads them)
+      if (i < 3) img.fetchPriority = 'high';
       const name = document.createElement('span');
       name.className = 'shape-name';
       name.textContent = t(`christmas.${card.id}`);
       b.append(img, name);
       b.addEventListener('click', () => this.onPick(card));
       this.host.append(b);
-    }
+    });
   }
 }

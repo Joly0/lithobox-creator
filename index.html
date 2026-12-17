@@ -82,13 +82,34 @@
          used the app before (any stored key), so only returning visitors see the new-design popup.
          It also marks the Christmas season on <html> before the first paint, so the CSS shows the
          Christmas row with its space kept and the shape cards below it do not jump down when the
-         script fills it in. -->
+         script fills it in. And it preloads the picker cards' pictures: on desktop one of them is
+         the largest thing on the first screen (LCP), and the script that builds the cards only
+         runs about a second later. -->
     <script>
       (function () {
         // SEASON DATES: keep in step with christmasSeason() in src/ui/season.ts.
         // Change the dates in both places; test/season.test.ts fails when they differ.
         var now = new Date(), m = now.getMonth(), day = now.getDate();
-        if ((m === 10 && day >= 15) || m === 11 || (m === 0 && day <= 6)) document.documentElement.classList.add('christmas');
+        var season = (m === 10 && day >= 15) || m === 11 || (m === 0 && day <= 6);
+        if (season) document.documentElement.classList.add('christmas');
+        // CARD PICTURES: every picker card's picture, in card order. The cards are built by the
+        // script only after main.js has loaded; preloading the pictures here means they are ready
+        // when the cards appear. All cards are the same size, so the LCP is whichever visible card
+        // paints last: preloading only a few did not help. Keep in step with CHRISTMAS in
+        // src/ui/christmas.ts and the card order in src/ui/shapepicker.ts (pickerShapes, CARD_IMAGE);
+        // test/season.test.ts fails when they differ.
+        var christmasCards = ['christmas-bauble', 'christmas-star', 'christmas-tree', 'christmas-bell', 'christmas-snowflake', 'christmas-gingerbread', 'christmas-tree3d', 'christmas-house'];
+        var shapeCards = ['lithophane-box', 'lithophane-frame', 'lithophane-cylinder-lamp', 'lithophane-arc', 'lithophane-polygon-lamp', 'lithophane-lampshade', 'lithophane-ball-lamp', 'lithophane-ornament'];
+        var cards = season ? christmasCards.concat(shapeCards) : shapeCards;
+        for (var i = 0; i < cards.length; i++) {
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.href = '/img/' + cards[i] + '-card.jpg';
+          // the top row first; the rest at the browser's normal image priority, behind main.js
+          if (i < 3) link.setAttribute('fetchpriority', 'high');
+          document.head.appendChild(link);
+        }
         try {
           window.lbReturning = localStorage.length > 0;
           if (localStorage.getItem('design') !== 'classic') return;

@@ -1,12 +1,15 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CHRISTMAS, christmasCardImage } from '../src/ui/christmas';
 import { christmasSeason } from '../src/ui/season';
+import { pickerShapes, shapeCardImage } from '../src/ui/shapepicker';
+
+const html = readFileSync('index.html', 'utf8');
 
 // index.html repeats the season rule in its head script so the Christmas row's space is kept
 // before the first paint. This fails when someone changes the dates in only one of the two places.
 describe('Christmas season', () => {
-  const html = readFileSync('index.html', 'utf8');
-  const rule = /if \((.+)\) document\.documentElement\.classList\.add\('christmas'\)/.exec(html)?.[1];
+  const rule = /var season = (.+);/.exec(html)?.[1];
 
   it('index.html marks the season before the first paint', () => {
     expect(rule).toBeDefined();
@@ -25,5 +28,27 @@ describe('Christmas season', () => {
     expect(christmasSeason(new Date(2026, 10, 15))).toBe(true);
     expect(christmasSeason(new Date(2027, 0, 6))).toBe(true);
     expect(christmasSeason(new Date(2027, 0, 7))).toBe(false);
+  });
+});
+
+// The head script preloads every picker card's picture (CARD PICTURES in index.html), since on
+// desktop one of them is the LCP. This fails when cards are added, renamed or reordered and the
+// lists there are not.
+describe('card picture preloads', () => {
+  const list = (name: string) => {
+    const found = new RegExp(`var ${name} = (\\[.*?\\]);`).exec(html)?.[1] ?? '[]';
+    return (JSON.parse(found.replace(/'/g, '"')) as string[]).map((card) => `/img/${card}-card.jpg`);
+  };
+
+  it('lists every Christmas card, in order', () => {
+    expect(list('christmasCards')).toEqual(CHRISTMAS.map((c) => christmasCardImage(c.id)));
+  });
+
+  it('lists every shape card, in order', () => {
+    expect(list('shapeCards')).toEqual(pickerShapes().map((s) => shapeCardImage(s.id)));
+  });
+
+  it('preloads pictures that exist', () => {
+    for (const url of [...list('christmasCards'), ...list('shapeCards')]) expect(existsSync(`public${url}`), url).toBe(true);
   });
 });

@@ -23,6 +23,13 @@ export const CHANGES: ChangeDay[] = [
         es: 'En la temporada navideña, la elección de formas ya no salta hacia abajo mientras se carga la página.',
         it: 'Nel periodo natalizio, la scelta delle forme non salta più in basso durante il caricamento della pagina.',
       },
+      {
+        en: 'The shape pictures appear faster when the page loads.',
+        de: 'Die Bilder der Formen erscheinen beim Laden der Seite schneller.',
+        fr: 'Les images des formes s’affichent plus vite au chargement de la page.',
+        es: 'Las imágenes de las formas aparecen más rápido al cargar la página.',
+        it: 'Le immagini delle forme compaiono più velocemente quando si carica la pagina.',
+      },
     ],
   },
   {

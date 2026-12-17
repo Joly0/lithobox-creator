@@ -5,6 +5,7 @@
 import type { ShapeDefinition } from '../core/shape';
 import { t } from '../i18n';
 import { shapes } from '../shapes';
+import { christmasSeason } from './season';
 
 /** The square card image of each shape, checked in by scripts/render-shapes.ts. */
 const CARD_IMAGE: Record<string, string> = {
@@ -17,6 +18,12 @@ const CARD_IMAGE: Record<string, string> = {
   sphere: 'ball-lamp',
   ornament: 'ornament',
 };
+
+/** The shapes with a card, in card order; the 3D tree is a Christmas design, offered in the Christmas row only. */
+export const pickerShapes = (): ShapeDefinition[] => shapes.filter((x) => x.id !== 'tree3d');
+
+/** A shape card's picture. index.html preloads them all (see CARD PICTURES there). */
+export const shapeCardImage = (id: string): string => `/img/lithophane-${CARD_IMAGE[id] ?? id}-card.jpg`;
 
 const RADIO_KEYS = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];
 
@@ -69,21 +76,22 @@ export class ShapePicker {
   render(): void {
     this.host.replaceChildren();
     this.cards.clear();
-    // the 3D tree is a Christmas design: it is offered in the Christmas row only
-    for (const s of shapes.filter((x) => x.id !== 'tree3d')) {
+    pickerShapes().forEach((s, i) => {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'shape';
       card.dataset.shape = s.id;
       card.setAttribute('role', 'radio');
       const img = document.createElement('img');
-      img.src = `/img/lithophane-${CARD_IMAGE[s.id] ?? s.id}-card.jpg`;
+      img.src = shapeCardImage(s.id);
       // the name next to the picture says what it shows, so the image itself is decorative
       img.alt = '';
       img.width = 320;
       img.height = 320;
       img.decoding = 'async';
-      img.loading = 'lazy';
+      // not lazy: the cards are on the first screen, and out of season this row is on top, where
+      // one of its pictures is the LCP (index.html preloads them)
+      if (i < 3 && !christmasSeason()) img.fetchPriority = 'high';
       const name = document.createElement('span');
       name.className = 'shape-name';
       name.textContent = t(`shape.${s.id}.name`);
@@ -93,7 +101,7 @@ export class ShapePicker {
       card.addEventListener('click', () => this.onPick(s.id));
       this.cards.set(s.id, card);
       this.host.append(card);
-    }
+    });
     this.setSelected(this.selected);
   }
 }
