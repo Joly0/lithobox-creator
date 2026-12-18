@@ -529,7 +529,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   /* Phone: one column inside the app shell's stable svh height, while the document can
      scroll to the content below. A one-row header, the model, the settings (the only
      part that scrolls inside the app), a one-row download bar and the content link.
-     The pixel pin in main.ts keeps the preview stable if browser chrome changes the
+     The pixel pin in src/ui/layout.ts keeps the preview stable if browser chrome changes the
      measured svh height, and catches up genuine resizes when the app returns. The column ends above the
      system's navigation buttons, so the bar needs no safe-area padding. */
   .top { flex: none; height: 48px; padding: 0 12px; }
@@ -566,7 +566,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   .preview-empty .btn { grid-column: 2; grid-row: 2; padding: 5px 10px; }
   /* build progress and failures stay visible, as one compact line under the preview */
   .status { padding: 0 12px 6px; }
-  /* the handle between the preview and the settings (drag it; see main.ts) */
+  /* the handle between the preview and the settings (drag it; see src/ui/layout.ts) */
   .fold-open { display: inline-grid; }
   .splitter { display: block; order: 2; flex: none; height: 22px; position: relative; background: var(--panel); border-bottom: 1px solid var(--line); touch-action: none; cursor: row-resize; }
   .splitter::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 2px; background: var(--muted); opacity: 0.6; }
