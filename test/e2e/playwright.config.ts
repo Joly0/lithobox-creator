@@ -17,12 +17,33 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     viewport: { width: 1280, height: 900 },
-    launchOptions: {
-      // no GPU in CI or in a container: draw WebGL through SwiftShader everywhere,
-      // so results are the same on a developer's machine and on a runner
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-    },
   },
+  // The regular script selects only Chromium's full suite. The smoke script selects
+  // the other projects, and engine-specific launch options stay inside each project.
+  projects: [
+    {
+      name: 'chromium',
+      testIgnore: '**/browser-smoke.spec.ts',
+      use: {
+        browserName: 'chromium',
+        launchOptions: {
+          // no GPU in CI or in a container: draw WebGL through SwiftShader everywhere,
+          // so results are the same on a developer's machine and on a runner
+          args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+        },
+      },
+    },
+    {
+      name: 'firefox-smoke',
+      testMatch: '**/browser-smoke.spec.ts',
+      use: { browserName: 'firefox' },
+    },
+    {
+      name: 'webkit-smoke',
+      testMatch: '**/browser-smoke.spec.ts',
+      use: { browserName: 'webkit' },
+    },
+  ],
   // the preview server is managed outside the suite in CDP mode (it serves on the port
   // the emulator's reverse tunnel points at, not this one)
   webServer: process.env.E2E_CDP_ENDPOINT
