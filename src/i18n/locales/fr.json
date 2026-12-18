@@ -245,6 +245,7 @@
   "warn.cableOutside": "Le trou de câble est trop long pour cette boîte : il atteindrait la rainure de la lithophanie arrière. Raccourcissez-le ou agrandissez la boîte.",
   "warn.bankTooBig": "La batterie externe ne tient pas entre les piliers d'angle. Il y a au maximum {w} × {l} mm de place.",
   "shape.box.part.power": "Base d'alimentation",
+  "shape.box.part.pins": "Goupilles du toit",
   "shape.box.group.power": "Base d'alimentation",
   "shape.box.param.cableMode": "Câble de la lampe",
   "shape.box.param.cableMode.help": "L'endroit où le câble sort de votre lampe. « Sur le côté » crée une fente longue et large qui dépasse le bord de la lampe, pour les lampes qui se rechargent par le côté. « Pas de câble » laisse le socle fermé, pour les lampes à piles.",

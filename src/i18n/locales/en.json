@@ -245,6 +245,7 @@
   "warn.cableOutside": "The cable hole is too long for this box: it would reach the back lithophane's groove. Make it shorter or the box bigger.",
   "warn.bankTooBig": "The power bank doesn't fit between the corner pillars. At most {w} × {l} mm fits.",
   "shape.box.part.power": "Power base",
+  "shape.box.part.pins": "Roof pins",
   "shape.box.group.power": "Power base",
   "shape.box.param.cableMode": "Lamp cable",
   "shape.box.param.cableMode.help": "Where the power cable leaves your lamp. 'Side' makes a long, wide slot that reaches past the lamp's edge, for lamps that are charged from the side. 'No cable' leaves the base closed, for lamps that run on batteries.",

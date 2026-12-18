@@ -4,7 +4,7 @@
 // joints (see LID_JOINTS).
 import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput, Vec3 } from '../../core/types';
-import { box, prism, roundedRect, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
+import { box, cylinder, prism, roundedRect, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
 import { ensureFont } from '../../geometry/text';
 import { cableCuts, fitText, frontText, lampCuts, puckLamp, slotMatrix } from '../common/base';
 import { applyLidJoint, jointGeometry, type JointGeometry, snapTabs, TOP_SKIN } from '../common/lid';
@@ -163,9 +163,11 @@ const EAVES = 5;
 /**
  * A house's roof instead of the lid: the lid's plate with its grooves over the walls, a gable
  * roof on it (45° both ways, the eaves' undersides too) and a chimney. It sits on the walls in
- * its grooves and prints the right way up, nothing overhanging more than 45°.
+ * its grooves and prints the right way up, nothing overhanging more than 45°. With a plug joint
+ * the plugs cannot hang from a roof printed that way, so it gets peg sockets for the roof pins
+ * instead; other joints cut their pockets into it as into the lid.
  */
-function buildRoof(k: Kernel, p: ParamValues, L: BoxLayout): Manifold {
+function buildRoof(k: Kernel, p: ParamValues, L: BoxLayout, joint: JointGeometry, pinned: boolean): Manifold {
   const plate = prism(roundedRect(k, L.outerX, L.outerY, num(p, 'cornerRadius')), L.lidBottom, L.lidTop).subtract(k.Manifold.union(panelEnvelopes(k, L, L.gap + 0.3)));
   const z0 = L.lidTop, half = L.outerX / 2, eave = half + EAVES;
   const gable = new k.CrossSection([[[-half, z0], [half, z0], [eave, z0 + EAVES], [0, z0 + EAVES + eave], [-eave, z0 + EAVES]]]);
@@ -174,7 +176,40 @@ function buildRoof(k: Kernel, p: ParamValues, L: BoxLayout): Manifold {
   // the chimney on the right slope, from inside the roof up past the roof's height there
   const cw = Math.max(6, L.outerY * 0.12), cx = half * 0.45, top = z0 + EAVES + eave - cx + cw * 0.9;
   const chimney = box(k, [cx - cw / 2, L.outerY * 0.15, z0 + 1], [cx + cw / 2, L.outerY * 0.15 + cw, top]);
-  return k.Manifold.union([plate, roof, chimney]);
+  const s = PEG_SOCKET / 2;
+  // the chamfer at each socket's mouth clears the peg's root fillet and elephant's foot
+  const cuts = pinned ? pinSpots(L).flatMap(([x, y]) => [cylinder(k, x, y, L.lidBottom - 0.01, PEG_LEN + 0.31, s), cylinder(k, x, y, L.lidBottom - 0.01, 0.7, s + 0.5, s - 0.2)]) : joint.lidCuts;
+  const house = k.Manifold.union([plate, roof, chimney]);
+  return cuts.length ? house.subtract(k.Manifold.union(cuts)) : house;
+}
+
+/**
+ * The roof pins' peg (mm): core diameter and length into the roof, the fillet at its root, the top's
+ * chamfer, and five crush ribs whose tops slope in. Found by test prints (2026-12-18): narrower
+ * or square-topped ribs sheared off, three ribs gripped only at some angles.
+ */
+const PEG_D = 5.5, PEG_LEN = 4, PEG_FILLET = 0.5, PEG_CHAMFER = 0.6;
+const RIB_N = 5, RIB_H = 0.4, RIB_W = 1.6, RIB_RAMP = 1.2;
+const PEG_SOCKET = PEG_D + 0.5;
+
+const pinSpots = (L: BoxLayout) => CORNERS.map(([sx, sy]) => [sx * L.socketCx, sy * L.socketCy]);
+
+/**
+ * The roof pins, in place: below the roof the lid's plug (same size and magnet pocket), above
+ * it a ribbed peg pressed into the roof. Printed plug tip down; the shoulder seats the roof.
+ */
+function buildRoofPins(k: Kernel, L: BoxLayout, joint: JointGeometry): Manifold {
+  const r = PEG_D / 2, z = L.lidBottom, z1 = z + PEG_LEN - 1;
+  // a rib's profile in (radius, height): it ends 1 mm below the top, so the peg is in the socket before the ribs bite
+  const rib = new k.CrossSection([[[r - 0.3, z], [r + RIB_H, z], [r + RIB_H, z1 - RIB_RAMP], [r - 0.3, z1]]]).extrude(RIB_W).rotate([90, 0, 0]).translate([0, RIB_W / 2, 0]);
+  const peg = k.Manifold.union([
+    cylinder(k, 0, 0, z, PEG_LEN - PEG_CHAMFER, r),
+    cylinder(k, 0, 0, z + PEG_LEN - PEG_CHAMFER, PEG_CHAMFER, r, r - PEG_CHAMFER),
+    cylinder(k, 0, 0, z, PEG_FILLET, r + PEG_FILLET, r),
+    ...Array.from({ length: RIB_N }, (_, i) => rib.rotate([0, 0, (360 * i) / RIB_N])),
+  ]);
+  const pins = k.Manifold.union([...joint.lidAdds, ...pinSpots(L).map(([x, y]) => peg.translate([x, y, 0]))]);
+  return joint.lidCuts.length ? pins.subtract(k.Manifold.union(joint.lidCuts)) : pins;
 }
 
 function panelSlots(L: BoxLayout, top: boolean): PanelSlot[] {
@@ -236,12 +271,15 @@ export const boxShape: ShapeDefinition = {
     const L = boxLayout(p);
     const joint = boxJoint(k, p, L);
     const text = textGeometry(k, p, L);
+    // a roof prints upright, so a plug joint's plugs move onto separate pins
+    const pinned = roof && ['plug', 'plugMagnet'].includes(str(p, 'lidJoint')) && joint.lidAdds.length > 0;
     const parts: PartOutput[] = [
       { id: 'body', mesh: toMeshData(applyText(buildBody(k, p, L, joint), text, 'body')), color: COLORS.body, explode: [0, 0, 0], printRotation: [0, 0, 0] },
       roof
-        ? { id: 'lid', mesh: toMeshData(buildRoof(k, p, L)), color: COLORS.lid, explode: [0, 0, 130], printRotation: [0, 0, 0] }
+        ? { id: 'lid', mesh: toMeshData(buildRoof(k, p, L, joint, pinned)), color: COLORS.lid, explode: [0, 0, 130], printRotation: [0, 0, 0] }
         : { id: 'lid', mesh: toMeshData(applyText(buildLid(k, p, L, joint), text, 'lid')), color: COLORS.lid, explode: [0, 0, 130], printRotation: [180, 0, 0] },
     ];
+    if (pinned) parts.push({ id: 'pins', mesh: toMeshData(buildRoofPins(k, L, joint)), color: COLORS.lid, explode: [0, 0, 65], printRotation: [0, 0, 0] });
     if (L.power) parts.push({ id: 'power', mesh: toMeshData(applyText(rectTray(k, p, L.outerX, L.outerY, L.power), text, 'power')), color: COLORS.power, explode: [0, 0, -70], printRotation: [0, 0, 0] });
     for (const v of text.volumes) {
       const host = parts.find((x) => x.id === v.target)!;

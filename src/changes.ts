@@ -14,6 +14,25 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-18',
+    items: [
+      {
+        en: 'The little house’s roof now holds on the walls like a lid. It comes with four roof pins: press them into the holes under the roof, and their lower ends go into the corners of the box, with the magnets at their tips.',
+        de: 'Das Dach des kleinen Hauses hält jetzt wie ein Deckel auf den Wänden. Dazu gibt es vier Dachstifte: Drück sie in die Löcher unter dem Dach, ihre unteren Enden stecken dann in den Ecken der Box, mit den Magneten an der Spitze.',
+        fr: 'Le toit de la petite maison tient maintenant sur les murs comme un couvercle. Il est livré avec quatre goupilles : enfonce-les dans les trous sous le toit, leurs extrémités inférieures entrent dans les coins de la boîte, avec les aimants au bout.',
+        es: 'El tejado de la casita ahora se sujeta sobre las paredes como una tapa. Incluye cuatro pasadores: presiónalos en los agujeros bajo el tejado y sus extremos inferiores entran en las esquinas de la caja, con los imanes en la punta.',
+        it: 'Il tetto della casetta ora si fissa sulle pareti come un coperchio. Ha quattro perni: premili nei fori sotto il tetto e le loro estremità inferiori entrano negli angoli della scatola, con i magneti in punta.',
+      },
+      {
+        en: 'In German, the Christmas shape cards all have the same width again, and long setting names no longer run into the reset button.',
+        de: 'Auf Deutsch sind die Weihnachtskarten der Formauswahl wieder alle gleich breit, und lange Namen von Einstellungen laufen nicht mehr in den Zurücksetzen-Knopf.',
+        fr: 'En allemand, les cartes de formes de Noël ont de nouveau toutes la même largeur, et les noms de réglages longs ne débordent plus sur le bouton de réinitialisation.',
+        es: 'En alemán, las tarjetas de formas navideñas vuelven a tener todas el mismo ancho, y los nombres largos de los ajustes ya no se montan sobre el botón de restablecer.',
+        it: 'In tedesco, le schede delle forme natalizie hanno di nuovo tutte la stessa larghezza, e i nomi lunghi delle impostazioni non finiscono più sul pulsante di ripristino.',
+      },
+    ],
+  },
+  {
     date: '2026-12-17',
     items: [
       {

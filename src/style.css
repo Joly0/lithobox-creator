@@ -304,8 +304,10 @@ button, input, select { font: inherit; color: inherit; }
 .picker { padding: 2px 0 14px; }
 .picker[hidden] { display: none; }
 .sec { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 4px 0 8px; }
-.shapes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.shape { display: grid; justify-items: center; gap: 4px; padding: 8px 6px 7px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; font-size: 12.5px; font-weight: 600; text-align: center; line-height: 1.2; }
+/* minmax(0, 1fr): equal columns even when a name has a long word (German "Christbaumkugel");
+   the name hyphenates instead of widening its column */
+.shapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.shape { display: grid; justify-items: center; gap: 4px; padding: 8px 6px 7px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; font-size: 12.5px; font-weight: 600; text-align: center; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
 .shape img { width: 100%; height: auto; border-radius: 6px; background: var(--stage); }
 .shape small { font-weight: 500; font-size: 11.5px; color: var(--muted); }
 .shape[aria-checked='true'] { border-color: var(--accent-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -361,7 +363,8 @@ details.group:not([open]) > summary::after { content: '▸'; }
 .preset-one:hover, .preset-one:focus-visible { background: var(--line); }
 .preset-one[hidden] { display: none; }
 .prow-bool .preset-one { top: 50%; transform: translateY(-50%); }
-.prow-number .plabel, .prow-select .plabel, .prow-text .plabel { padding-right: 24px; }
+/* room for the reset button, which sits at the row's right edge */
+.prow-number .plabel, .prow-select .plabel, .prow-text .plabel, .prow-bool .plabel { padding-right: 24px; }
 .prow[hidden] { display: none; }
 .prow-bool { display: flex; align-items: center; gap: 8px; }
 .plabel { display: flex; align-items: center; gap: 6px; color: var(--fg); font-size: 13px; }
@@ -481,7 +484,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   /* the full-width column has room: the shape cards go from three to five across.
      The picture keeps its own size, so the cards stay as low as in the design and
      the size chips stay above the download bar. */
-  .shapes { grid-template-columns: repeat(5, 1fr); }
+  .shapes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .shape img { width: 72px; height: 72px; }
   /* folded preview leaves a thin strip in its place, opened again by a tap */
   body.preview-folded .stage #viewport, body.preview-folded .tools, body.preview-folded .view-menu, body.preview-folded .preview-empty { display: none; }
@@ -580,7 +583,7 @@ a.btn { color: var(--fg); text-decoration: none; }
   /* the shape cards become a compact three-column grid: every shape in view at once, no
      sideways hunting. The picture shrinks and the subtitle goes; its text stays in the
      card's accessible name. Filter chips can come when the list outgrows four rows. */
-  .shapes { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .shapes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .shape { position: relative; padding: 6px 4px; font-size: 12px; }
   .shape img { width: 52px; height: 52px; }
   .shape small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

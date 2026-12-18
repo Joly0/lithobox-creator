@@ -245,6 +245,7 @@
   "warn.cableOutside": "El hueco del cable es demasiado largo para esta caja: llegaría hasta la ranura de la litofanía trasera. Hazlo más corto o agranda la caja.",
   "warn.bankTooBig": "La batería externa no cabe entre los pilares. Como máximo caben {w} × {l} mm.",
   "shape.box.part.power": "Base eléctrica",
+  "shape.box.part.pins": "Pasadores del tejado",
   "shape.box.group.power": "Base eléctrica",
   "shape.box.param.cableMode": "Cable de la lámpara",
   "shape.box.param.cableMode.help": "Por dónde sale el cable de tu lámpara. La opción lateral crea una ranura larga y ancha que sobrepasa el borde de la lámpara, para lámparas que se cargan por el lado. «Sin cable» deja la base cerrada, para lámparas de pilas.",

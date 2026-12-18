@@ -245,6 +245,7 @@
   "warn.cableOutside": "Il foro del cavo è troppo lungo per questa scatola: raggiungerebbe la scanalatura della litofania posteriore. Accorcialo o ingrandisci la scatola.",
   "warn.bankTooBig": "Il power bank non entra tra i pilastrini d'angolo. Entra al massimo {w} × {l} mm.",
   "shape.box.part.power": "Base di alimentazione",
+  "shape.box.part.pins": "Perni del tetto",
   "shape.box.group.power": "Base di alimentazione",
   "shape.box.param.cableMode": "Cavo lampada",
   "shape.box.param.cableMode.help": "Dove il cavo di alimentazione esce dalla lampada. «Dal lato» crea una fessura lunga e larga che supera il bordo della lampada, per lampade che si caricano di lato. «Nessun cavo» lascia la base chiusa, per lampade a batterie.",
