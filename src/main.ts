@@ -19,7 +19,6 @@ import { colourPicture, evenLight, inColour, photoSlots, pictureArea, PREVIEW_RE
 import { photoBitmaps, SampleCache } from './litho/photoCache';
 import { sampleLuminance, sampleSize } from './litho/image';
 import { triangleEstimate, type Luminance } from './litho/mesh';
-import { browserFamily } from './ui/browser';
 import { COMPACT_QUERY, TABLET_QUERY } from './ui/breakpoints';
 import { replayRestored } from './ui/restore';
 import { printLayout } from './ui/printlayout';
@@ -31,7 +30,7 @@ import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
 import { MissingPartError, NoPrintablePartsError, wireExports, type ExportContext } from './ui/export';
 import { changedValues, hashFor, readHash } from './ui/hash';
-import { NoViewer, PendingViewer, webglAvailable, type ModelViewer } from './ui/noviewer';
+import { setUpViewer } from './ui/viewerSetup';
 import type { LampMap } from './ui/lampmaterial';
 import { hiddenParts, isLamp, isLithophane } from './ui/hidden';
 
@@ -71,71 +70,13 @@ let reframe = false;
 }
 
 // ------------------------------------------------------------ viewer + worker
-let viewer: ModelViewer;
-let noViewer: NoViewer | null = null;
-/** While the three.js chunk loads: keeps the latest state for the real viewer. */
-let pending: PendingViewer | null = null;
-/** One start at a time: a second click on the fallback's retry must not build two viewers. */
-let starting = false;
-
-async function startViewer(): Promise<boolean> {
-  if (starting) return false;
-  starting = true;
-  try {
-    // ?no3d simulates a browser without WebGL, to check the fallback
-    if (new URLSearchParams(location.search).has('no3d') || !webglAvailable()) throw new Error('no3d');
-    // three.js is most of the old main bundle, so it loads in its own chunk and the page
-    // paints first; what the app builds and sets meanwhile waits in the pending viewer
-    const { Viewer } = await import('./ui/viewer');
-    const v = new Viewer($('viewport'));
-    viewer = v;
-    if (pending) {
-      pending.replay(v);
-      pending = null;
-    }
-    return true;
-  } catch {
-    return false;
-  } finally {
-    starting = false;
-  }
-}
-
-/** No 3D in this browser: explain how to turn it on; settings and downloads still work. */
-function showNoViewer(): void {
-  noViewer?.remove();
-  // the retry below re-applies everything from the page's own state, so nothing is kept
-  pending = null;
-  const fam = browserFamily();
-  const steps: string[] = [];
-  for (let i = 1; i <= 4 && t(`ui.noWebgl.${fam}.${i}`) !== `ui.noWebgl.${fam}.${i}`; i++) steps.push(t(`ui.noWebgl.${fam}.${i}`));
-  viewer = noViewer = new NoViewer(
-    $('viewport'),
-    { title: t('ui.noWebglTitle'), body: t('ui.noWebgl'), howTitle: t('ui.noWebglHow'), steps, retry: t('ui.noWebglRetry') },
-    () => {
-      void startViewer().then((ok) => {
-        if (!ok) return;
-        noViewer?.remove();
-        noViewer = null;
-        document.body.classList.remove('no-3d');
-        if (preview.last) viewer.setParts(preview.last.parts);
-        viewer.setExplode(+$<HTMLInputElement>('explode').value);
-        viewer.setSection($<HTMLInputElement>('section').checked);
-        viewer.setEdges($<HTMLInputElement>('edges').checked);
-        applyGhosts();
-        viewer.setLamp($<HTMLInputElement>('lamp').checked);
-      });
-    },
-  );
-  document.body.classList.add('no-3d');
-}
-
-// the worker can return the first build before the viewer chunk has loaded, and the toggles
-// restored from the last visit apply at once: both land in the pending viewer and are
-// replayed on the real one when it is ready
-viewer = pending = new PendingViewer();
-void startViewer().then((ok) => {
-  if (!ok) showNoViewer();
+const viewer = setUpViewer((v) => {
+  if (preview.last) v.setParts(preview.last.parts);
+  v.setExplode(+$<HTMLInputElement>('explode').value);
+  v.setSection($<HTMLInputElement>('section').checked);
+  v.setEdges($<HTMLInputElement>('edges').checked);
+  applyGhosts();
+  v.setLamp($<HTMLInputElement>('lamp').checked);
 });
 const status = $('status');
 const statusError = $('statusError');
@@ -153,7 +94,7 @@ const preview = new BuildCoordinator({
     document.body.classList.toggle('busy', active);
   },
   setPreview(r, printView) {
-    if (!printView) viewer.setParts(r.parts);
+    if (!printView) viewer.current.setParts(r.parts);
     pictures.setSlots(photoSlots(r.slots, values).map((s) => ({ id: s.id, width: s.width, height: s.height, outline: s.slot.outline, margin: values.lithoMargin as number, kind: s.slot.kind })));
   },
   ready() {
@@ -172,7 +113,7 @@ const preview = new BuildCoordinator({
     document.body.classList.toggle('has-pictures', hasReliefs);
     applyViewControls(r);
     applyLamp();
-    if (reframe) viewer.frame();
+    if (reframe) viewer.current.frame();
     reframe = false;
     renderInfo(r);
     // say whether the relief shown is the quick sketch or the chosen detail
@@ -394,15 +335,15 @@ $('reset').addEventListener('click', () => {
 });
 
 // ------------------------------------------------------------ view controls
-$<HTMLInputElement>('explode').addEventListener('input', (e) => viewer.setExplode(+(e.target as HTMLInputElement).value));
-$<HTMLInputElement>('section').addEventListener('change', (e) => viewer.setSection((e.target as HTMLInputElement).checked));
+$<HTMLInputElement>('explode').addEventListener('input', (e) => viewer.current.setExplode(+(e.target as HTMLInputElement).value));
+$<HTMLInputElement>('section').addEventListener('change', (e) => viewer.current.setSection((e.target as HTMLInputElement).checked));
 /** Hide or show the lithophanes and the lamp; re-applied after every build. */
 function applyGhosts(): void {
-  viewer.setHidden(preview.last ? hiddenParts(preview.last.parts, $<HTMLInputElement>('ghosts').checked, $<HTMLInputElement>('showLamp').checked) : []);
+  viewer.current.setHidden(preview.last ? hiddenParts(preview.last.parts, $<HTMLInputElement>('ghosts').checked, $<HTMLInputElement>('showLamp').checked) : []);
 }
 $<HTMLInputElement>('ghosts').addEventListener('change', applyGhosts);
 $<HTMLInputElement>('showLamp').addEventListener('change', applyGhosts);
-$<HTMLInputElement>('edges').addEventListener('change', (e) => viewer.setEdges((e.target as HTMLInputElement).checked));
+$<HTMLInputElement>('edges').addEventListener('change', (e) => viewer.current.setEdges((e.target as HTMLInputElement).checked));
 
 const tools = document.querySelector<HTMLElement>('.tools')!;
 const viewMenu = $<HTMLElement>('viewMenu');
@@ -508,8 +449,8 @@ function printFailed(error: string): void {
 function showPrint(r: BuildResult): void {
   clearPrintError();
   const { parts, plates } = printLayout(r.parts, printBed());
-  viewer.setParts(parts);
-  viewer.setPlates(plates);
+  viewer.current.setParts(parts);
+  viewer.current.setPlates(plates);
   const res = preview.detailResolution;
   const tris = parts.reduce((n, p) => n + p.mesh.indices.length / 3, 0);
   status.textContent = t(r.parts.some((p) => p.relief) ? 'status.printView' : 'status.printViewPlain', { res, tris: Math.round(tris) });
@@ -517,8 +458,8 @@ function showPrint(r: BuildResult): void {
 
 function restorePreview(r: BuildResult): void {
   clearPrintError();
-  viewer.setPlates(null);
-  viewer.setParts(r.parts);
+  viewer.current.setPlates(null);
+  viewer.current.setParts(r.parts);
   applyGhosts();
   void updateLampMaps();
   status.textContent = '';
@@ -533,7 +474,7 @@ $<HTMLInputElement>('printView').addEventListener('change', (e) => {
  * on by itself once a photo is there, and stays off while its Glow button is hidden.
  */
 function applyLamp(): void {
-  viewer.setLamp($<HTMLInputElement>('lamp').checked && hasReliefs);
+  viewer.current.setLamp($<HTMLInputElement>('lamp').checked && hasReliefs);
 }
 $<HTMLInputElement>('lamp').addEventListener('change', () => {
   applyLamp();
@@ -555,14 +496,14 @@ async function updateLampMaps(): Promise<void> {
   const request = ++lampRequest, requested = preview.revision;
   const { last } = preview;
   if (!$<HTMLInputElement>('lamp').checked || !last) {
-    viewer.setLampMaps({});
+    viewer.current.setLampMaps({});
     return;
   }
   const current = () => request === lampRequest && requested === preview.revision;
   const grids = await pictureGrids(LAMP_RES, current).catch(() => null);
   if (!current()) return;
   if (!grids) {
-    viewer.setLampMaps({});
+    viewer.current.setLampMaps({});
     statusError.textContent = t('pictures.loadError');
     return;
   }
@@ -591,9 +532,9 @@ async function updateLampMaps(): Promise<void> {
     const key = `litho-${s.pictureOf}`;
     maps[key] = { ...(maps[key] ?? { ...back, lum: WHITE }), back: back.lum };
   }
-  viewer.setLampMaps(maps);
+  viewer.current.setLampMaps(maps);
 }
-$('frame').addEventListener('click', () => viewer.frame());
+$('frame').addEventListener('click', () => viewer.current.frame());
 
 // ------------------------------------------------------------ info + warnings
 // ------------------------------------------------------------ pictures (lithophanes)
@@ -1216,7 +1157,7 @@ function translateStatic(): void {
   renderShapes();
   renderPresets();
   pictures.render();
-  if (noViewer) showNoViewer();
+  viewer.render();
   renderProfile();
   renderChanges();
   renderFeedback();

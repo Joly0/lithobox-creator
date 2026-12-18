@@ -33,8 +33,9 @@ This loads the default arc without WebGL. Only the base is printable.
   encode changes from defaults in `p`. Even an encoded `{}` overrides saved
   settings. A legacy `#s=arc` still uses the arc settings in `localStorage`. Preserve
   page-specific values when the page selects the shape.
-- Load the language before rendering controls. `PendingViewer` replays
-  updates when Three.js loads. `NoViewer` keeps editing and downloads available.
+- Load the language before rendering controls. [Viewer setup](src/ui/viewerSetup.ts)
+  imports Three.js on demand. `PendingViewer` replays updates when it loads.
+  `NoViewer` keeps editing and downloads available.
   Wire handlers before [replaying restored controls](src/ui/restore.ts).
   Photo restoration can finish after the first build.
 
