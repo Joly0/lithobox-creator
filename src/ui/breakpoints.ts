@@ -1,6 +1,6 @@
-// The layout's media queries, defined here once. src/style.css writes the same
-// strings verbatim and test/breakpoints.test.ts checks that the two agree, so
-// the CSS and the JavaScript can not drift apart (JOL-152).
+// The layout's media queries, defined here once. The files in src/styles write
+// the same strings verbatim and test/breakpoints.test.ts checks that the two
+// agree, so the CSS and the JavaScript can not drift apart (JOL-152).
 //
 // Three layouts, from the improvement-plan's matrix on JOL-141:
 // - COMPACT_QUERY  today's phone layout, also for landscape phones whose

@@ -1,0 +1,2 @@
+/* one focus ring for every control: a 2 px amber outline, 2 px off the control */
+:is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }

@@ -1,0 +1,12 @@
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px 0 10px; position: sticky; top: -8px; background: var(--bg); z-index: 2; }
+.step { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; font-weight: 600; color: var(--muted); }
+.step .num { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--line); color: var(--fg); font-size: 12px; }
+.step[aria-selected='true'] { color: var(--fg); border-color: var(--accent-strong); box-shadow: inset 0 -3px 0 var(--accent-strong); }
+.step[aria-selected='true'] .num { background: var(--accent); color: var(--accent-fg); }
+.step-body[hidden] { display: none; }
+.step-next { width: 100%; margin: 4px 0 16px; padding: 10px; }
+.btn.primary.step-next { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+/* Glow only makes sense once a photo is there to light up */
+body:not(.has-pictures) .tool-glow, body:not(.has-pictures) .sep-glow { display: none; }
+body[data-step='pictures'] #reset, body[data-step='pictures'] #presetRow, body[data-step='pictures'] #shapeRow { display: none; }
+.side-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 0 10px; }

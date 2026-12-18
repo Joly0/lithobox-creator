@@ -1,0 +1,46 @@
+.top { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.top-actions .btn { white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
+.brand .logo { flex: none; display: block; width: 22px; height: 22px; }
+.version { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 999px; padding: 3px 10px 3px 8px; font: inherit; font-size: 12px; font-weight: 550; cursor: pointer; }
+.about summary { list-style: none; }
+.about summary::-webkit-details-marker { display: none; }
+.about-text { position: fixed; top: 56px; right: 16px; z-index: 20; width: min(600px, calc(100vw - 32px)); max-height: 70vh; overflow: auto; padding: 4px 16px 12px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-size: 13px; }
+.about-text h1 { font-size: 16px; }
+.about-text nav { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 6px; }
+.about-text nav span { color: var(--muted); }
+.about-text a { color: var(--accent-strong); }
+.about-github { display: none; margin-top: 6px; }
+.version-date { color: var(--muted); font-weight: 400; }
+.version:hover { border-color: var(--accent-strong); }
+/* the language and header menus: popovers under their buttons, with full-width rows */
+.header-menu { position: absolute; top: 52px; right: 16px; z-index: 30; display: grid; gap: 2px; min-width: 220px; max-width: min(320px, calc(100vw - 24px)); padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.18); }
+.header-menu[hidden] { display: none; }
+.lang-menu { min-width: 190px; }
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--fg); font: inherit; font-size: 14px; font-weight: 550; text-align: left; text-decoration: none; cursor: pointer; }
+.menu-item:hover, .menu-item:focus-visible { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.menu-item .ico { display: block; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* these controls are always drawn, never text only */
+.lang-button .ico, .menu-toggle .ico, .split-main .ico, .split-arrow .ico { display: block; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-item[aria-current='true'] { color: var(--accent-strong); font-weight: 700; }
+.about summary.menu-item::-webkit-details-marker { display: none; }
+#langButton { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; letter-spacing: 0.02em; }
+#langButton[hidden] { display: none; }
+.lang-button #langCode { font-variant-numeric: tabular-nums; }
+/* Save and Open sit in the menu wherever the sidebar layout is not in use yet */
+.menu-save, .menu-open { display: none; }
+/* "What's new" moves into the menu on narrow headers, where the pill would be a bare star */
+.menu-changes { display: none; }
+/* the one-time new-design popup (src/ui/design.ts): the changes dialog's frame, two buttons */
+.design-intro { max-width: 440px; }
+.design-intro h2 { margin: 0 0 8px; font-size: 18px; }
+.design-intro p { margin: 0; color: var(--muted); }
+.design-intro-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+/* on a phone "How it works" moves from the strip under the download bar into the menu */
+.menu-learn { display: none; }
+.menu-changes .ico { fill: var(--accent-strong); stroke: none; }
+.menu-changes-date { margin-left: auto; font-size: 12px; }
+/* a dot on the menu button until the newest version has been looked at */
+.menu-toggle { position: relative; }
+.menu-toggle.has-news::after { content: ''; display: none; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-strong); box-shadow: 0 0 0 2px var(--panel); }

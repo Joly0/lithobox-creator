@@ -1,0 +1,7 @@
+/* The creator owns one stable small-viewport height. The document continues below it,
+   so browser chrome and normal page scrolling never resize the preview. */
+.app-shell { display: flex; flex-direction: column; height: 100vh; height: 100svh; min-height: 0; overflow: hidden; }
+.skip-link { position: absolute; z-index: 50; top: 8px; left: 16px; transform: translateY(-200%); padding: 10px 14px; border-radius: 8px; background: var(--panel); color: var(--accent-strong); }
+.skip-link:focus { transform: none; }
+.app-footer { flex: none; display: flex; justify-content: center; border-top: 1px solid var(--line); background: var(--panel); }
+.app-learn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; color: var(--accent-strong); font-weight: 600; text-decoration: none; }

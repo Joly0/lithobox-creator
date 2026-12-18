@@ -1,0 +1,37 @@
+/* Stacked tablet: 600 to 1023 px, and a portrait 1024 to 1179 (iPad Pro upright
+   stays a tablet). Like the phone: header, preview, splitter, settings, download
+   bar in one column inside the stable-height app shell, the settings column scrolls. The
+   download bar shows everything in one row (no "More"), and the rate tab stays
+   on the preview's right edge like on the desktop. The query strings come from
+   src/ui/breakpoints.ts; test/breakpoints.test.ts keeps the two in sync. */
+@media (600px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait) {
+  .layout { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .layout > .side { grid-row: 3; border-right: 0; padding-top: 0; }
+  .stage { grid-column: 1; grid-row: 1; }
+  .stage #viewport { height: min(45vh, 380px); height: min(45svh, 380px); min-height: 0; }
+  .outbar { grid-column: 1; grid-row: 4; }
+  /* the same handle as on a phone, so the preview and the settings stay adjustable */
+  .fold-open { display: inline-grid; }
+  .splitter { display: block; grid-column: 1; grid-row: 2; height: 28px; position: relative; background: var(--panel); border-bottom: 1px solid var(--line); touch-action: none; cursor: row-resize; }
+  .splitter::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 2px; background: var(--muted); opacity: 0.6; }
+  .splitter:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; }
+  .steps { top: 0; padding-top: 10px; }
+  /* the full-width column has room: the shape cards go from three to five across.
+     The picture keeps its own size, so the cards stay as low as in the design and
+     the size chips stay above the download bar. */
+  .shapes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .shape img { width: 72px; height: 72px; }
+  /* folded preview leaves a thin strip in its place, opened again by a tap */
+  body.preview-folded .stage #viewport, body.preview-folded .tools, body.preview-folded .view-menu, body.preview-folded .preview-empty { display: none; }
+  body.preview-folded .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; border: 0; background: var(--stage); padding: 0 14px; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  body.preview-folded .chev::after { content: '▾'; }
+  /* with the settings closed the empty middle row keeps the bar at the bottom */
+  body.settings-closed .side { display: none; }
+  /* the rate tab stays a tab on the preview's right edge, sharing row 1 with the stage */
+  .rate { grid-column: 1; grid-row: 1; }
+  .rate-body { width: min(320px, calc(100vw - 24px)); }
+}
+/* from 768 px up the stacked settings fit side by side in two columns */
+@media (768px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait) {
+  #params, #lithoParams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
+}
