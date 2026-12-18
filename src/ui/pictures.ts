@@ -53,6 +53,11 @@ export class PicturesPanel {
     () => alert(t('pictures.saveFailed')),
   );
   private slotsReady = false;
+  /** Clicks on "try sample pictures" waiting for the first build to say which sides exist. */
+  private slotWaiters: ((known: boolean) => void)[] = [];
+  /** The latest build failed before any build gave the sides. */
+  private slotsFailed = false;
+  private samplesRun: Promise<void> | null = null;
   private restoring?: Promise<void>;
 
   private changed(debounce = false): void {
@@ -113,7 +118,9 @@ export class PicturesPanel {
     const key = (s: SlotInfo[]) => s.map((x) => `${x.id}:${x.width.toFixed(1)}x${x.height.toFixed(1)}:${maskKey(x)}`).join('|');
     if (this.slotsReady && key(slots) === key(this.slots)) return;
     this.slotsReady = true;
+    this.slotsFailed = false;
     this.slots = slots;
+    for (const wake of this.slotWaiters.splice(0)) wake(true);
     if (reconcileSlots(this.state, slots)) this.autosave.schedule(true);
     this.render();
     if (this.placements.size) this.onChange();
@@ -321,9 +328,31 @@ export class PicturesPanel {
     this.changed();
   }
 
-  /** Fill every side with a sample picture: the empty preview and its "try sample pictures" link. */
-  async useSamples(): Promise<void> {
+  /** The build failed: if no build has given the sides yet, a click waiting for them is dropped (the build error is already shown). */
+  slotsUnavailable(): void {
+    this.slotsFailed = !this.slotsReady;
+    for (const wake of this.slotWaiters.splice(0)) wake(false);
+  }
+
+  /** Resolves with true once a build has told which sides exist, false if that build failed. */
+  private whenSlotsKnown(): Promise<boolean> {
+    if (this.slotsReady) return Promise.resolve(true);
+    if (this.slotsFailed) return Promise.resolve(false);
+    return new Promise((resolve) => this.slotWaiters.push(resolve));
+  }
+
+  /**
+   * Fill every side with a sample picture: the empty preview and its "try sample pictures" link.
+   * Before the first build the sides are not known yet: the click waits for them instead of
+   * doing nothing. A second click meanwhile joins the first, so the pictures are added once.
+   */
+  useSamples(): Promise<void> {
+    return this.samplesRun ??= this.fillSamples().finally(() => (this.samplesRun = null));
+  }
+
+  private async fillSamples(): Promise<void> {
     await this.restore();
+    if (!(await this.whenSlotsKnown())) return;
     let i = 0;
     for (const s of this.slots) {
       const photo = await samplePhoto(this.label(s.id), i++);

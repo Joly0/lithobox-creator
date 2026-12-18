@@ -123,6 +123,7 @@ const preview = new BuildCoordinator({
   },
   failed(message) {
     exportErrorRevision = undefined;
+    pictures.slotsUnavailable();
     notices.buildFailed(message);
   },
   printing: notices.printing,
