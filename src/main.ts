@@ -22,6 +22,7 @@ import { triangleEstimate, type Luminance } from './litho/mesh';
 import { wireAbout, wireHeaderMenus } from './ui/headerMenus';
 import { wireLayout } from './ui/layout';
 import { replayRestored } from './ui/restore';
+import { previewNotices } from './ui/notices';
 import { printLayout } from './ui/printlayout';
 import { oversizedPart } from './core/printBed';
 import { isPrintablePart } from './core/printObjects';
@@ -80,6 +81,10 @@ const status = $('status');
 const statusError = $('statusError');
 // A background refinement can finish while the user is retrying a failed export.
 let exportErrorRevision: number | undefined;
+const notices = previewNotices({
+  downloadFailureShown: () => exportErrorRevision === preview.revision,
+  alertChanged: () => layout.applyShare(),
+});
 
 const preview = new BuildCoordinator({
   get shape() { return shape.id; },
@@ -114,23 +119,15 @@ const preview = new BuildCoordinator({
     if (reframe) viewer.current.frame();
     reframe = false;
     renderInfo(r);
-    // say whether the relief shown is the quick sketch or the chosen detail
-    const fine = lastRes < PREVIEW_RES && r.parts.some((p) => p.relief);
-    status.textContent = fine ? t('status.builtFine', { ms: Math.round(ms), res: lastRes }) : t('status.built', { ms: Math.round(ms) });
-    if (exportErrorRevision !== preview.revision) statusError.textContent = '';
-    layout.applyShare();
+    notices.built(r, ms, lastRes);
   },
   failed(message) {
     exportErrorRevision = undefined;
-    status.textContent = '';
-    statusError.textContent = t('status.error', { error: message ?? t('pictures.loadError') });
-    layout.applyShare();
+    notices.buildFailed(message);
   },
-  printing() {
-    status.textContent = t('status.printViewBusy');
-  },
+  printing: notices.printing,
   showPrint,
-  printFailed,
+  printFailed: notices.printFailed,
   restorePreview,
 });
 
@@ -336,49 +333,28 @@ $('reset').addEventListener('click', () => {
 const viewControls = wireViewControls({ viewer, lastBuild: () => preview.last });
 
 // ------------------------------------------------------------ print view
-/** Show the parts as they go to the slicer: print orientation, fins, the chosen detail. */
-let printError: string | undefined;
-
-function clearPrintError(): void {
-  if (printError && statusError.textContent === printError) {
-    statusError.textContent = '';
-    layout.applyShare();
-  }
-  printError = undefined;
-}
-
 /** The bed the print view lays plates out on: the slicer profile's, else the setting, else 256 mm. */
 function printBed(): [number, number] {
   if (profile) return profile.bed;
   return typeof values.bedSize === 'number' ? [values.bedSize, values.bedSize] : [256, 256];
 }
 
-function printFailed(error: string): void {
-  status.textContent = '';
-  if (exportErrorRevision !== preview.revision) {
-    printError = t('status.error', { error });
-    statusError.textContent = printError;
-    layout.applyShare();
-  }
-}
-
+/** Show the parts as they go to the slicer: print orientation, fins, the chosen detail. */
 function showPrint(r: BuildResult): void {
-  clearPrintError();
+  notices.clearPrintError();
   const { parts, plates } = printLayout(r.parts, printBed());
   viewer.current.setParts(parts);
   viewer.current.setPlates(plates);
-  const res = preview.detailResolution;
-  const tris = parts.reduce((n, p) => n + p.mesh.indices.length / 3, 0);
-  status.textContent = t(r.parts.some((p) => p.relief) ? 'status.printView' : 'status.printViewPlain', { res, tris: Math.round(tris) });
+  notices.printShown(r, preview.detailResolution, parts.reduce((n, p) => n + p.mesh.indices.length / 3, 0));
 }
 
 function restorePreview(r: BuildResult): void {
-  clearPrintError();
+  notices.clearPrintError();
   viewer.current.setPlates(null);
   viewer.current.setParts(r.parts);
   viewControls.applyGhosts();
   void updateLampMaps();
-  status.textContent = '';
+  notices.printClosed();
 }
 
 $<HTMLInputElement>('printView').addEventListener('change', (e) => {

@@ -37,7 +37,17 @@ This loads the default arc without WebGL. Only the base is printable.
   imports Three.js on demand. `PendingViewer` replays updates when it loads.
   `NoViewer` keeps editing and downloads available.
   Wire handlers before [replaying restored controls](src/ui/restore.ts).
+  The [view controls](src/ui/viewControls.ts) also keep their toggles in
+  `localStorage` and set them just before that replay.
   Photo restoration can finish after the first build.
+
+- [src/main.ts](src/main.ts) wires the UI modules in a fixed order, because
+  listeners on `document` run in the order they were added. Escape reaches the
+  View menu, then the download menu, the [header menus](src/ui/headerMenus.ts) and
+  last About. [Layout](src/ui/layout.ts) owns the split between preview and
+  settings. Call `applyShare` when a status row changes height.
+  [Notices](src/ui/notices.ts) write build and print view messages and leave a
+  failed download's alert alone.
 
 ## Edits, worker messages and downloads
 
