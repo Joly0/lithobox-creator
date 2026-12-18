@@ -32,7 +32,7 @@ import { MissingPartError, NoPrintablePartsError, wireExports, type ExportContex
 import { changedValues, hashFor, readHash } from './ui/hash';
 import { setUpViewer } from './ui/viewerSetup';
 import type { LampMap } from './ui/lampmaterial';
-import { hiddenParts, isLamp, isLithophane } from './ui/hidden';
+import { keepViewToggles, wireViewControls } from './ui/viewControls';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The page's own controls, before the settings panels add theirs (see the end of this file). */
@@ -72,10 +72,7 @@ let reframe = false;
 // ------------------------------------------------------------ viewer + worker
 const viewer = setUpViewer((v) => {
   if (preview.last) v.setParts(preview.last.parts);
-  v.setExplode(+$<HTMLInputElement>('explode').value);
-  v.setSection($<HTMLInputElement>('section').checked);
-  v.setEdges($<HTMLInputElement>('edges').checked);
-  applyGhosts();
+  viewControls.reapply();
   v.setLamp($<HTMLInputElement>('lamp').checked);
 });
 const status = $('status');
@@ -108,10 +105,10 @@ const preview = new BuildCoordinator({
       pendingDesign = null;
       void pictures.useDesign(d);
     }
-    applyGhosts();
+    viewControls.applyGhosts();
     hasReliefs = r.parts.some((p) => p.relief);
     document.body.classList.toggle('has-pictures', hasReliefs);
-    applyViewControls(r);
+    viewControls.showFor(r);
     applyLamp();
     if (reframe) viewer.current.frame();
     reframe = false;
@@ -335,89 +332,7 @@ $('reset').addEventListener('click', () => {
 });
 
 // ------------------------------------------------------------ view controls
-$<HTMLInputElement>('explode').addEventListener('input', (e) => viewer.current.setExplode(+(e.target as HTMLInputElement).value));
-$<HTMLInputElement>('section').addEventListener('change', (e) => viewer.current.setSection((e.target as HTMLInputElement).checked));
-/** Hide or show the lithophanes and the lamp; re-applied after every build. */
-function applyGhosts(): void {
-  viewer.current.setHidden(preview.last ? hiddenParts(preview.last.parts, $<HTMLInputElement>('ghosts').checked, $<HTMLInputElement>('showLamp').checked) : []);
-}
-$<HTMLInputElement>('ghosts').addEventListener('change', applyGhosts);
-$<HTMLInputElement>('showLamp').addEventListener('change', applyGhosts);
-$<HTMLInputElement>('edges').addEventListener('change', (e) => viewer.current.setEdges((e.target as HTMLInputElement).checked));
-
-const tools = document.querySelector<HTMLElement>('.tools')!;
-const viewMenu = $<HTMLElement>('viewMenu');
-const viewToggle = $<HTMLButtonElement>('viewToggle');
-const explodeTool = document.querySelector<HTMLElement>('.tool-explode')!;
-const showLampTool = $('showLamp').closest('label')!;
-const ghostsTool = $('ghosts').closest('label')!;
-
-/** Hide the view controls that change nothing for the parts of the current shape. */
-function applyViewControls(r: BuildResult | null): void {
-  const parts = (r?.parts ?? []).filter((p) => !p.printOnly);
-  // a one-part shape has nothing to pull apart
-  explodeTool.hidden = !parts.some((p) => p.explode.some((v) => Math.abs(v) > 0.001));
-  // no preview lamp, nothing to hide
-  showLampTool.hidden = !parts.some(isLamp);
-  // hiding every lithophane only makes sense while something else is left standing
-  ghostsTool.hidden = !(parts.some(isLithophane) && parts.some((p) => !isLithophane(p)));
-}
-applyViewControls(null);
-
-// On a phone the explode slider lives inside the View menu; on a wider preview it is
-// inline in the toolbar. Moving the same input keeps its id and its saved state.
-const compactToolbar = matchMedia(COMPACT_QUERY);
-function placeExplode(): void {
-  const host = compactToolbar.matches ? viewMenu : tools;
-  if (explodeTool.parentElement === host) return;
-  if (compactToolbar.matches) viewMenu.prepend(explodeTool);
-  else tools.insertBefore(explodeTool, viewToggle);
-}
-
-/** The menu is fixed: above the toolbar, left of the Rate tab and inside the preview's height. */
-function positionViewMenu(): void {
-  const r = viewToggle.getBoundingClientRect();
-  const preview = $('viewport').getBoundingClientRect();
-  const tab = document.getElementById('rateTab');
-  let right = Math.max(8, window.innerWidth - r.right);
-  if (tab) {
-    const box = tab.getBoundingClientRect();
-    // the tab stays on the preview's right edge: never slide the menu under it
-    if (box.width > 0 && getComputedStyle(tab).display !== 'none') right = Math.max(right, window.innerWidth - box.left + 8);
-  }
-  const width = Math.max(180, Math.min(280, window.innerWidth - right - 8));
-  viewMenu.style.width = `${width}px`;
-  viewMenu.style.right = `${right}px`;
-  viewMenu.style.bottom = `${window.innerHeight - r.top + 8}px`;
-  viewMenu.style.maxHeight = `${Math.max(120, r.top - preview.top - 4)}px`;
-}
-
-function setViewMenu(open: boolean): void {
-  viewMenu.hidden = !open;
-  viewToggle.setAttribute('aria-expanded', String(open));
-  if (open) positionViewMenu();
-}
-
-viewToggle.addEventListener('click', () => {
-  setViewMenu(viewToggle.getAttribute('aria-expanded') !== 'true');
-});
-document.addEventListener('click', (e) => {
-  if (!viewMenu.hidden && !viewMenu.contains(e.target as Node) && !viewToggle.contains(e.target as Node)) setViewMenu(false);
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || viewMenu.hidden) return;
-  e.preventDefault();
-  setViewMenu(false);
-  viewToggle.focus();
-});
-window.addEventListener('resize', () => {
-  if (!viewMenu.hidden) positionViewMenu();
-});
-compactToolbar.addEventListener('change', () => {
-  placeExplode();
-  setViewMenu(false);
-});
-placeExplode();
+const viewControls = wireViewControls({ viewer, lastBuild: () => preview.last });
 
 // ------------------------------------------------------------ print view
 /** Show the parts as they go to the slicer: print orientation, fins, the chosen detail. */
@@ -460,7 +375,7 @@ function restorePreview(r: BuildResult): void {
   clearPrintError();
   viewer.current.setPlates(null);
   viewer.current.setParts(r.parts);
-  applyGhosts();
+  viewControls.applyGhosts();
   void updateLampMaps();
   status.textContent = '';
 }
@@ -534,7 +449,6 @@ async function updateLampMaps(): Promise<void> {
   }
   viewer.current.setLampMaps(maps);
 }
-$('frame').addEventListener('click', () => viewer.current.frame());
 
 // ------------------------------------------------------------ info + warnings
 // ------------------------------------------------------------ pictures (lithophanes)
@@ -1178,24 +1092,8 @@ onLanguageChange(translateStatic);
 translateStatic();
 rebuild();
 
-// The view's toggles are also kept in this browser: Firefox brings them back only on a plain
-// reload, not a hard one or a fresh visit. Set before the replay, which then applies them.
-const VIEW_KEY = 'viewToggles';
-const viewToggles = staticInputs.filter((el) => el.type === 'checkbox' && el.closest('.tools, .view-menu'));
-try {
-  const kept = JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}') as Record<string, boolean>;
-  for (const el of viewToggles) if (typeof kept[el.id] === 'boolean') el.checked = kept[el.id];
-} catch {
-  /* private mode, or nothing kept yet */
-}
-for (const el of viewToggles)
-  el.addEventListener('change', () => {
-    try {
-      localStorage.setItem(VIEW_KEY, JSON.stringify(Object.fromEntries(viewToggles.map((x) => [x.id, x.checked]))));
-    } catch {
-      /* private mode */
-    }
-  });
+// before the replay below, which then applies them
+keepViewToggles(staticInputs);
 
 // a reload can bring back ticked boxes and moved sliders: apply them like a click would
 // the About panel lies over the app: a click anywhere else closes it

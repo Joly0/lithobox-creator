@@ -31,15 +31,15 @@ describe('restored controls', () => {
     expect(file.fired).toEqual([]);
   });
 
-  it('has a handler in main.ts for every box and slider in index.html', () => {
+  it('has a handler for every box and slider in index.html', () => {
     // the feedback dialog reads its radios when it sends, so a restored one cannot end up ignored
     const html = readFileSync('index.html', 'utf8').replace(/<dialog id="feedback".*?<\/dialog>/s, '');
-    const main = readFileSync('src/main.ts', 'utf8');
+    const wired = ['src/main.ts', 'src/ui/viewControls.ts'].map((file) => readFileSync(file, 'utf8')).join('\n');
     const ids = [...html.matchAll(/<input[^>]*type="(?:checkbox|range|radio)"[^>]*>/g)].map((m) => /id="([^"]+)"/.exec(m[0])?.[1]);
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) {
       expect(id, 'every box and slider needs an id').toBeTruthy();
-      expect(main, `handler for #${id}`).toMatch(new RegExp(`\\$<HTMLInputElement>\\('${id}'\\)\\.addEventListener\\('(change|input)'`));
+      expect(wired, `handler for #${id}`).toMatch(new RegExp(`\\$<HTMLInputElement>\\('${id}'\\)\\.addEventListener\\('(change|input)'`));
     }
   });
 
@@ -47,5 +47,10 @@ describe('restored controls', () => {
     const main = readFileSync('src/main.ts', 'utf8');
     const replay = main.lastIndexOf('replayRestored(staticInputs)');
     expect(replay).toBeGreaterThan(main.lastIndexOf('.addEventListener('));
+    // modules register theirs when main.ts calls them, and the kept toggles are set before the replay
+    expect(main.indexOf('= wireViewControls(')).toBeGreaterThan(0);
+    expect(replay).toBeGreaterThan(main.indexOf('= wireViewControls('));
+    expect(main.indexOf('\nkeepViewToggles(staticInputs)')).toBeGreaterThan(0);
+    expect(replay).toBeGreaterThan(main.indexOf('\nkeepViewToggles(staticInputs)'));
   });
 });
