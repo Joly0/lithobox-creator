@@ -55,6 +55,7 @@ The [build coordinator](src/geometry/buildCoordinator.ts) invalidates the
 preview immediately on each edit. It waits 30 ms before updating the address
 and starting a coarse build. Once coarse sampling finishes, it schedules
 refinement for 500 ms later. A new edit cancels that timer.
+Leaving the page saves an edit still waiting in that pause.
 The [geometry client](src/geometry/client.ts) keeps one running preview and
 only the newest pending preview.
 

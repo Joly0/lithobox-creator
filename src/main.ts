@@ -155,6 +155,12 @@ const panels = [
   new ParamPanel($('printParams'), shape, values, onParam, (g) => g.step === 'print'),
 ];
 
+// closing or leaving the page right after an edit must not lose it
+addEventListener('pagehide', () => {
+  panels.forEach((p) => p.flushTyping());
+  preview.flush();
+});
+
 // ------------------------------------------------------------ steps
 /** The last build had lithophanes (after a reload the photos arrive a moment after the first build). */
 let hasReliefs = false;
