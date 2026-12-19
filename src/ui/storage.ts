@@ -45,30 +45,31 @@ export interface PictureState {
 
 // WebKit drops every IndexedDB write started while the page is going away, even a
 // committed one. localStorage is synchronous, so the last placements also go there.
-const LEAVING = 'pictures.leaving';
+// One entry per library generation: a tab still on an older library must not replace
+// the only copy of the current library's crops.
+const LEAVING = 'pictures.leaving.';
 
-function readLeaving(): string | null {
+function leavingEntries(): [key: string, value: string | null][] {
   try {
-    return localStorage.getItem(LEAVING);
+    return Object.keys(localStorage).filter(key => key.startsWith(LEAVING)).map(key => [key, localStorage.getItem(key)]);
   } catch {
-    return null;
+    return [];
   }
 }
 
 /** Keep placements of the library committed as `generation` until the next save commits. */
 export function keepPlacements(state: PictureState, generation: string): void {
   try {
-    localStorage.setItem(LEAVING, JSON.stringify({ generation, state }));
+    localStorage.setItem(LEAVING + generation, JSON.stringify(state));
   } catch {
     /* storage blocked */
   }
 }
 
-/** Placements kept on page hide, unless the library was saved again since. */
+/** Placements kept on page hide, unless another library was saved since. */
 function keptPlacements(generation: string): PictureState | undefined {
   try {
-    const kept = JSON.parse(readLeaving() ?? 'null') as { generation: string; state: PictureState } | null;
-    return generation && kept?.generation === generation ? kept.state : undefined;
+    return generation ? JSON.parse(localStorage.getItem(LEAVING + generation) ?? 'null') ?? undefined : undefined;
   } catch {
     return undefined;
   }
@@ -107,7 +108,7 @@ interface PhotoDelta {
 
 /** Return the committed library generation, or null on failure, including a late quota abort. */
 export async function savePictures({ photos, state }: PictureSnapshot, delta?: PhotoDelta): Promise<string | null> {
-  const kept = readLeaving();
+  const superseded = leavingEntries();
   const d = await db();
   if (!d) return null;
   return new Promise((resolve) => {
@@ -119,7 +120,7 @@ export async function savePictures({ photos, state }: PictureSnapshot, delta?: P
       tx.oncomplete = () => {
         // This save is newer than the placements kept before it, but not than any
         // another tab has kept in the meantime.
-        if (kept !== null && readLeaving() === kept) localStorage.removeItem(LEAVING);
+        for (const [key, value] of superseded) if (localStorage.getItem(key) === value) localStorage.removeItem(key);
         resolve(generation);
       };
       tx.onabort = () => resolve(null);

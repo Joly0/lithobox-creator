@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { writeProject } from '../../src/export/project';
+import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './fixtures';
 import { blockExternals, built, loadSamples, open } from './helpers';
 
@@ -67,60 +68,98 @@ async function edit(page: Page) {
   return page.locator('.pic-slider input').first();
 }
 
+/** Reload in the same turn as the slider input, before the debounced save can start. */
+async function reloadWithZoom(page: Page, zoom: Locator, value: string) {
+  await Promise.all([
+    page.waitForEvent('load'),
+    zoom.evaluate((input, value) => {
+      (input as HTMLInputElement).value = value;
+      input.dispatchEvent(new Event('input'));
+      location.reload();
+    }, value),
+  ]);
+  await built(page);
+}
+
+/** Lose the IndexedDB save started on page hide, as WebKit does. */
+const dropHideSaves = (page: Page) => page.addInitScript(() => window.addEventListener('pagehide', () => {
+  IDBTransaction.prototype.commit = function () { this.abort(); };
+}));
+const keptKeys = (page: Page) =>
+  page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('pictures.leaving')));
+
 test('a crop survives a reload in the same turn as the slider input', async ({ page }) => {
   await openPanel(page);
   await loadSamples(page);
   const zoom = await edit(page);
-  await Promise.all([
-    page.waitForEvent('load'),
-    zoom.evaluate(input => {
-      (input as HTMLInputElement).value = '2';
-      input.dispatchEvent(new Event('input'));
-      location.reload();
-    }),
-  ]);
-  await built(page);
+  await reloadWithZoom(page, zoom, '2');
   await page.locator('#tab-pictures').click();
   await expect(await edit(page)).toHaveValue('2');
 });
 
 test('a crop survives a reload that drops the IndexedDB save, as WebKit does', async ({ page }) => {
-  await page.addInitScript(() => window.addEventListener('pagehide', () => {
-    IDBTransaction.prototype.commit = function () { this.abort(); };
-  }));
-  const kept = () => page.evaluate(() => localStorage.getItem('pictures.leaving'));
+  await dropHideSaves(page);
   await openPanel(page);
   await loadSamples(page);
   const before = await saved(page);
   const zoom = await edit(page);
-  await Promise.all([
-    page.waitForEvent('load'),
-    zoom.evaluate(input => {
-      (input as HTMLInputElement).value = '2';
-      input.dispatchEvent(new Event('input'));
-      location.reload();
-    }),
-  ]);
-  await built(page);
+  await reloadWithZoom(page, zoom, '2');
   expect(await saved(page)).toEqual(before);
   await page.locator('#tab-pictures').click();
   await expect(await edit(page)).toHaveValue('2');
 
   // The next committed save is newer, so the kept crop must not come back after it.
-  const old = await kept();
-  expect(old).not.toBeNull();
+  const [key, ...others] = await keptKeys(page);
+  expect(others).toEqual([]);
+  const old = await page.evaluate(key => localStorage.getItem(key)!, key);
   await zoom.fill('3');
   await expect.poll(() => saved(page)).toEqual({ ...before, zoom: 3 });
-  await expect.poll(kept).toBeNull();
+  await expect.poll(() => keptKeys(page)).toEqual([]);
 
   // Nor may it apply to another library.
   page.once('dialog', dialog => dialog.accept());
   const red = await replaceProject(page, 'red');
   await expect.poll(() => saved(page)).toMatchObject({ front: 'new', original: red });
-  await page.evaluate(value => localStorage.setItem('pictures.leaving', value!), old);
+  await page.evaluate(value => localStorage.setItem(value[0], value[1]), [key, old]);
   await page.reload();
   await built(page);
   await expect(page.locator('.pic-cell')).toHaveAttribute('title', 'new.png');
+});
+
+test('a tab on an older library cannot discard the crop kept for the current one', async ({ page, context }) => {
+  await dropHideSaves(page);
+  await openPanel(page);
+  await loadSamples(page);
+  await expect.poll(() => saved(page)).toMatchObject({ zoom: 1 });
+  const older = await context.newPage();
+  try {
+    await dropHideSaves(older);
+    await openPanel(older);
+    await older.locator('#tab-pictures').click();
+    const olderZoom = await edit(older);
+
+    page.once('dialog', dialog => dialog.accept());
+    const red = await replaceProject(page, 'red');
+    await expect.poll(() => saved(page)).toMatchObject({ front: 'new', original: red });
+    await page.locator('#tab-pictures').click();
+    await reloadWithZoom(page, await edit(page), '2');
+    await reloadWithZoom(older, olderZoom, '3');
+    expect(await saved(page)).toMatchObject({ front: 'new', original: red, zoom: 1 });
+
+    await page.reload();
+    await built(page);
+    await page.locator('#tab-pictures').click();
+    const zoom = await edit(page);
+    await expect(zoom).toHaveValue('2');
+
+    // A completed save supersedes the entries of both libraries.
+    expect(await keptKeys(page)).toHaveLength(2);
+    await zoom.fill('4');
+    await expect.poll(() => saved(page)).toMatchObject({ front: 'new', original: red, zoom: 4 });
+    await expect.poll(() => keptKeys(page)).toEqual([]);
+  } finally {
+    await older.close();
+  }
 });
 
 test('a quota error midway through project replacement rolls back and the next edit retries', async ({ page }) => {
