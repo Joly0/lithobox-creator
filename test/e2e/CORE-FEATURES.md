@@ -35,10 +35,12 @@ Playwright launches its own Chromium and starts the preview server itself. The
 Chromium launch flags force WebGL through SwiftShader, so the 3D preview also
 works on machines and CI runners without a GPU. The same stack and flags also render the
 checked-in shape images: `npm run render:shapes`, see `scripts/RENDER.md`.
-Those flags belong only to the Chromium project. The smoke command selects four
+Those flags belong only to the Chromium project. The smoke command selects five
 functional tests on Firefox and WebKit instead of adding work to the Chromium run.
-It checks restored settings, photo crop editing, the no-WebGL fallback and a real
-3MF download, with no cross-engine screenshot comparison.
+It checks restored settings, photos and crops, photo editing, the no-WebGL fallback
+and a real 3MF model, with no cross-engine screenshot comparison. Photo restoration
+uses fresh persistent profiles because Playwright's temporary WebKit contexts cannot
+store photo Blobs in IndexedDB.
 
 ## The core features and their tests
 
