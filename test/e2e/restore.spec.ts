@@ -76,9 +76,9 @@ test('going back does not move a setting\'s tick to the view\'s toggles', async 
   await open(page, '/?no3d#s=panel');
   await built(page);
   await setNumber(page, 'panelWidth', 105);
-  await page.locator('#advanced').setChecked(true, { force: true });
+  await page.locator('#advanced').check();
 
-  await page.goto('/guide.html');
+  await open(page, '/guides/');
   await page.goBack();
   // any finished build will do: the print view's own status has no build time for built()
   await expect(page.locator('#status')).toHaveText(/\d/);
