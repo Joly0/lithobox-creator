@@ -57,10 +57,13 @@ export class PicturesPanel {
   private slotWaiters: ((known: boolean) => void)[] = [];
   /** The latest build failed before any build gave the sides. */
   private slotsFailed = false;
+  /** Counts library changes from elsewhere (photos added, restored or a project opened), so a waiting samples click can tell. */
+  private libraryEpoch = 0;
   private samplesRun: Promise<void> | null = null;
   private restoring?: Promise<void>;
 
   private changed(debounce = false): void {
+    this.libraryEpoch++;
     this.autosave.schedule(debounce);
     this.onChange();
   }
@@ -84,6 +87,7 @@ export class PicturesPanel {
     }
     this.autosave.restored(photos.values(), saved.generation);
     restorePhotos(this.state, photos, state);
+    this.libraryEpoch++;
     if (this.slotsReady && reconcileSlots(this.state, this.slots)) this.autosave.schedule(true);
     this.render();
     this.onChange();
@@ -334,6 +338,11 @@ export class PicturesPanel {
     for (const wake of this.slotWaiters.splice(0)) wake(false);
   }
 
+  /** A new build was requested: a click during it waits for it again, even after a failed one. */
+  buildStarted(): void {
+    this.slotsFailed = false;
+  }
+
   /** Resolves with true once a build has told which sides exist, false if that build failed. */
   private whenSlotsKnown(): Promise<boolean> {
     if (this.slotsReady) return Promise.resolve(true);
@@ -345,19 +354,31 @@ export class PicturesPanel {
    * Fill every side with a sample picture: the empty preview and its "try sample pictures" link.
    * Before the first build the sides are not known yet: the click waits for them instead of
    * doing nothing. A second click meanwhile joins the first, so the pictures are added once.
+   * It never replaces a photo: only free sides are filled, and the click is dropped if photos
+   * arrived (restored, added, a project opened) while it waited.
    */
   useSamples(): Promise<void> {
     return this.samplesRun ??= this.fillSamples().finally(() => (this.samplesRun = null));
   }
 
   private async fillSamples(): Promise<void> {
+    const epoch = this.libraryEpoch;
     await this.restore();
     if (!(await this.whenSlotsKnown())) return;
+    // photos restored, added or a project opened while waiting: they are the user's choice now
+    if (this.libraryEpoch !== epoch) return;
     let i = 0;
-    for (const s of this.slots) {
-      const photo = await samplePhoto(this.label(s.id), i++);
+    let added = false;
+    for (const s of [...this.slots]) {
+      const n = i++;
+      if (this.placements.has(s.id)) continue;
+      const photo = await samplePhoto(this.label(s.id), n);
+      // the sample takes only a side that is still free, and not after the user's own change
+      if (this.libraryEpoch !== epoch || this.placements.has(s.id)) break;
       addAndPlace(this.state, s.id, photo);
+      added = true;
     }
+    if (!added) return;
     this.render();
     this.changed();
   }

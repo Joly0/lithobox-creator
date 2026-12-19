@@ -133,6 +133,7 @@ const preview = new BuildCoordinator({
 });
 
 function rebuild(): void {
+  pictures.buildStarted();
   preview.rebuild();
   pruneGrids();
   before = { ...values };
