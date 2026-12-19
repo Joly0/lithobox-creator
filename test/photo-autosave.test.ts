@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_EDIT, type Photo, type Placement } from '../src/litho/image';
 import { PhotoAutosave } from '../src/ui/photoAutosave';
-import { savePictures } from '../src/ui/storage';
+import { keepPlacements, savePictures } from '../src/ui/storage';
 
-vi.mock('../src/ui/storage', () => ({ savePictures: vi.fn() }));
+vi.mock('../src/ui/storage', () => ({ savePictures: vi.fn(), keepPlacements: vi.fn() }));
 const save = vi.mocked(savePictures);
+const keep = vi.mocked(keepPlacements);
 const photo = (id: string, text = id) => ({ id, name: id, blob: new Blob([text]) } as Photo);
 const place = (photo: Photo): Placement => ({ photo, edit: { ...DEFAULT_EDIT }, version: 1 });
 
@@ -23,6 +24,7 @@ function setup() {
 beforeEach(() => {
   vi.useFakeTimers();
   save.mockReset().mockResolvedValue('saved');
+  keep.mockReset();
 });
 afterEach(() => { vi.useRealTimers(); });
 
@@ -126,5 +128,28 @@ describe('photo autosave', () => {
     autosave.schedule();
     await vi.advanceTimersByTimeAsync(0);
     expect(save.mock.calls[2][1]?.generation).toBe('saved');
+  });
+
+  it('keeps placements on hide, before the save, only for originals that are already saved', async () => {
+    const { autosave, library, front } = setup();
+    autosave.flush();
+    expect(keep).not.toHaveBeenCalled();
+    front.edit.zoom = 2;
+    autosave.schedule(true);
+    autosave.flush();
+    expect(keep).toHaveBeenCalledOnce();
+    expect(keep.mock.calls[0][0].slots.front.edit.zoom).toBe(2);
+    expect(keep.mock.calls[0][1]).toBe('initial');
+    expect(keep.mock.invocationCallOrder[0]).toBeLessThan(save.mock.invocationCallOrder[0]);
+    await vi.advanceTimersByTimeAsync(0);
+
+    for (const change of [() => library.push(photo('c')), () => library.splice(0, 2), () => library.push(photo('b', 'other'))]) {
+      change();
+      autosave.schedule(true);
+      save.mockResolvedValueOnce(null);
+      autosave.flush();
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    expect(keep).toHaveBeenCalledOnce();
   });
 });

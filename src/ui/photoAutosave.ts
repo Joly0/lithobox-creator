@@ -1,5 +1,5 @@
 import type { Placement } from '../litho/image';
-import { savePictures, type PictureSnapshot, type PictureState, type StoredPhoto } from './storage';
+import { keepPlacements, savePictures, type PictureSnapshot, type PictureState, type StoredPhoto } from './storage';
 
 interface PhotoSource {
   library: readonly StoredPhoto[];
@@ -48,13 +48,18 @@ export class PhotoAutosave {
   }
 
   /** Submit the latest snapshot before the page disappears. IndexedDB orders it
-   * after any active transaction. Supersede work still waiting in the JS queue. */
+   * after any active transaction. Supersede work still waiting in the JS queue.
+   * WebKit drops that write, so also keep the placements if the originals are saved. */
   flush(): void {
     const latest = this.timer !== undefined ? snapshot(this.source) : this.pending;
     if (!latest) return;
     clearTimeout(this.timer);
     this.timer = undefined;
     this.pending = undefined;
+    const { photos, state } = latest;
+    const originalsSaved = photos.length === this.committed.size
+      && photos.every(p => this.committed.get(p.id) === p.blob);
+    if (originalsSaved && this.generation) keepPlacements(state, this.generation);
     this.saving = this.write(latest, ++this.epoch, true);
   }
 

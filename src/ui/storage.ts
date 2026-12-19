@@ -43,6 +43,37 @@ export interface PictureState {
   parked?: SavedSlots;
 }
 
+// WebKit drops every IndexedDB write started while the page is going away, even a
+// committed one. localStorage is synchronous, so the last placements also go there.
+const LEAVING = 'pictures.leaving';
+
+function readLeaving(): string | null {
+  try {
+    return localStorage.getItem(LEAVING);
+  } catch {
+    return null;
+  }
+}
+
+/** Keep placements of the library committed as `generation` until the next save commits. */
+export function keepPlacements(state: PictureState, generation: string): void {
+  try {
+    localStorage.setItem(LEAVING, JSON.stringify({ generation, state }));
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** Placements kept on page hide, unless the library was saved again since. */
+function keptPlacements(generation: string): PictureState | undefined {
+  try {
+    const kept = JSON.parse(readLeaving() ?? 'null') as { generation: string; state: PictureState } | null;
+    return generation && kept?.generation === generation ? kept.state : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Keep the version 1 stores and the classic app's 'pictures' record compatible. */
 export async function loadPictures(): Promise<{ photos: StoredPhoto[]; state?: PictureState; generation: string } | null> {
   const d = await db();
@@ -52,7 +83,10 @@ export async function loadPictures(): Promise<{ photos: StoredPhoto[]; state?: P
       const tx = d.transaction([PHOTOS, KV], 'readonly');
       const photos = tx.objectStore(PHOTOS).getAll();
       const state = tx.objectStore(KV).get('pictures');
-      tx.oncomplete = () => resolve({ photos: photos.result, state: state.result, generation: state.result?.generation ?? '' });
+      tx.oncomplete = () => {
+        const generation = state.result?.generation ?? '';
+        resolve({ photos: photos.result, state: keptPlacements(generation) ?? state.result, generation });
+      };
       tx.onabort = () => resolve(null);
     } catch {
       resolve(null);
@@ -73,6 +107,7 @@ interface PhotoDelta {
 
 /** Return the committed library generation, or null on failure, including a late quota abort. */
 export async function savePictures({ photos, state }: PictureSnapshot, delta?: PhotoDelta): Promise<string | null> {
+  const kept = readLeaving();
   const d = await db();
   if (!d) return null;
   return new Promise((resolve) => {
@@ -81,7 +116,12 @@ export async function savePictures({ photos, state }: PictureSnapshot, delta?: P
       const store = tx.objectStore(PHOTOS);
       const kv = tx.objectStore(KV);
       let generation = delta?.generation ?? '';
-      tx.oncomplete = () => resolve(generation);
+      tx.oncomplete = () => {
+        // This save is newer than the placements kept before it, but not than any
+        // another tab has kept in the meantime.
+        if (kept !== null && readLeaving() === kept) localStorage.removeItem(LEAVING);
+        resolve(generation);
+      };
       tx.onabort = () => resolve(null);
 
       const write = (current?: string) => {

@@ -84,6 +84,45 @@ test('a crop survives a reload in the same turn as the slider input', async ({ p
   await expect(await edit(page)).toHaveValue('2');
 });
 
+test('a crop survives a reload that drops the IndexedDB save, as WebKit does', async ({ page }) => {
+  await page.addInitScript(() => window.addEventListener('pagehide', () => {
+    IDBTransaction.prototype.commit = function () { this.abort(); };
+  }));
+  const kept = () => page.evaluate(() => localStorage.getItem('pictures.leaving'));
+  await openPanel(page);
+  await loadSamples(page);
+  const before = await saved(page);
+  const zoom = await edit(page);
+  await Promise.all([
+    page.waitForEvent('load'),
+    zoom.evaluate(input => {
+      (input as HTMLInputElement).value = '2';
+      input.dispatchEvent(new Event('input'));
+      location.reload();
+    }),
+  ]);
+  await built(page);
+  expect(await saved(page)).toEqual(before);
+  await page.locator('#tab-pictures').click();
+  await expect(await edit(page)).toHaveValue('2');
+
+  // The next committed save is newer, so the kept crop must not come back after it.
+  const old = await kept();
+  expect(old).not.toBeNull();
+  await zoom.fill('3');
+  await expect.poll(() => saved(page)).toEqual({ ...before, zoom: 3 });
+  await expect.poll(kept).toBeNull();
+
+  // Nor may it apply to another library.
+  page.once('dialog', dialog => dialog.accept());
+  const red = await replaceProject(page, 'red');
+  await expect.poll(() => saved(page)).toMatchObject({ front: 'new', original: red });
+  await page.evaluate(value => localStorage.setItem('pictures.leaving', value!), old);
+  await page.reload();
+  await built(page);
+  await expect(page.locator('.pic-cell')).toHaveAttribute('title', 'new.png');
+});
+
 test('a quota error midway through project replacement rolls back and the next edit retries', async ({ page }) => {
   await openPanel(page);
   await loadSamples(page);

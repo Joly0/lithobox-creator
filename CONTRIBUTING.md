@@ -74,7 +74,9 @@ the selected quality. Discard obsolete print views.
 - [Autosave](src/ui/photoAutosave.ts) queues snapshots and flushes on hide.
   [Storage](src/ui/storage.ts) commits originals (`photos`) and library order
   with active and parked placements (`kv` key `pictures`) in one IndexedDB v1
-  transaction. Keep records without a generation readable.
+  transaction. Keep records without a generation readable. WebKit drops
+  IndexedDB writes started on page hide, so the flush also keeps placements of
+  an already saved library in `localStorage` until the next save commits.
 - [Project controls](src/ui/project.ts) handle file selection, replacement
   confirmation and saving. A [`.lithobox` project](src/export/project.ts) is a ZIP with `project.json`
   (shape, parameters, photo list and slot edits) and originals for **active
