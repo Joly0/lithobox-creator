@@ -14,6 +14,18 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-19',
+    items: [
+      {
+        en: 'In some browsers, going back to the page no longer turns on the print preview or moves the parts apart by itself.',
+        de: 'In manchen Browsern schaltet sich beim Zurückgehen auf die Seite nicht mehr von selbst die Druckvorschau ein, und die Teile rücken nicht mehr von allein auseinander.',
+        fr: 'Dans certains navigateurs, revenir à la page n’active plus tout seul l’aperçu avant impression et n’écarte plus les pièces.',
+        es: 'En algunos navegadores, al volver a la página ya no se activa sola la vista previa de impresión ni se separan las piezas.',
+        it: 'In alcuni browser, tornando alla pagina non si attiva più da sola l’anteprima di stampa e i pezzi non si separano più.',
+      },
+    ],
+  },
+  {
     date: '2026-12-18',
     items: [
       {

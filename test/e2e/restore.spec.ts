@@ -71,3 +71,21 @@ test('a shape-only address and a reload keep the saved settings', async ({ page 
   await built(page);
   await expect(page.locator('#p-panelWidth')).toHaveValue('200');
 });
+
+test('going back does not move a setting\'s tick to the view\'s toggles', async ({ page }) => {
+  await open(page, '/?no3d#s=panel');
+  await built(page);
+  await setNumber(page, 'panelWidth', 105);
+  await page.locator('#advanced').setChecked(true, { force: true });
+
+  await page.goto('/guide.html');
+  await page.goBack();
+  // any finished build will do: the print view's own status has no build time for built()
+  await expect(page.locator('#status')).toHaveText(/\d/);
+  // WebKit used to give these the states of the panel's own boxes and sliders
+  await expect(page.locator('#printView')).not.toBeChecked();
+  await expect(page.locator('#ghosts')).toBeChecked();
+  await expect(page.locator('#explode')).toHaveValue('0');
+  // what was really ticked still comes back
+  await expect(page.locator('#advanced')).toBeChecked();
+});

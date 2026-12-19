@@ -43,6 +43,15 @@ describe('restored controls', () => {
     }
   });
 
+  it('gives every box and slider in index.html its own name', () => {
+    // WebKit restores controls without a name by position, which the settings panels' boxes shift
+    const html = readFileSync('index.html', 'utf8');
+    const names = [...html.matchAll(/<input[^>]*type="(?:checkbox|range)"[^>]*>/g)].map((m) => / name="([^"]+)"/.exec(m[0])?.[1]);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names).not.toContain(undefined);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   it('replays after every handler is registered', () => {
     const main = readFileSync('src/main.ts', 'utf8');
     const replay = main.lastIndexOf('replayRestored(staticInputs)');
