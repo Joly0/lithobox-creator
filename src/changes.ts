@@ -44,11 +44,6 @@ export const CHANGES: ChangeDay[] = [
         es: 'Si cambias el recorte de una foto guardada y vuelves a cargar la página enseguida, ahora se conserva en más navegadores.',
         it: 'Se modifichi il ritaglio di una foto salvata e ricarichi subito la pagina, ora il ritaglio resta al suo posto in più browser.',
       },
-    ],
-  },
-  {
-    date: '2026-12-18',
-    items: [
       {
         en: 'If you change a setting or type a text and leave the page right away, the change is still there on your next visit.',
         de: 'Wenn du eine Einstellung änderst oder einen Text eintippst und die Seite sofort verlässt, ist die Änderung beim nächsten Besuch noch da.',
@@ -63,6 +58,11 @@ export const CHANGES: ChangeDay[] = [
         es: 'Si haces clic en «Prueba con imágenes de muestra» mientras la primera vista previa aún se está creando, las imágenes de muestra aparecen ahora en cuanto termina. Antes, ese clic no hacía nada. Tus propias fotos nunca se sustituyen.',
         it: 'Se fai clic su «Prova le immagini d’esempio» mentre la prima anteprima è ancora in costruzione, le immagini di esempio ora compaiono appena è pronta. Prima quel clic non faceva nulla. Le tue foto non vengono mai sostituite.',
       },
+    ],
+  },
+  {
+    date: '2026-12-18',
+    items: [
       {
         en: 'The little house’s roof now holds on the walls like a lid. It comes with four roof pins: press them into the holes under the roof, and their lower ends go into the corners of the box, with the magnets at their tips.',
         de: 'Das Dach des kleinen Hauses hält jetzt wie ein Deckel auf den Wänden. Dazu gibt es vier Dachstifte: Drück sie in die Löcher unter dem Dach, ihre unteren Enden stecken dann in den Ecken der Box, mit den Magneten an der Spitze.',
