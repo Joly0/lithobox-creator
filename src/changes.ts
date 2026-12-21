@@ -17,6 +17,13 @@ export const CHANGES: ChangeDay[] = [
     date: '2026-12-21',
     items: [
       {
+        en: 'For many shapes, the 3D preview updates a little faster when you change a setting.',
+        de: 'Bei vielen Formen aktualisiert sich die 3D-Vorschau etwas schneller, wenn du eine Einstellung änderst.',
+        fr: 'Pour de nombreuses formes, l’aperçu 3D se met à jour un peu plus vite quand tu modifies un réglage.',
+        es: 'En muchas formas, la vista previa 3D se actualiza un poco más rápido cuando cambias un ajuste.',
+        it: 'Per molte forme, l’anteprima 3D si aggiorna un po’ più in fretta quando cambi un’impostazione.',
+      },
+      {
         en: 'The page loads faster, most of all on phones: the About pictures and the shape cards now come in smaller sizes.',
         de: 'Die Seite lädt schneller, vor allem auf dem Handy: Die Bilder im Bereich „Über“ und die Formkarten gibt es jetzt in kleineren Größen.',
         fr: 'La page se charge plus vite, surtout sur téléphone : les images de la section « À propos » et les cartes de formes existent maintenant en tailles plus petites.',

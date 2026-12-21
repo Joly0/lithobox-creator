@@ -125,7 +125,7 @@ export function textOutline(k: Kernel, text: string, fontId: string, capHeight: 
   });
   if (!contours.length) return null;
   // glyph outlines may overlap (script fonts); NonZero merges them
-  const cs = k.CrossSection.ofPolygons(contours, 'NonZero');
+  const cs = k.CrossSection.nonZero(contours);
   const b = cs.bounds();
   // re-centre on the ink, not the advance boxes
   const centred = cs.translate([-(b.min[0] + b.max[0]) / 2, -(b.min[1] + b.max[1]) / 2]);

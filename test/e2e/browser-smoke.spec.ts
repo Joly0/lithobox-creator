@@ -164,15 +164,17 @@ test('a 3MF download contains the built model', async ({ page }) => {
   expect(names).toContain('3D/3dmodel.model');
   expect(names).toContain('Metadata/model_settings.config');
 
-  let vertices = 0;
-  let extent = 0;
+  // Triangulation varies between Manifold versions. Measure the body and lid in mm.
+  const heights: number[] = [];
   for (const name of names.filter((entry) => entry.endsWith('.model'))) {
     const model = await zipText(file, name);
     if (!model) throw new Error(`Cannot read ${name}`);
-    vertices += (model.match(/<vertex\s/g) ?? []).length;
-    extent = Math.max(extent, modelExtent(model));
+    for (const [mesh] of model.matchAll(/<mesh>.*?<\/mesh>/gs)) {
+      expect(mesh).toContain('<triangle ');
+      expect(modelExtent(mesh)).toBeCloseTo(177, 2);
+      const z = Array.from(mesh.matchAll(/<vertex [^>]*z="([^"]+)"/g), (m) => Number(m[1]));
+      heights.push(Math.max(...z) - Math.min(...z));
+    }
   }
-  expect(vertices).toBe(1799);
-  expect(extent).toBeGreaterThan(170);
-  expect(extent).toBeLessThan(190);
+  expect(heights.sort((a, b) => a - b)).toEqual([10, 160.5]);
 });

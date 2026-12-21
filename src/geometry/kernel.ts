@@ -14,6 +14,16 @@ export interface Kernel {
 
 let tracked: { delete(): void }[] | null = null;
 
+// Manifold 4 takes curve quality per call. Keep the existing print detail
+// unless the shape requests a specific segment count.
+const curveQuality = { minAngle: 3, minEdgeLength: 0.5 };
+const qualityArgument = new Map([
+  ['circle', 1],
+  ['sphere', 1],
+  ['cylinder', 3],
+  ['offset', 3],
+]);
+
 /**
  * Wrap every method of manifold's classes so results created while a scope is
  * open are remembered and freed when it closes. WASM memory is not garbage
@@ -28,7 +38,9 @@ function instrument<T extends object>(cls: T): T {
   const wrap = (owner: any, name: string) => {
     const fn = owner[name];
     if (typeof fn !== 'function' || name === 'constructor' || name === 'delete') return;
+    const qualityIndex = qualityArgument.get(name);
     owner[name] = function (this: unknown, ...args: unknown[]) {
+      if (qualityIndex !== undefined) args[qualityIndex] ??= curveQuality;
       return track(fn.apply(this, args));
     };
   };
@@ -53,8 +65,6 @@ export function loadKernel(locateWasm?: () => string): Promise<Kernel> {
     wasm.setup();
     const Manifold = instrument(wasm.Manifold);
     const CrossSection = instrument(wasm.CrossSection);
-    wasm.setMinCircularAngle(3);
-    wasm.setMinCircularEdgeLength(0.5);
     return { wasm, Manifold, CrossSection };
   })();
   return kernelPromise;
