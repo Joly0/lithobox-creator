@@ -6,6 +6,7 @@ import { getShape } from '../src/shapes';
 import type { ArcValues } from '../src/shapes/arc/params';
 import type { BoxValues } from '../src/shapes/box/params';
 import type { CylinderValues } from '../src/shapes/cylinder/params';
+import type { OrnamentValues } from '../src/shapes/ornament';
 import { hashFor, readHash } from '../src/ui/hash';
 
 function checkRestoration(id: string, preset: string, malformed: ParamValues, expected: ParamValues) {
@@ -84,5 +85,23 @@ describe('cylinder presets', () => {
     'tall',
     { cylDiameter: '80', panelHeight: 999, topRing: false },
     { cylDiameter: 100, panelHeight: 300, topRing: false },
+  );
+});
+
+describe('ornament presets', () => {
+  it('checks keys, sizes and the outline and picture choices', () => {
+    type Values = Partial<OrnamentValues>;
+    expectTypeOf<'ornamentSzie'>().not.toExtend<keyof Values>();
+    expectTypeOf<{ outline: 'square' }>().not.toExtend<Values>();
+    expectTypeOf<{ ornamentPicture: 'head' }>().not.toExtend<Values>();
+    expectTypeOf<{ ornamentSize: '90' }>().not.toExtend<Values>();
+    expectTypeOf<OrnamentValues['ornamentPicture']>().toEqualTypeOf<'full' | 'face'>();
+  });
+
+  checkRestoration(
+    'ornament',
+    'gingerbreadFace',
+    { outline: 'square', ornamentPicture: 'head', ornamentSize: 1, loop: false },
+    { outline: 'circle', ornamentPicture: 'full', ornamentSize: 30, loop: false },
   );
 });
