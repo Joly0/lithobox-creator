@@ -13,7 +13,8 @@ function day(date: string): string {
 export function renderChanges(): void {
   // a small button: a star, "What's new" and the version's date (the hash is in the dialog)
   const label = $('version');
-  label.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" /></svg>';
+  label.innerHTML =
+    '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" /></svg>';
   const text = document.createElement('span');
   text.className = 'version-text';
   text.textContent = t('changes.title');

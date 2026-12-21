@@ -27,7 +27,15 @@ function store(key: string, value: string): void {
 }
 
 /** The shape pages the classic build has (English only); any other page maps to its language's home. The inline script in index.html repeats this list. */
-const CLASSIC_SHAPE_PAGES = new Set(['lithophane-box', 'lithophane-frame', 'lithophane-ball-lamp', 'lithophane-lampshade', 'lithophane-ornament', 'lithophane-heart', 'lithophane-lamp']);
+const CLASSIC_SHAPE_PAGES = new Set([
+  'lithophane-box',
+  'lithophane-frame',
+  'lithophane-ball-lamp',
+  'lithophane-lampshade',
+  'lithophane-ornament',
+  'lithophane-heart',
+  'lithophane-lamp',
+]);
 
 /** The classic page for this page, carrying the share hash so the shape and its settings come along. */
 export function classicUrl(path = location.pathname, hash = location.hash): string {
@@ -58,7 +66,8 @@ export function wireDesign(returning: boolean): boolean {
     dialog.close();
   });
   $('designClassic').addEventListener('click', () => useClassic('popup'));
-  for (const el of document.querySelectorAll<HTMLElement>('.menu-classic')) el.addEventListener('click', () => useClassic('menu'));
+  for (const el of document.querySelectorAll<HTMLElement>('.menu-classic'))
+    el.addEventListener('click', () => useClassic('menu'));
   if (read(INTRO_KEY)) return false;
   store(INTRO_KEY, '1');
   if (!returning) return false;

@@ -35,7 +35,8 @@ export async function profileFromFile(file: File): Promise<StoredProfile> {
   }
   const strings = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string') : []);
   const area = strings(cfg.printable_area).map((s) => s.split('x').map(Number));
-  const xs = area.map((a) => a[0]), ys = area.map((a) => a[1]);
+  const xs = area.map((a) => a[0]),
+    ys = area.map((a) => a[1]);
   const size: [number, number] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
   // an odd or empty value gives the common 256 mm bed rather than NaN
   const bed: [number, number] = area.length && size.every((v) => Number.isFinite(v) && v > 0) ? size : [256, 256];

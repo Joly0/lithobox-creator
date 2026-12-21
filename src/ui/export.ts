@@ -12,7 +12,11 @@ import { offerRating } from './rating';
 export type PartName = (id: string) => string;
 
 /** Printable parts grouped into slicer objects (volumes of one object stay together). */
-export function printObjects(r: BuildResult, partName: PartName, separate = false): (PrintObject & { ids: string[] })[] {
+export function printObjects(
+  r: BuildResult,
+  partName: PartName,
+  separate = false,
+): (PrintObject & { ids: string[] })[] {
   return [...groupPrintableParts(r.parts)].map(([key, parts]) => {
     const meshes = parts.map((p) => (separate && p.partMesh) || p.mesh);
     const pos = orientGroup(meshes, parts[0].printRotation);
@@ -20,7 +24,12 @@ export function printObjects(r: BuildResult, partName: PartName, separate = fals
       name: partName(key),
       ids: parts.map((p) => p.id),
       settings: Object.assign({}, ...parts.map((p) => p.slicer ?? {})),
-      volumes: parts.map((p, i) => ({ name: partName(p.id), positions: pos[i], indices: meshes[i].indices, extruder: p.extruder })),
+      volumes: parts.map((p, i) => ({
+        name: partName(p.id),
+        positions: pos[i],
+        indices: meshes[i].indices,
+        extruder: p.extruder,
+      })),
     };
   });
 }
@@ -35,12 +44,20 @@ export function printFiles(r: BuildResult, partName: PartName) {
   return printObjects(r, partName).flatMap((o, i) => {
     const main = o.volumes.map((v, j) => ({ v, j })).filter(({ v }) => (v.extruder ?? 1) === 1);
     const rest = o.volumes.map((v, j) => ({ v, j })).filter(({ v }) => (v.extruder ?? 1) !== 1);
-    const files = rest.map(({ v, j }) => ({ id: o.ids[j], partIds: [o.ids[j]], name: v.name, positions: v.positions, indices: v.indices, key: `${i}-${j}` }));
+    const files = rest.map(({ v, j }) => ({
+      id: o.ids[j],
+      partIds: [o.ids[j]],
+      name: v.name,
+      positions: v.positions,
+      indices: v.indices,
+      key: `${i}-${j}`,
+    }));
     if (main.length) {
       const count = main.reduce((n, { v }) => n + v.positions.length, 0);
       const positions = new Float32Array(count);
       const indices = new Uint32Array(main.reduce((n, { v }) => n + v.indices.length, 0));
-      let pOff = 0, iOff = 0;
+      let pOff = 0,
+        iOff = 0;
       for (const { v } of main) {
         positions.set(v.positions, pOff);
         for (let k = 0; k < v.indices.length; k++) indices[iOff + k] = v.indices[k] + pOff / 3;
@@ -104,7 +121,11 @@ export interface ExportOutcome {
 }
 
 /** Wire the three export buttons; returns the download for one part's STL (the info list's links). */
-export function wireExports(snapshot: () => Promise<ExportContext | null>, buttons: { bambu: HTMLElement; plain: HTMLElement; stl: HTMLElement }, outcome: ExportOutcome): (partId: string) => Promise<void> {
+export function wireExports(
+  snapshot: () => Promise<ExportContext | null>,
+  buttons: { bambu: HTMLElement; plain: HTMLElement; stl: HTMLElement },
+  outcome: ExportOutcome,
+): (partId: string) => Promise<void> {
   const all = [buttons.bambu, buttons.plain, buttons.stl] as HTMLButtonElement[];
   const split = document.getElementById('exportSplit') as HTMLButtonElement | null;
   let busy = false;
@@ -142,7 +163,10 @@ export function wireExports(snapshot: () => Promise<ExportContext | null>, butto
       const objects = printObjects(r, ctx.partName, true);
       const profile = ctx.profile;
       if (profile) fitFilaments(objects, profile);
-      save(await toBambu3mf(objects, { title: ctx.title, bed: profile?.bed ?? ctx.bed, profile: profile ?? undefined }), `${ctx.baseName}.3mf`);
+      save(
+        await toBambu3mf(objects, { title: ctx.title, bed: profile?.bed ?? ctx.bed, profile: profile ?? undefined }),
+        `${ctx.baseName}.3mf`,
+      );
     }),
   );
   buttons.plain.addEventListener('click', () =>
@@ -152,7 +176,10 @@ export function wireExports(snapshot: () => Promise<ExportContext | null>, butto
   );
   buttons.stl.addEventListener('click', () =>
     run(async (ctx, r) => {
-      const files = printFiles(r, ctx.partName).map((p) => ({ name: `${ctx.baseName}-${p.id}.stl`, data: toStl(p.positions, p.indices) }));
+      const files = printFiles(r, ctx.partName).map((p) => ({
+        name: `${ctx.baseName}-${p.id}.stl`,
+        data: toStl(p.positions, p.indices),
+      }));
       save(await zip(files), `${ctx.baseName}-stl.zip`);
     }),
   );

@@ -28,12 +28,12 @@ export function wireProject(controls: ProjectControls): void {
     try {
       // Restoring photos can trigger another preview. Read the design only once it settles.
       await pictures.restore();
-      if (!await controls.waitForPreview()) return;
+      if (!(await controls.waitForPreview())) return;
       const { shape, values } = controls.currentDesign();
       const name = controls.baseName();
       const { photos, slots } = pictures.snapshot();
       // Do not offer a project file that the app would refuse to reopen.
-      const large = photos.find(p => p.blob.size > PROJECT_LIMITS.photoBytes);
+      const large = photos.find((p) => p.blob.size > PROJECT_LIMITS.photoBytes);
       if (large) {
         alert(t('project.errSavePhoto', { name: large.name, max: PROJECT_LIMITS.photoBytes / (1 << 20) }));
         return;

@@ -23,7 +23,8 @@ export interface PrintObject {
   settings?: Record<string, string>;
 }
 
-const uuid = (kind: number, n: number) => `${kind.toString(16).padStart(8, '0')}-${n.toString(16).padStart(4, '0')}-4000-8000-${n.toString(16).padStart(12, '0')}`;
+const uuid = (kind: number, n: number) =>
+  `${kind.toString(16).padStart(8, '0')}-${n.toString(16).padStart(4, '0')}-4000-8000-${n.toString(16).padStart(12, '0')}`;
 
 /** Bambu Studio lays plates out in a grid with a fifth of the bed size between them. */
 export function plateOrigin(index: number, count: number, bed: [number, number]): [number, number] {
@@ -45,7 +46,10 @@ export interface SlicerProfile {
   settings: string;
 }
 
-export async function toBambu3mf(objects: PrintObject[], opts: { title: string; bed: [number, number]; date?: string; profile?: SlicerProfile }): Promise<Blob> {
+export async function toBambu3mf(
+  objects: PrintObject[],
+  opts: { title: string; bed: [number, number]; date?: string; profile?: SlicerProfile },
+): Promise<Blob> {
   const enc = new TextEncoder();
   // mesh objects: written later as a stream, one entry per volume
   const meshes: { id: number; v: PrintVolume }[] = [];
@@ -72,7 +76,9 @@ export async function toBambu3mf(objects: PrintObject[], opts: { title: string; 
     for (const v of obj.volumes) {
       meshId++;
       meshes.push({ id: meshId, v });
-      components.push(`<component p:path="/3D/Objects/object_1.model" objectid="${meshId}" p:UUID="${uuid(0x20000, meshId)}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>`);
+      components.push(
+        `<component p:path="/3D/Objects/object_1.model" objectid="${meshId}" p:UUID="${uuid(0x20000, meshId)}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>`,
+      );
       parts.push(
         `    <part id="${meshId}" subtype="normal_part">\n` +
           `      <metadata key="name" value="${esc(v.name)}"/>\n` +
@@ -81,9 +87,15 @@ export async function toBambu3mf(objects: PrintObject[], opts: { title: string; 
           `    </part>`,
       );
     }
-    objectXml.push(`<object id="${objectId}" p:UUID="${uuid(0x30000, objectId)}" type="model"><components>${components.join('')}</components></object>`);
-    buildXml.push(`<item objectid="${objectId}" p:UUID="${uuid(0x40000, objectId)}" transform="1 0 0 0 1 0 0 0 1 ${f(tx)} ${f(ty)} ${f(tz)}" printable="1"/>`);
-    const settings = Object.entries(obj.settings ?? {}).map(([k, v]) => `    <metadata key="${esc(k)}" value="${esc(v)}"/>`);
+    objectXml.push(
+      `<object id="${objectId}" p:UUID="${uuid(0x30000, objectId)}" type="model"><components>${components.join('')}</components></object>`,
+    );
+    buildXml.push(
+      `<item objectid="${objectId}" p:UUID="${uuid(0x40000, objectId)}" transform="1 0 0 0 1 0 0 0 1 ${f(tx)} ${f(ty)} ${f(tz)}" printable="1"/>`,
+    );
+    const settings = Object.entries(obj.settings ?? {}).map(
+      ([k, v]) => `    <metadata key="${esc(k)}" value="${esc(v)}"/>`,
+    );
     settingsXml.push(
       `  <object id="${objectId}">\n    <metadata key="name" value="${esc(obj.name)}"/>\n    <metadata key="extruder" value="1"/>\n` +
         (settings.length ? settings.join('\n') + '\n' : '') +
@@ -96,13 +108,15 @@ export async function toBambu3mf(objects: PrintObject[], opts: { title: string; 
     );
   });
 
-  const NS = 'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p"';
+  const NS =
+    'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p"';
   const date = opts.date ?? new Date().toISOString().slice(0, 10);
   // Slicer tags only with a profile: a tagged file without project settings makes
   // OrcaSlicer show a "geometry data only" warning and drop the plates anyway.
   const pr = opts.profile;
   const tags = pr
-    ? ` <metadata name="Application">${esc(pr.application)}</metadata>\n <metadata name="BambuStudio:3mfVersion">1</metadata>` + (pr.orca ? `\n <metadata name="OrcaSlicer">${esc(pr.orca)}</metadata>` : '')
+    ? ` <metadata name="Application">${esc(pr.application)}</metadata>\n <metadata name="BambuStudio:3mfVersion">1</metadata>` +
+      (pr.orca ? `\n <metadata name="OrcaSlicer">${esc(pr.orca)}</metadata>` : '')
     : '';
   const main = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" ${NS}>
@@ -119,7 +133,9 @@ ${buildXml.join('\n')}
  </build>
 </model>`;
   function* meshFile(): Generator<Uint8Array> {
-    yield enc.encode(`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" ${NS}>\n <resources>\n`);
+    yield enc.encode(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" ${NS}>\n <resources>\n`,
+    );
     for (const m of meshes) {
       yield enc.encode(`<object id="${m.id}" p:UUID="${uuid(0x10000, m.id)}" type="model">`);
       yield* meshXml(m.v.positions, m.v.indices, enc);

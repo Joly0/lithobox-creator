@@ -1,7 +1,7 @@
 {
-  // Pilot scope
+  // Rule categories
   // Turn off the default correctness checks. Enable the category only
-  // after reviewing its additional diagnostics on the pilot files.
+  // after reviewing its additional diagnostics on the checked files.
   "categories": { "correctness": "off" },
 
   // TypeScript rules
@@ -20,5 +20,29 @@
     // Flag promises returned to callers that expect void, including DOM listeners.
     // Narrow this only for callers known to handle async callbacks.
     "typescript/no-misused-promises": ["error", { "checksVoidReturn": true }]
-  }
+  },
+
+  // Existing promise diagnostics
+  // Fail lint if the warning count grows. Lower this limit as warnings are resolved.
+  "options": { "maxWarnings": 9 },
+  // Surface existing findings while preserving how the app handles failures.
+  // Remove each override when its files use explicit rejection handling.
+  "overrides": [
+    {
+      // These modules already pass promises to DOM event listeners.
+      // Remove files as their listeners gain synchronous entry points.
+      "files": ["**/ui/downloads.ts", "**/ui/export.ts", "**/ui/project.ts", "**/ui/rating.ts"],
+      // Report async DOM callbacks as warnings here. Restore error severity
+      // when the listeners give unexpected rejections an explicit failure path.
+      "rules": { "typescript/no-misused-promises": ["warn", { "checksVoidReturn": true }] }
+    },
+    {
+      // Viewer startup and retry use background promise chains.
+      // Remove this override when both chains handle unexpected failures.
+      "files": ["**/ui/viewerSetup.ts"],
+      // Report these chains as warnings. Restore error severity after adding
+      // explicit failure handling. A bare void still counts as a finding.
+      "rules": { "typescript/no-floating-promises": ["warn", { "ignoreVoid": false }] }
+    }
+  ]
 }

@@ -19,9 +19,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Feedback tooling pilot
+  # Formatting and type-aware lint checks for the opted-in source files.
   # Show failures on every pull request, including grouped Dependabot updates.
-  # Keep this check optional in branch rules while the pilot runs. Deployment
+  # Keep this check optional in branch rules during the rollout. Deployment
   # depends only on build, so this job cannot block a Pages release.
   tooling:
     if: github.event_name == 'pull_request'

@@ -31,7 +31,8 @@ export function pictureMask(slot: SlotInfo, w: number, h: number): Uint8Array | 
     m = new Uint8Array(w * h);
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
-        const x = ((i + 0.5) / w - 0.5) * slot.width, y = (0.5 - (j + 0.5) / h) * slot.height;
+        const x = ((i + 0.5) / w - 0.5) * slot.width,
+          y = (0.5 - (j + 0.5) / h) * slot.height;
         m[j * w + i] = insideOutline(o, x, y, slot.margin ?? 0) ? 1 : 0;
       }
     masks.set(key, m);
@@ -42,12 +43,18 @@ export function pictureMask(slot: SlotInfo, w: number, h: number): Uint8Array | 
 /** Grayscale preview of a placement, as it will be turned into relief; outside an outline dimmed. */
 export function paintPlacement(c: HTMLCanvasElement, pl: Placement, mmPerPixel: number, slot?: SlotInfo): void {
   const version = pl.version;
-  void photoBitmaps.read(pl.photo.blob, bitmap => {
-    paint(c, bitmap, pl, mmPerPixel, slot);
-  }, () => c.isConnected && pl.version === version).catch(() => {
-    // The preview reports decode failures. Leave the editor available for a retry.
-    c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
-  });
+  void photoBitmaps
+    .read(
+      pl.photo.blob,
+      (bitmap) => {
+        paint(c, bitmap, pl, mmPerPixel, slot);
+      },
+      () => c.isConnected && pl.version === version,
+    )
+    .catch(() => {
+      // The preview reports decode failures. Leave the editor available for a retry.
+      c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+    });
 }
 
 function paint(c: HTMLCanvasElement, bitmap: ImageBitmap, pl: Placement, mmPerPixel: number, slot?: SlotInfo): void {

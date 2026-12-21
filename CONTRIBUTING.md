@@ -147,6 +147,18 @@ retry works.
 
 ## Regression checklist
 
+Run `npm run format:check` and `npm run lint` before opening a pull request.
+Both use the file list in [scripts/check-source.mjs](scripts/check-source.mjs)
+for the export and UI modules. To format an opted-in file, run
+`npx prettier --config scripts/prettier.mjs --write path/to/file.ts`.
+Commit formatter output separately from lint fixes.
+
+Oxlint checks type-only imports, floating promises and misused promises with
+type information. The [lint config](scripts/oxlint.jsonc) reports nine existing
+promise findings as warnings in five UI modules. Keep the warning limit at or
+below the current count as those cases are fixed. The `tooling` job reports
+both checks on pull requests. Pages deployment depends on the build job.
+
 Install Playwright's Chromium with `npx playwright install chromium` if needed.
 For the Firefox and WebKit smoke checks, run `npx playwright install firefox webkit`.
 The handoff test needs the frozen `classic` tag built after the main site.

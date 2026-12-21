@@ -12,7 +12,12 @@ export const THUMB = 64;
 export const EDITOR = 280;
 
 /** Crop and tone controls for one slot's placement; `onChange` after every edit. */
-export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasElement, onChange: () => void): HTMLElement {
+export function pictureEditor(
+  slot: SlotInfo,
+  pl: Placement,
+  thumb: HTMLCanvasElement,
+  onChange: () => void,
+): HTMLElement {
   const ed = document.createElement('div');
   ed.className = 'pic-editor';
   const view = document.createElement('canvas');
@@ -55,13 +60,15 @@ export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasEl
     if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
-      if (pinch.dist > 0) set({ zoom: clamp((pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.dist, MIN_ZOOM, 5) });
+      if (pinch.dist > 0)
+        set({ zoom: clamp((pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.dist, MIN_ZOOM, 5) });
       return;
     }
     if (!drag) return;
     const scale = view.width / view.getBoundingClientRect().width;
     const { maxX, maxY } = overflow(pl, view.width, view.height);
-    const dx = (e.clientX - drag.x) * scale, dy = (e.clientY - drag.y) * scale;
+    const dx = (e.clientX - drag.x) * scale,
+      dy = (e.clientY - drag.y) * scale;
     drag = { x: e.clientX, y: e.clientY };
     set({
       offsetX: clamp(pl.edit.offsetX - (maxX ? dx / maxX : 0), -1, 1),
@@ -76,13 +83,17 @@ export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasEl
   };
   view.addEventListener('pointerup', release);
   view.addEventListener('pointercancel', release);
-  view.addEventListener('wheel', (e) => {
-    const zoom = clamp(pl.edit.zoom * Math.pow(1.1, -e.deltaY / 100), MIN_ZOOM, 5);
-    // at the zoom limits the wheel changes nothing: let the page scroll instead of trapping it
-    if (zoom === pl.edit.zoom) return;
-    e.preventDefault();
-    set({ zoom });
-  }, { passive: false });
+  view.addEventListener(
+    'wheel',
+    (e) => {
+      const zoom = clamp(pl.edit.zoom * Math.pow(1.1, -e.deltaY / 100), MIN_ZOOM, 5);
+      // at the zoom limits the wheel changes nothing: let the page scroll instead of trapping it
+      if (zoom === pl.edit.zoom) return;
+      e.preventDefault();
+      set({ zoom });
+    },
+    { passive: false },
+  );
 
   const tools = document.createElement('div');
   tools.className = 'pic-tools';
@@ -100,19 +111,26 @@ export function pictureEditor(slot: SlotInfo, pl: Placement, thumb: HTMLCanvasEl
   const pct = (v: number) => `${Math.round(v * 100)} %`;
   const signed = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`;
   const groups: [string, Slider[]][] = [
-    ['pictures.groupFrame', [
-      ['zoom', MIN_ZOOM, 5, 0.01, pct],
-      ['rotation', -180, 180, 1, (v) => `${Math.round(v)}°`],
-    ]],
-    ['pictures.groupTone', [
-      ['exposure', -2, 2, 0.05, (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`],
-      ['contrast', -1, 1, 0.01, signed],
-      ['highlights', -1, 1, 0.01, signed],
-      ['shadows', -1, 1, 0.01, signed],
-      ['sharpness', 0, 2, 0.05, pct],
-    ]],
+    [
+      'pictures.groupFrame',
+      [
+        ['zoom', MIN_ZOOM, 5, 0.01, pct],
+        ['rotation', -180, 180, 1, (v) => `${Math.round(v)}°`],
+      ],
+    ],
+    [
+      'pictures.groupTone',
+      [
+        ['exposure', -2, 2, 0.05, (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}`],
+        ['contrast', -1, 1, 0.01, signed],
+        ['highlights', -1, 1, 0.01, signed],
+        ['shadows', -1, 1, 0.01, signed],
+        ['sharpness', 0, 2, 0.05, pct],
+      ],
+    ],
   ];
-  const inputs: { key: keyof PictureEdit; input: HTMLInputElement; out: HTMLElement; fmt: (v: number) => string }[] = [];
+  const inputs: { key: keyof PictureEdit; input: HTMLInputElement; out: HTMLElement; fmt: (v: number) => string }[] =
+    [];
   const controls = document.createElement('div');
   controls.className = 'pic-controls';
   for (const [title, sliders] of groups) {

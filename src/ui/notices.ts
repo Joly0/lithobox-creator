@@ -32,7 +32,9 @@ export function previewNotices({ downloadFailureShown, alertChanged }: NoticesHo
     built(r, ms, lastRes) {
       // say whether the relief shown is the quick sketch or the chosen detail
       const fine = lastRes < PREVIEW_RES && r.parts.some((p) => p.relief);
-      status.textContent = fine ? t('status.builtFine', { ms: Math.round(ms), res: lastRes }) : t('status.built', { ms: Math.round(ms) });
+      status.textContent = fine
+        ? t('status.builtFine', { ms: Math.round(ms), res: lastRes })
+        : t('status.built', { ms: Math.round(ms) });
       if (!downloadFailureShown()) statusError.textContent = '';
       alertChanged();
     },
@@ -45,7 +47,10 @@ export function previewNotices({ downloadFailureShown, alertChanged }: NoticesHo
       status.textContent = t('status.printViewBusy');
     },
     printShown(r, res, tris) {
-      status.textContent = t(r.parts.some((p) => p.relief) ? 'status.printView' : 'status.printViewPlain', { res, tris: Math.round(tris) });
+      status.textContent = t(r.parts.some((p) => p.relief) ? 'status.printView' : 'status.printViewPlain', {
+        res,
+        tris: Math.round(tris),
+      });
     },
     printFailed(error) {
       status.textContent = '';

@@ -17,13 +17,20 @@ export function plateGrid(count: number, bed: [number, number]): Plate[] {
   const cols = Math.max(1, Math.ceil(Math.sqrt(count)));
   const rows = Math.ceil(count / cols);
   const [px, py] = [bed[0] * 1.2, bed[1] * 1.2];
-  const ox = ((Math.min(count, cols) - 1) * px) / 2, oy = ((rows - 1) * py) / 2;
-  return Array.from({ length: count }, (_, i) => ({ x: (i % cols) * px - ox, y: oy - Math.floor(i / cols) * py, width: bed[0], depth: bed[1] }));
+  const ox = ((Math.min(count, cols) - 1) * px) / 2,
+    oy = ((rows - 1) * py) / 2;
+  return Array.from({ length: count }, (_, i) => ({
+    x: (i % cols) * px - ox,
+    y: oy - Math.floor(i / cols) * py,
+    width: bed[0],
+    depth: bed[1],
+  }));
 }
 
 /** Lowest point of a part where the viewer shows it: its matrix applied, explode left out. */
 export function partMinZ(p: PartOutput): number {
-  const pos = p.mesh.positions, m = p.matrix;
+  const pos = p.mesh.positions,
+    m = p.matrix;
   let min = Infinity;
   for (let i = 0; i < pos.length; i += 3) {
     const z = m ? m[2] * pos[i] + m[6] * pos[i + 1] + m[10] * pos[i + 2] + m[14] : pos[i + 2];
@@ -44,7 +51,10 @@ export function groundLevel(parts: Iterable<PartOutput>): number {
  * 3MF export puts them. The meshes keep their own coordinates and get a matrix, so the lamp
  * view still reads the relief.
  */
-export function printLayout(parts: PartOutput[], bed: [number, number] = [256, 256]): { parts: PartOutput[]; plates: Plate[] } {
+export function printLayout(
+  parts: PartOutput[],
+  bed: [number, number] = [256, 256],
+): { parts: PartOutput[]; plates: Plate[] } {
   // a part without triangles would get a plate of its own with nothing on it: left out, but
   // said in the console, as it means something upstream built nothing
   const empty = parts.filter((x) => !x.preview && x.mesh.indices.length === 0);
@@ -54,7 +64,10 @@ export function printLayout(parts: PartOutput[], bed: [number, number] = [256, 2
   const placed: { src: PartOutput; rot: Vec3; t: Vec3 }[] = [];
   [...groups.values()].forEach((group, i) => {
     const rot = group[0].printRotation;
-    const pos = orientGroup(group.map((p) => p.mesh), rot);
+    const pos = orientGroup(
+      group.map((p) => p.mesh),
+      rot,
+    );
     // the shift orientGroup applied: where the first point went, minus where rotation alone takes it
     const p0 = group[0].mesh.positions;
     const m = printMatrix(rot, [0, 0, 0]);
@@ -65,7 +78,17 @@ export function printLayout(parts: PartOutput[], bed: [number, number] = [256, 2
   return {
     plates,
     parts: placed.map(({ src, rot, t }) => ({
-      id: src.id, mesh: src.mesh, color: src.color, explode: [0, 0, 0], printRotation: [0, 0, 0], relief: src.relief, view: src.view, reliefGrid: src.reliefGrid, mask: src.mask, wrapSphere: src.wrapSphere, sphereProjection: src.sphereProjection,
+      id: src.id,
+      mesh: src.mesh,
+      color: src.color,
+      explode: [0, 0, 0],
+      printRotation: [0, 0, 0],
+      relief: src.relief,
+      view: src.view,
+      reliefGrid: src.reliefGrid,
+      mask: src.mask,
+      wrapSphere: src.wrapSphere,
+      sphereProjection: src.sphereProjection,
       matrix: printMatrix(rot, t),
     })),
   };
