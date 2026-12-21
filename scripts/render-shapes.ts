@@ -69,9 +69,9 @@ const SHOTS = [
 const BACKGROUND = [18, 20, 24];
 
 // The print view keeps the canvas transparent over the app's light stage grey
-// (--stage in style.css), and that is what its shot keeps: the plain parts on
-// their plates. The pinned preview gets that grey painted behind the canvas, so
-// nothing else on the page shows through.
+// (--stage in src/styles/base/tokens.css), and that is what its shot keeps: the
+// plain parts on their plates. The pinned preview gets that grey painted behind
+// the canvas, so nothing else on the page shows through.
 const STAGE_BACKGROUND = [233, 232, 228];
 
 // RENDER_KINDS=print (or share,gallery,...) renders only those kinds, so one new

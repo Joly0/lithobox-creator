@@ -1,0 +1,34 @@
+/* Touch without hover: the picture delete button is hover-only today, so it
+   becomes always visible; no other control depends on pointing at something. */
+@media (hover: none) {
+  .pic-cell .pic-del { display: block; }
+}
+
+/* Touch targets: every real control clears 44x44 (a thumb can hit it), the
+   checkboxes clear 20 px, and the smallest text gets a floor. Small icon or
+   text buttons keep their drawn size and get an invisible hit area instead.
+   The absolutely positioned controls keep their own positioning: only their
+   ::after hit areas are added here. */
+@media (any-pointer: coarse) {
+  .btn, .version, #langButton, #menuToggle, .link, .app-learn { min-width: 44px; min-height: 44px; }
+  .top-actions .btn { min-width: 44px; min-height: 44px; }
+  .step, .part, .star, .pic-empty, .fold, .chip, .menu-item { min-height: 44px; }
+  #rateTab { min-width: 44px; min-height: 44px; }
+  .feedback-kind label { min-height: 44px; }
+  .splitter { min-height: 44px; }
+  input[type='checkbox'] { width: 20px; height: 20px; }
+  /* type floor on touch: hints read at 14 px, the smallest tags at 12 px */
+  .hint { font-size: 14px; }
+  .pic-used { font-size: 12px; }
+  /* the photo step's touch sizes: the delete button is seen and hit, library
+     cells grow from 56 to 72+ px and chooser items from 48 to 64 px */
+  .pic-del { width: 26px; height: 26px; font-size: 13px; }
+  .pic-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .pic-chooser canvas { width: 64px; height: 64px; }
+  /* invisible hit areas around the small drawn controls */
+  .help { width: 22px; height: 22px; font-size: 12px; }
+  .help, .rate-close, .link { position: relative; }
+  .help::after { content: ''; position: absolute; inset: -11px; }
+  .pic-del::after, .preset-one::after, .shot button::after, .rate-close::after { content: ''; position: absolute; inset: -15px; }
+  .link::after { content: ''; position: absolute; inset: -12px -10px; }
+}

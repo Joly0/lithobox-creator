@@ -1,0 +1,26 @@
+/* the quick rating (src/ui/rating.ts): a tab on the preview's right edge, in its grid cell, that slides out */
+.rate { grid-column: 2; grid-row: 1; align-self: center; justify-self: end; z-index: 2; display: flex; align-items: center; max-width: calc(100% - 16px); }
+.rate-tab { writing-mode: vertical-rl; padding: 12px 6px; border: 0; border-radius: 8px 0 0 8px; background: var(--accent); color: var(--accent-fg); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: -2px 2px 8px rgb(0 0 0 / 0.12); }
+.rate-tab .rate-star { display: block; width: 14px; height: 14px; margin: 0 auto 4px; fill: currentColor; stroke: none; }
+.rate-body { width: 320px; min-width: 0; box-sizing: border-box; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-right: 0; border-radius: 10px 0 0 10px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.15); animation: rate-in 0.25s ease-out; }
+.rate:not(.open) .rate-body { display: none; }
+@keyframes rate-in { from { opacity: 0; transform: translateX(24px); } }
+@media (prefers-reduced-motion: reduce) { .rate-body { animation: none; } }
+.rate-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rate-close { border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; padding: 4px 6px; margin: -4px -6px 0 0; cursor: pointer; }
+.rate-stars { display: flex; gap: 2px; margin-top: 6px; }
+.star { position: relative; display: inline-flex; border: 0; background: none; padding: 2px 3px; font-size: 28px; line-height: 1; color: color-mix(in srgb, var(--muted) 40%, var(--panel)); cursor: pointer; border-radius: 6px; }
+.star input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.star-glyph { width: 28px; height: 28px; fill: currentColor; stroke: none; }
+.star:has(input:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.star:has(input:checked) { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+/* hover lights the star and the ones before it */
+.rate-stars:has(.star:hover) .star, .star.on { color: var(--accent-strong); }
+.rate-stars .star:hover ~ .star { color: color-mix(in srgb, var(--muted) 40%, var(--panel)); }
+.star:focus-visible, .rate-close:focus-visible { border-radius: 4px; }
+.rate form { margin-top: 10px; }
+.rate .feedback-field { margin-bottom: 8px; }
+.rate .feedback-field textarea { min-height: 64px; }
+.rate-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rate-foot .link { font-size: 12.5px; text-align: left; }
+.rate-thanks { margin: 8px 0 0; color: var(--muted); }

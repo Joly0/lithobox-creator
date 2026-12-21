@@ -1,0 +1,57 @@
+.stage { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: auto 1fr auto auto; min-width: 0; min-height: 0; background: var(--stage); }
+.stage #viewport { grid-row: 1 / 3; grid-column: 1; position: relative; min-height: 320px; }
+.stage #viewport canvas { position: absolute; inset: 0; display: block; }
+.no-webgl { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; padding: 24px; text-align: center; color: var(--muted); max-width: 520px; margin: auto; }
+.no-webgl strong { color: var(--fg); font-size: 16px; }
+.no-webgl p { margin: 0; }
+.no-webgl details { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.no-webgl summary { cursor: pointer; color: var(--fg); font-weight: 550; }
+.no-webgl ol { margin: 8px 0 2px; padding-left: 20px; }
+.no-webgl li { margin: 4px 0; }
+.no-webgl .btn { justify-self: center; }
+body.no-3d .tools, body.no-3d .view-menu, body.no-3d .preview-empty, body.no-3d .fold-open { display: none; }
+/* the compact toolbar sits at the bottom of the preview, never over its top */
+.tools { position: absolute; z-index: 2; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; width: max-content; max-width: calc(100% - 80px); padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 92%, transparent); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); }
+.tools [hidden], .view-menu [hidden], .view-menu[hidden] { display: none; }
+.tool[hidden] + .sep { display: none; }
+.tool { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 44px; padding: 0 11px; border: 0; border-radius: 10px; background: none; color: var(--fg); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.tool:hover { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.tool:has(input:checked) { background: color-mix(in srgb, var(--accent) 20%, var(--panel)); color: var(--accent-strong); }
+.tool:has(input:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.tool svg, .preview-empty > svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* the page hides .ico on the desktop header; the toolbar and the empty card still draw theirs */
+.tool > .ico, .preview-empty > .ico { display: block; }
+.tool input[type='checkbox'] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tool input[type='range'] { width: 110px; }
+.sep { width: 1px; align-self: stretch; margin: 6px 4px; background: var(--line); }
+/* the View menu floats above the toolbar; src/ui/viewControls.ts keeps it clear of the Rate tab */
+.view-menu { position: fixed; z-index: 30; box-sizing: border-box; width: 280px; max-height: 60dvh; overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 10px 30px rgb(0 0 0 / 0.18); font-size: 14px; }
+.view-menu label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 8px; cursor: pointer; }
+.view-menu label:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.view-menu input[type='checkbox'] { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+.view-menu label > span[data-i18n] { flex: none; }
+.view-hint { max-width: 110px; margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; text-align: right; }
+.view-menu .tool-explode { padding: 0 10px; }
+.view-menu .tool-explode input[type='range'] { flex: 1; min-width: 80px; }
+/* the empty preview: a short card of its own, clear of the Rate tab on the right */
+.preview-empty { position: absolute; z-index: 2; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 140px); padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 94%, transparent); box-shadow: 0 6px 24px rgb(0 0 0 / 0.12); }
+.preview-empty > svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--accent-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pe-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pe-text strong { font-size: 14.5px; }
+.pe-text .link { align-self: flex-start; font-size: 13px; text-align: left; }
+.preview-empty .btn { white-space: nowrap; }
+body.has-pictures .preview-empty { display: none; }
+/* phones and stacked tablets fold from a visible button at the preview's top right */
+.fold-open { position: absolute; top: 8px; right: 8px; z-index: 2; width: 44px; height: 44px; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--panel) 88%, transparent); color: var(--fg); cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); }
+.fold-open svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* build progress and failures: a row under the model, never over it */
+.status { grid-column: 1; margin: 0; padding: 0 14px 8px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+/* progress keeps one line whether or not it has text, so the canvas never jumps */
+#status { grid-row: 3; min-height: calc(1.45em + 8px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#statusError { grid-row: 4; }
+/* the failure line appears only on failure: empty, it keeps its live region but no space */
+#statusError:empty { height: 0; padding: 0; overflow: hidden; }
+.status.error { color: var(--warn); }
+/* the build dot: inline-block, or a block <p> gives it no size */
+body.busy #status::before { content: ''; display: inline-block; vertical-align: middle; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--accent-strong); animation: pulse 0.8s infinite alternate; }
+@keyframes pulse { to { opacity: 0.2; } }

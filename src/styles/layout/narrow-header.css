@@ -1,0 +1,23 @@
+/* Save project and Open stay labelled buttons from the sidebar layout up; below
+   that they move into the header menu. */
+@media (width < 1024px), (width < 1180px) and (orientation: portrait) {
+  .top-actions .btn.wide-only { display: none; }
+  .menu-save, .menu-open { display: flex; }
+}
+
+/* Narrow screens (phones and narrow tablets) share one compact header: a
+   pill-sized version and icon-only buttons. */
+@media (width < 768px) {
+  .top { flex: none; height: 48px; padding: 0 12px; }
+  .brand { font-size: 15px; white-space: nowrap; overflow: hidden; min-width: 0; }
+  .brand .version { display: none; }
+  .menu-changes { display: flex; }
+  .menu-toggle.has-news::after { display: block; }
+  .top-actions { gap: 6px; flex-shrink: 0; }
+  .top-actions .btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+  .top-actions .btn-text { display: none; }
+  /* the language button keeps its code beside the globe, so it sizes to its content */
+  .top-actions .lang-button { display: inline-flex; width: auto; padding: 0 10px; gap: 6px; }
+  .about-github { display: inline-block; }
+  .ico { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+}

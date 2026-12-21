@@ -1,0 +1,53 @@
+.pic-list { display: grid; gap: 10px; margin-top: 12px; }
+.pic-library { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--bg); }
+.pic-library.drop { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+.pic-empty { width: 100%; padding: 22px 12px; border: 2px dashed var(--line); border-radius: 8px; background: none; color: var(--muted); cursor: pointer; font: inherit; }
+.pic-empty:hover { border-color: var(--accent-strong); color: var(--fg); }
+.pic-lib-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.pic-clear-all { font-size: 12px; color: var(--muted); }
+.pic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+.pic-cell { position: relative; cursor: grab; }
+.pic-cell canvas { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--line); }
+.pic-del { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.55); color: #fff; font-size: 10px; cursor: pointer; display: none; }
+.pic-cell:hover .pic-del { display: block; }
+.pic-used { position: absolute; left: 2px; right: 2px; bottom: 2px; font-size: 9.5px; line-height: 1.2; background: rgb(0 0 0 / 0.6); color: #fff; border-radius: 3px; padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pic-row.empty { opacity: 0.85; }
+.pic-thumb[draggable='true'] { cursor: grab; }
+/* the chooser is a scrollable sheet: many photos push nothing off screen */
+.pic-chooser { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); max-height: min(340px, 40dvh); overflow-y: auto; }
+.pic-choice { position: relative; padding: 0; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; }
+.pic-choice.current, .pic-choice:hover { border-color: var(--accent-strong); }
+.pic-choice canvas { width: 48px; height: 48px; border-radius: 6px; display: block; border: 1px solid var(--line); }
+/* the sides a photo can move to without drag and drop */
+.pic-move { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* the undo toast: above the download bar (the bottom offset is set per layout
+   from the bar's height), the mockup's dark surface, gone in about six seconds */
+.pic-toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); padding: 10px 14px; background: rgb(22 24 28 / 0.92); color: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); font-size: 13px; }
+.pic-toast .btn { flex: none; border: 0; background: none; color: #f2a93b; font-weight: 650; padding: 4px 8px; }
+/* "Adding 3 of 10": the file decode progress under the library's head */
+.pic-adding { margin: 0 0 8px; color: var(--muted); font-size: 12.5px; }
+.pic-group-title { font-size: 12px; font-weight: 600; color: var(--fg); margin-top: 6px; }
+.pic-demo { margin-top: 10px; font-size: 13px; }
+.pic-designs { margin-top: 12px; }
+.pic-designs .hint { margin: 0 0 6px; }
+/* "new photos fill the empty sides on their own": under the Choose photos button */
+.pic-fills { margin: 8px 0 2px; text-align: center; }
+.pic-row { border: 1px dashed var(--line); border-radius: 8px; padding: 8px; }
+.pic-row.drop { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.pic-head { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
+.pic-head .pic-thumb { grid-row: span 2; }
+.pic-thumb { width: 48px; height: auto; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); }
+.pic-text { display: grid; min-width: 0; }
+.pic-text span { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pic-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.btn.ghost { border-color: transparent; background: none; color: var(--muted); }
+.btn.small.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.pic-editor { margin-top: 10px; display: grid; gap: 8px; }
+.pic-view { width: 100%; height: auto; border-radius: 6px; cursor: grab; touch-action: none; border: 1px solid var(--line); }
+.pic-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.pic-controls { display: grid; gap: 4px; }
+.pic-slider { display: grid; grid-template-columns: 82px 1fr 46px; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+.pic-slider output { text-align: right; font-variant-numeric: tabular-nums; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 4px 0 8px; }
+.profile-actions { display: flex; gap: 12px; align-items: center; }
+.btn.small { padding: 4px 10px; font-size: 13px; display: inline-block; }

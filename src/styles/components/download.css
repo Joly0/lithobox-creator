@@ -1,0 +1,33 @@
+/* one line of size facts beside the split download button */
+.outbar { position: relative; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--muted); font-size: 13.5px; }
+.facts > span { white-space: nowrap; }
+#factSize { color: var(--fg); font-weight: 650; }
+#factBed.ok { color: var(--ok); }
+#factBed.warn { color: var(--warn); font-weight: 600; }
+.split { margin-left: auto; display: inline-flex; align-items: stretch; }
+.split-main { display: inline-flex; align-items: center; gap: 8px; min-width: 0; border-radius: 8px 0 0 8px; padding: 7px 16px; font-size: 14px; }
+.split-main > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.split-arrow { position: relative; display: inline-flex; align-items: center; justify-content: center; border-radius: 0 8px 8px 0; border-left: 1px solid rgb(0 0 0 / 0.18); padding: 0 10px; }
+.split-arrow .badge { position: absolute; top: 2px; right: 2px; display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--warn); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; }
+.split-arrow .badge[hidden] { display: none; }
+.split-main.busy .long, .split-main.busy .short { display: none; }
+.split-main .busy-label { display: none; }
+.split-main.busy .busy-label { display: inline; }
+.split-main.busy { cursor: progress; }
+.split button:disabled { opacity: 0.8; cursor: default; }
+.export-menu { position: absolute; right: 14px; bottom: calc(100% + 8px); z-index: 20; width: min(340px, calc(100vw - 24px)); max-height: min(60dvh, 420px); overflow: auto; display: grid; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.18); }
+.export-menu[hidden] { display: none; }
+.export-menu .info { margin: 0; }
+.export-menu .parts { margin-top: 4px; }
+/* after a download: the file name and what to do next */
+.toast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 25; display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 12px 14px; background: #23262c; color: #f3f1ec; border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); font-size: 14px; }
+.toast[hidden] { display: none; }
+.toast p { margin: 0; }
+.toast .link { color: #ffc56b; font-weight: 700; white-space: nowrap; }
+.export-close { display: none; }
+/* the Print step's facts card */
+.print-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 10px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px; }
+.print-facts dt { color: var(--muted); }
+.print-facts dd { margin: 0; font-weight: 600; }
+#step-print[hidden] { display: none; }
