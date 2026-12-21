@@ -4,6 +4,7 @@
 // the checked one is the group's tab stop, and the arrow keys move and pick.
 import type { ShapeDefinition } from '../core/shape';
 import { t } from '../i18n';
+import { CARD_SIZES, cardSrcset } from './cardimage';
 import { shapes } from '../shapes';
 import { christmasSeason } from './season';
 
@@ -84,6 +85,8 @@ export class ShapePicker {
       card.setAttribute('role', 'radio');
       const img = document.createElement('img');
       img.src = shapeCardImage(s.id);
+      img.srcset = cardSrcset(img.src);
+      img.sizes = CARD_SIZES;
       // the name next to the picture says what it shows, so the image itself is decorative
       img.alt = '';
       img.width = 320;

@@ -3,6 +3,7 @@
 // cards' (scripts/render-shapes.ts christmas), with the design on.
 import type { ParamValues } from '../core/types';
 import { t } from '../i18n';
+import { CARD_SIZES, cardSrcset } from './cardimage';
 
 export interface ChristmasCard {
   /** i18n key `christmas.<id>` */
@@ -56,6 +57,8 @@ export class ChristmasRow {
       b.setAttribute('aria-checked', String(card.id === this.selected));
       const img = document.createElement('img');
       img.src = christmasCardImage(card.id);
+      img.srcset = cardSrcset(img.src);
+      img.sizes = CARD_SIZES;
       // the name under the picture says what it shows
       img.alt = '';
       img.width = 320;
