@@ -5,7 +5,7 @@
 // loop (the loop is a second volume of the lithophane's slicer object).
 //
 // Model space: millimetres, Z up, the ornament standing upright facing -Y, its bottom on z = 0.
-import { bool, defaultValues, num, round, type ShapeDefinition, str } from '../../core/shape';
+import { bool, defaultValues, num, round, type PresetValues, type ShapeDefinition, type ShapePreset, str } from '../../core/shape';
 import type { BuildResult, Message, Outline, PanelSlot, ParamDef, ParamGroup, ParamValues, PartOutput } from '../../core/types';
 import type { CrossSection, Kernel, Manifold } from '../../geometry/kernel';
 import { toMeshData } from '../../geometry/kernel';
@@ -31,7 +31,7 @@ const printRot = (p: ParamValues): [number, number, number] => (upright(p) ? [90
 const infoKey = (p: ParamValues) => (upright(p) ? 'info.ornament' : 'info.ornamentFlat');
 const cradleSize = (p: ParamValues) => String(p.lithoSupportSize ?? 'normal');
 
-export const ornamentGroups: ParamGroup[] = [
+export const ornamentGroups = [
   {
     id: 'panels',
     params: [
@@ -60,7 +60,9 @@ export const ornamentGroups: ParamGroup[] = [
   { ...litho, params: litho.params.filter((d) => d.key !== 'lithoSupports').map((d) => (d.key === 'lithoSupportSize' ? { ...d, visibleIf: (p: ParamValues) => !p.lithoColour } : d) as ParamDef) },
   ...lightGroups,
   boxGroups.find((g) => g.id === 'print')!,
-];
+] as const satisfies ParamGroup[];
+
+export type OrnamentValues = PresetValues<typeof ornamentGroups>;
 
 export const ornamentShape: ShapeDefinition = {
   id: 'ornament',
@@ -75,7 +77,7 @@ export const ornamentShape: ShapeDefinition = {
     { id: 'bell', values: { outline: 'bell', ornamentSize: 70 } },
     { id: 'gingerbread', values: { outline: 'gingerbread', ornamentSize: 90, ornamentPicture: 'full' } },
     { id: 'gingerbreadFace', values: { outline: 'gingerbread', ornamentSize: 90, ornamentPicture: 'face' } },
-  ],
+  ] satisfies ShapePreset<OrnamentValues>[],
   validate: () => [],
   async prepare(p) {
     if (lightingOf(p) !== 'plain' && str(p, 'baseText').trim()) await ensureFont(str(p, 'textFont'));

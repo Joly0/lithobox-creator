@@ -2,7 +2,7 @@
 // lid and an optional power base underneath. Panels slide into slots in the
 // posts and stand in grooves in the base. The lid closes with one of several
 // joints (see LID_JOINTS).
-import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
+import { bool, num, round, type ShapeDefinition, type ShapePreset, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput, Vec3 } from '../../core/types';
 import { box, cylinder, prism, roundedRect, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
 import { ensureFont } from '../../geometry/text';
@@ -10,7 +10,7 @@ import { cableCuts, fitText, frontText, lampCuts, puckLamp, slotMatrix } from '.
 import { applyLidJoint, jointGeometry, type JointGeometry, snapTabs, TOP_SKIN } from '../common/lid';
 import { POWER_LIMITS, POWER_WARNS, powerUnderside, pushPowerInfo, rectTray } from '../common/power';
 import { boxLayout, type BoxLayout } from './layout';
-import { boxGroups } from './params';
+import { boxGroups, type BoxValues } from './params';
 
 const COLORS = { body: '#c9ccd3', lid: '#e9a23b', power: '#9aa3b5', panel: '#fff4dc', lamp: '#8fb7ff', text: '#3b4150' };
 
@@ -251,7 +251,7 @@ export const boxShape: ShapeDefinition = {
     { id: 'small', values: { panelWidth: 100, panelHeight: 100, rectangular: false, panelThickness: 3.2, lampDiameter: 64 } },
     { id: 'large', values: { panelWidth: 156, panelHeight: 156, rectangular: false, panelThickness: 3.2, lampDiameter: 64 } },
     { id: 'xl', values: { panelWidth: 190, panelHeight: 190, rectangular: false, panelThickness: 3.2, lampDiameter: 64 } },
-  ],
+  ] satisfies ShapePreset<BoxValues>[],
   validate: (p) => boxLayout(p).warnings,
   limits: [
     ...POWER_LIMITS,

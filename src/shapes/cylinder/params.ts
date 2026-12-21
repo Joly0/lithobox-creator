@@ -1,9 +1,10 @@
+import type { PresetValues } from '../../core/shape';
 import type { ParamGroup, ParamValues } from '../../core/types';
 import { boxGroups, COLOUR_KEYS } from '../box/params';
 import { always, clearanceGroup, fromBox, keys, powerGroup } from '../common/params';
 
 /** With a base (lamp seat, cable) or the cylinder on its own. */
-export const LIGHTING = ['base', 'plain'];
+export const LIGHTING = ['base', 'plain'] as const satisfies string[];
 
 export const withBase = (p: ParamValues) => p.lighting === 'base';
 
@@ -12,7 +13,7 @@ const ring = (p: ParamValues) => p.topRing === true;
 // a cylinder stands on its own while it prints: no support fins
 const litho = boxGroups.find((g) => g.id === 'litho')!;
 
-export const cylinderGroups: ParamGroup[] = [
+export const cylinderGroups = [
   {
     id: 'panels',
     params: [
@@ -60,4 +61,6 @@ export const cylinderGroups: ParamGroup[] = [
   // battery tray under the base, round like it
   powerGroup(withBase),
   boxGroups.find((g) => g.id === 'print')!,
-];
+] as const satisfies ParamGroup[];
+
+export type CylinderValues = PresetValues<typeof cylinderGroups>;

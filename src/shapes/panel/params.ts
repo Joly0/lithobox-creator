@@ -1,10 +1,11 @@
 import { formatParam } from '../../core/format';
+import type { PresetValues } from '../../core/shape';
 import type { ParamGroup, ParamValues } from '../../core/types';
 import { boxGroups } from '../box/params';
 import { clearanceGroup, fromBox, keys } from '../common/params';
 
 /** How the picture is lit; an LED strip frame comes later. */
-export const LIGHTING = ['box', 'stand', 'plain', 'frame'];
+export const LIGHTING = ['box', 'stand', 'plain', 'frame'] as const satisfies string[];
 
 /** A slim frame round the picture with an LED strip round its inside, behind the picture. */
 export const lightFrame = (p: ParamValues) => p.lighting === 'frame';
@@ -16,7 +17,7 @@ const withLamp = (p: ParamValues) => lightBox(p) || lightStand(p);
 /** Every lighting but the picture on its own holds the picture in a groove or a frame. */
 const pictureHeld = (p: ParamValues) => p.lighting !== 'plain';
 
-export const panelGroups: ParamGroup[] = [
+export const panelGroups = [
   {
     id: 'panels',
     params: [
@@ -79,4 +80,6 @@ export const panelGroups: ParamGroup[] = [
   // battery tray under the light box or the open stand's foot
   { id: 'power', params: boxGroups.find((g) => g.id === 'power')!.params.map((d) => fromBox(d.key, (p) => lightBox(p) || lightStand(p))) },
   boxGroups.find((g) => g.id === 'print')!,
-];
+] as const satisfies ParamGroup[];
+
+export type PanelValues = PresetValues<typeof panelGroups>;

@@ -5,7 +5,7 @@
 //
 // Model space: millimetres, Z up, the ball's axis on x = y = 0, its cut on the floor or in the
 // base, the picture's middle facing -Y.
-import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
+import { bool, num, round, type ShapeDefinition, type ShapePreset, str } from '../../core/shape';
 import { sHook } from '../common/outlines';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { box, cylinder, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
@@ -13,7 +13,7 @@ import { ensureFont } from '../../geometry/text';
 import { applyFrontText, cableCuts, cableSlot, type CableSlot, curvedText, DRUM_WALL, bulbShape, lampCuts, PUCK_H, puckLamp, roundSlotMatrix, SOCKET_PLATE, socketDrumCuts, seatDiameter } from '../common/base';
 import { spherePicture, type SphereProjection } from '../../litho/mesh';
 import { PILLAR, powerFit, POWER_LEDGE, POWER_LIMITS, POWER_WARNS, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo, roundTray } from '../common/power';
-import { basePuck, baseSocket, clampCap, fairy, stringCap, onBase, sphereGroups, socketUp, standalone, feetOn } from './params';
+import { basePuck, baseSocket, clampCap, fairy, stringCap, onBase, sphereGroups, type SphereValues, socketUp, standalone, feetOn } from './params';
 
 const COLORS = { base: '#c9ccd3', power: '#9aa3b5', panel: '#fff4dc', lamp: '#8fb7ff', text: '#3b4150' };
 /** Cable hole at the back of a ball standing on its own: radius and height of its middle above the cut. */
@@ -401,7 +401,7 @@ export const sphereShape: ShapeDefinition = {
     // Christmas baubles on a fairy light string, a panorama all the way round
     { id: 'bauble60', values: { sphereDiameter: 60, mount: 'fairy', projection: 'band', wrapWidth: 360, bandBottom: -50, bandTop: 50, frontBlend: 100 } },
     { id: 'bauble80', values: { sphereDiameter: 80, mount: 'fairy', projection: 'band', wrapWidth: 360, bandBottom: -50, bandTop: 50, frontBlend: 100 } },
-  ],
+  ] satisfies ShapePreset<SphereValues>[],
   validate: (p) => sphereLayout(p).warnings,
   limits: [
     ...POWER_LIMITS,

@@ -7,14 +7,14 @@
 // and top, so the hood holds it; the lamp light bounces round inside the hood onto it.
 //
 // Model space: millimetres, Z up, centred on x = 0, standing on z = 0, picture facing -Y.
-import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
+import { bool, num, round, type ShapeDefinition, type ShapePreset, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { box, prism, roundedRect, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
 import { ensureFont } from '../../geometry/text';
 import { applyFrontText, cableCuts, frontText, lampCuts, puckLamp, slotMatrix } from '../common/base';
 import { powerFit, POWER_LIMITS, POWER_WALL, POWER_WARNS, powerTextZ, powerUnderside, pushPowerInfo, rectTray } from '../common/power';
 import { applyLidJoint, jointGeometry, type JointGeometry } from '../common/lid';
-import { lightBox, lightFrame, lightStand, panelGroups } from './params';
+import { lightBox, lightFrame, lightStand, panelGroups, type PanelValues } from './params';
 import { hangingLoop, loopHook } from '../common/outlines';
 import { COLORS, LIP, type PanelLayout, panelLayout, standLayout } from './layout';
 import { buildStand } from './stand';
@@ -70,7 +70,7 @@ export const panelShape: ShapeDefinition = {
     { id: 'square', values: { panelWidth: 150, panelHeight: 150 } },
     { id: 'landscape', values: { panelWidth: 180, panelHeight: 120 } },
     { id: 'portrait', values: { panelWidth: 120, panelHeight: 180 } },
-  ],
+  ] satisfies ShapePreset<PanelValues>[],
   validate: (p) => (lightBox(p) ? panelLayout(p).warnings : lightStand(p) ? standLayout(p).warnings : []),
   limits: [
     ...POWER_LIMITS,

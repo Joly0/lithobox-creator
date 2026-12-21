@@ -1,4 +1,5 @@
 import { formatParam } from '../../core/format';
+import type { PresetValues } from '../../core/shape';
 import type { ParamGroup, ParamValues } from '../../core/types';
 import { FONT_IDS } from '../../geometry/text';
 
@@ -23,7 +24,7 @@ const baseText = (p: ParamValues) => String(p.baseText ?? '').trim() !== '';
 const topText = (p: ParamValues) => String(p.topText ?? '').trim() !== '';
 const anyText = (p: ParamValues) => baseText(p) || topText(p);
 
-export const LID_JOINTS = ['plugMagnet', 'plug', 'magnet', 'latch', 'pegs'];
+export const LID_JOINTS = ['plugMagnet', 'plug', 'magnet', 'latch', 'pegs'] as const satisfies string[];
 
 /**
  * Cable slot presets, scaled to the lamp: the slot runs from inner × radius to
@@ -35,7 +36,7 @@ export const CABLE_PRESETS: Record<string, { width: number; inner: number; outer
   side: { width: 13, inner: 0.5, outer: 1, extra: 16 },
 };
 
-export const boxGroups: ParamGroup[] = [
+const groups = [
   {
     id: 'panels',
     params: [
@@ -192,7 +193,12 @@ export const boxGroups: ParamGroup[] = [
     step: 'print',
     params: [{ key: 'bedSize', type: 'number', default: 256, min: 100, max: 600, step: 1, unit: 'mm' }],
   },
-];
+] as const satisfies ParamGroup[];
+
+export type BoxValues = PresetValues<typeof groups>;
+
+// Other shapes copy and override these definitions, including their defaults.
+export const boxGroups: ParamGroup[] = groups;
 
 /** The colour settings: left out by shapes whose pictures are curved (they cannot print flat). */
 export const COLOUR_KEYS = ['lithoColour', 'colourLayers', 'filamentCyan', 'filamentMagenta', 'filamentYellow'];

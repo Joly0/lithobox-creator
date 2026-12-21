@@ -1,10 +1,11 @@
+import type { PresetValues } from '../../core/shape';
 import type { ParamGroup, ParamValues } from '../../core/types';
 import { boxGroups, COLOUR_KEYS } from '../box/params';
 import { always, clearanceGroup, fromBox, keys, powerGroup } from '../common/params';
 
-export const SHADES = ['cone', 'cylinder'];
+export const SHADES = ['cone', 'cylinder'] as const satisfies string[];
 /** Hung from a ceiling socket, standing on a base with a lamp in it, or on a lamp foot's socket. */
-export const MOUNTS = ['pendant', 'table', 'foot'];
+export const MOUNTS = ['pendant', 'table', 'foot'] as const satisfies string[];
 
 export const cone = (p: ParamValues) => p.shadeShape === 'cone';
 export const pendant = (p: ParamValues) => p.mount === 'pendant';
@@ -20,7 +21,7 @@ const socket = (p: ParamValues) => pendant(p) || tableSocket(p) || foot(p);
 
 const litho = boxGroups.find((g) => g.id === 'litho')!;
 
-export const shadeGroups: ParamGroup[] = [
+const groups = [
   {
     id: 'panels',
     params: [
@@ -70,4 +71,9 @@ export const shadeGroups: ParamGroup[] = [
   // battery tray under a table base with a puck light (as the ball lamp's)
   powerGroup(tablePuck),
   boxGroups.find((g) => g.id === 'print')!,
-];
+] as const satisfies ParamGroup[];
+
+export type ShadeValues = PresetValues<typeof groups>;
+
+// The tree copies and overrides some of these definitions.
+export const shadeGroups: ParamGroup[] = groups;

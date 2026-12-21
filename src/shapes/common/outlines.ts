@@ -4,7 +4,7 @@ import type { Outline } from '../../core/types';
 import { box, cylinder, type Kernel, type Manifold } from '../../geometry/kernel';
 import { outlinePoints } from '../../litho/mesh';
 
-export const OUTLINES = ['circle', 'star', 'hexagon', 'heart', 'tree', 'bell', 'snowflake', 'snowflakeBroad', 'snowflakeRound', 'gingerbread'];
+export const OUTLINES = ['circle', 'star', 'hexagon', 'heart', 'tree', 'bell', 'snowflake', 'snowflakeBroad', 'snowflakeRound', 'gingerbread'] as const satisfies string[];
 
 /** Area of a polygon: positive when its corners run anticlockwise. */
 const area = (pts: [number, number][]) => pts.reduce((s, [x, y], i) => s + x * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * y, 0) / 2;

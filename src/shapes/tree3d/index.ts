@@ -3,7 +3,7 @@
 // next hem so it prints without supports. A short straight foot stands in a groove in the base,
 // which holds the light under the middle. The picture goes all the way round, measured along
 // the profile from the foot to the tip.
-import { defaultValues, num, round, type ShapeDefinition } from '../../core/shape';
+import { defaultValues, num, round, type PresetValues, type ShapeDefinition, type ShapePreset } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamGroup, ParamValues, WrapProfile } from '../../core/types';
 import { cylinder, toMeshData, type Kernel } from '../../geometry/kernel';
 import { profileLength } from '../../litho/mesh';
@@ -27,7 +27,7 @@ const FIT = 0.3;
 const GLOW = 15;
 
 const fit = clearanceGroup({ slotClearance: always });
-const groups: ParamGroup[] = [
+const groups = [
   {
     id: 'panels',
     params: [
@@ -50,7 +50,9 @@ const groups: ParamGroup[] = [
       .map((d) => ({ ...d, visibleIf: d.key === 'lampSeatDepth' ? (p: ParamValues) => !teaLight(p) : d.visibleIf, ...(d.key === 'lampKind' ? { default: 'tealight' } : {}) }) as typeof d),
   },
   shadeGroups.find((g) => g.id === 'print')!,
-];
+] as const satisfies ParamGroup[];
+
+export type Tree3DValues = PresetValues<typeof groups>;
 
 /**
  * The back's profile from the foot to the tip, [radius, height, wave weight]: the foot straight
@@ -88,7 +90,7 @@ export const tree3dShape: ShapeDefinition = {
     { id: 'small', values: { treeDiameter: 100, treeHeight: 150 } },
     { id: 'medium', values: { treeDiameter: 120, treeHeight: 180 } },
     { id: 'large', values: { treeDiameter: 150, treeHeight: 230 } },
-  ],
+  ] satisfies ShapePreset<Tree3DValues>[],
   build(k: Kernel, p: ParamValues): BuildResult {
     const v0 = { ...defaultValues(shadeShape), ...p };
     const v = teaLight(v0) ? { ...v0, lampSeatDepth: SEAT_DEEPEST } : v0;
