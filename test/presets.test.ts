@@ -7,6 +7,7 @@ import type { ArcValues } from '../src/shapes/arc/params';
 import type { BoxValues } from '../src/shapes/box/params';
 import type { CylinderValues } from '../src/shapes/cylinder/params';
 import type { OrnamentValues } from '../src/shapes/ornament';
+import type { PanelValues } from '../src/shapes/panel/params';
 import { hashFor, readHash } from '../src/ui/hash';
 
 function checkRestoration(id: string, preset: string, malformed: ParamValues, expected: ParamValues) {
@@ -103,5 +104,21 @@ describe('ornament presets', () => {
     'gingerbreadFace',
     { outline: 'square', ornamentPicture: 'head', ornamentSize: 1, loop: false },
     { outline: 'circle', ornamentPicture: 'full', ornamentSize: 30, loop: false },
+  );
+});
+
+describe('panel presets', () => {
+  it('checks keys and dimensions', () => {
+    type Values = Partial<PanelValues>;
+    expectTypeOf<'panelHieght'>().not.toExtend<keyof Values>();
+    expectTypeOf<{ panelWidth: '180' }>().not.toExtend<Values>();
+    expectTypeOf<PanelValues['panelWidth' | 'panelHeight']>().toEqualTypeOf<number>();
+  });
+
+  checkRestoration(
+    'panel',
+    'landscape',
+    { panelWidth: '180', panelHeight: 999, lighting: 'frame' },
+    { panelWidth: 150, panelHeight: 300, lighting: 'frame' },
   );
 });
