@@ -213,7 +213,7 @@
           <button type="button" class="step" id="tab-print" role="tab" data-step="print" aria-controls="step-print" aria-selected="false" tabindex="-1"><span class="num">3</span><span data-i18n="step.print"></span></button>
         </nav>
         <div class="side-head">
-          <label class="switch"><input type="checkbox" id="advanced" /> <span data-i18n="ui.advanced"></span></label>
+          <label class="switch"><input type="checkbox" id="advanced" name="advanced" /> <span data-i18n="ui.advanced"></span></label>
           <button id="reset" class="link" data-i18n="ui.reset"></button>
         </div>
         <section id="step-design" class="step-body" role="tabpanel" aria-labelledby="tab-design" tabindex="0">
@@ -268,9 +268,9 @@
              and Re-centre. On a phone the explode slider moves into the View menu
              (src/ui/viewControls.ts), so the toolbar stays small. Its own ids are kept, because their state is saved. -->
         <div class="tools" role="toolbar" data-i18n-aria-label="ui.toolbar">
-          <label class="tool tool-glow"><input type="checkbox" id="lamp" /><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg><span class="tool-label" data-i18n="ui.lamp"></span></label>
+          <label class="tool tool-glow"><input type="checkbox" id="lamp" name="lamp" /><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg><span class="tool-label" data-i18n="ui.lamp"></span></label>
           <span class="sep sep-glow" aria-hidden="true"></span>
-          <label class="tool tool-explode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6m0 6v6M3 12h6m6 0h6" /></svg><span class="tool-label" data-i18n="ui.explode"></span><input type="range" id="explode" min="0" max="1" step="0.01" value="0" /></label>
+          <label class="tool tool-explode"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6m0 6v6M3 12h6m6 0h6" /></svg><span class="tool-label" data-i18n="ui.explode"></span><input type="range" id="explode" name="explode" min="0" max="1" step="0.01" value="0" /></label>
           <span class="sep" aria-hidden="true"></span>
           <button type="button" id="viewToggle" class="tool" aria-expanded="false" aria-controls="viewMenu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg><span class="tool-label" data-i18n="ui.view"></span></button>
           <button type="button" id="frame" class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><circle cx="12" cy="12" r="2" /></svg><span class="visually-hidden" data-i18n="ui.frame"></span></button>
@@ -278,11 +278,11 @@
         <!-- the View menu: the toggles that change how the model is drawn, plus the explode
              slider on a phone. Kept next to the toolbar; src/ui/viewControls.ts places it above the button. -->
         <div id="viewMenu" class="view-menu" role="group" data-i18n-aria-label="ui.viewMenu" hidden>
-          <label><input type="checkbox" id="section" /> <span data-i18n="ui.section"></span></label>
-          <label><input type="checkbox" id="edges" checked /> <span data-i18n="ui.edges"></span></label>
-          <label><input type="checkbox" id="showLamp" checked /> <span data-i18n="ui.showLamp"></span></label>
-          <label><input type="checkbox" id="ghosts" checked /> <span data-i18n="ui.ghosts"></span></label>
-          <label><input type="checkbox" id="printView" /> <span data-i18n="ui.printView"></span> <small class="view-hint" data-i18n="ui.printViewHint"></small></label>
+          <label><input type="checkbox" id="section" name="section" /> <span data-i18n="ui.section"></span></label>
+          <label><input type="checkbox" id="edges" name="edges" checked /> <span data-i18n="ui.edges"></span></label>
+          <label><input type="checkbox" id="showLamp" name="showLamp" checked /> <span data-i18n="ui.showLamp"></span></label>
+          <label><input type="checkbox" id="ghosts" name="ghosts" checked /> <span data-i18n="ui.ghosts"></span></label>
+          <label><input type="checkbox" id="printView" name="printView" /> <span data-i18n="ui.printView"></span> <small class="view-hint" data-i18n="ui.printViewHint"></small></label>
         </div>
         <!-- before the first photo: the preview says what to do, with the two ways to do it -->
         <div id="previewEmpty" class="preview-empty">
