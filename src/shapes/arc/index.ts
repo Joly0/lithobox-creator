@@ -5,7 +5,7 @@
 // Model space: millimetres, Z up, standing on z = 0, the picture's middle facing -Y. Parts are
 // built round the curve's axis (x = y = 0, behind the picture), then moved by `shift` so the
 // footprint's middle is on the origin like the other shapes.
-import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
+import { bool, num, round, type ShapeDefinition, type ShapePreset, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { box, cylinder, prism, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
 import { applyFrontText, cableCuts, cableSlot, type CableSlot, curvedText, lampCuts, puckLamp, roundSlotMatrix, seatDiameter } from '../common/base';
@@ -13,7 +13,7 @@ import { ensureFont } from '../../geometry/text';
 import { buildPowerTray, PILLAR, powerFit, POWER_LIMITS, POWER_WARNS, POWER_LEDGE, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo } from '../common/power';
 import { SOCKET_FLOOR } from '../panel/layout';
 import { buildHolder, cylY, type HolderDims, tenon } from '../panel/stand';
-import { arcGroups, withBase, withFoot, withStand } from './params';
+import { arcGroups, type ArcValues, withBase, withFoot, withStand } from './params';
 
 const COLORS = { base: '#c9ccd3', power: '#9aa3b5', panel: '#fff4dc', lamp: '#8fb7ff', text: '#3b4150', holder: '#e9a23b' };
 
@@ -213,7 +213,7 @@ export const arcShape: ShapeDefinition = {
     { id: 'small', values: { arcWidth: 100, panelHeight: 75, arcRadius: 100 } },
     { id: 'medium', values: { arcWidth: 150, panelHeight: 100, arcRadius: 150 } },
     { id: 'large', values: { arcWidth: 200, panelHeight: 130, arcRadius: 200 } },
-  ],
+  ] satisfies ShapePreset<ArcValues>[],
   validate: (p) => arcLayout(p).warnings,
   limits: [
     ...POWER_LIMITS,

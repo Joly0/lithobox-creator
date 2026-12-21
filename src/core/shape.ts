@@ -3,7 +3,7 @@
 // registering it in src/shapes/index.ts. UI, viewer and export are generic.
 import type { Kernel } from '../geometry/kernel';
 import { settleFormats } from './format';
-import type { BuildResult, Message, NumberParam, ParamDef, ParamGroup, ParamValues } from './types';
+import type { BoolParam, BuildResult, Message, NumberParam, ParamDef, ParamGroup, ParamValues, SelectParam } from './types';
 
 export interface ShapeDefinition {
   /** Stable id, used in URLs and i18n keys (`shape.<id>.*`). */
@@ -21,10 +21,17 @@ export interface ShapeDefinition {
   build(k: Kernel, p: ParamValues): BuildResult;
 }
 
-export interface ShapePreset {
+/** Only literal definition keys can constrain a preset. Shared helpers returning ParamDef
+ * have already widened their keys to string, which would let any spelling through. */
+export type PresetValues<Groups extends ParamGroup[]> = {
+  [D in Groups[number]['params'][number] as string extends D['key'] ? never : D['key']]:
+    D extends SelectParam ? D['options'][number] : D extends NumberParam ? number : D extends BoolParam ? boolean : string;
+};
+
+export interface ShapePreset<Values extends ParamValues = ParamValues> {
   /** i18n key `shape.<shape>.preset.<id>` */
   id: string;
-  values: Partial<ParamValues>;
+  values: Partial<Values>;
 }
 
 /** The preset whose values all match `v`, if any. */

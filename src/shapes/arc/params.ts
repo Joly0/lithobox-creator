@@ -1,9 +1,10 @@
+import type { PresetValues } from '../../core/shape';
 import type { ParamGroup, ParamValues } from '../../core/types';
 import { boxGroups, COLOUR_KEYS } from '../box/params';
 import { always, clearanceGroup, fromBox, keys, powerGroup } from '../common/params';
 
 /** Base (puck lying in a seat), open stand (upright puck holder behind the picture), or no lamp. */
-export const LIGHTING = ['base', 'stand', 'plain'];
+export const LIGHTING = ['base', 'stand', 'plain'] as const satisfies string[];
 
 export const withBase = (p: ParamValues) => p.lighting === 'base';
 /** Open stand: the curved foot with the flat stand's upright holder behind the picture. */
@@ -15,7 +16,7 @@ export const withFoot = (p: ParamValues) => withBase(p) || withStand(p);
 // support fins as for the flat picture: a curve alone stands, but wobbles while it prints tall
 const litho = boxGroups.find((g) => g.id === 'litho')!;
 
-export const arcGroups: ParamGroup[] = [
+export const arcGroups = [
   {
     id: 'panels',
     params: [
@@ -62,4 +63,6 @@ export const arcGroups: ParamGroup[] = [
   // battery tray under the base, following its outline
   powerGroup(withBase),
   boxGroups.find((g) => g.id === 'print')!,
-];
+] as const satisfies ParamGroup[];
+
+export type ArcValues = PresetValues<typeof arcGroups>;
