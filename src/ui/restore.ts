@@ -1,6 +1,10 @@
 // Browsers (Firefox above all) restore ticked boxes and slider positions on reload, but the
 // page builds its state from scratch. Replaying the handlers of every control that came back
 // different from its default makes what is shown match what is ticked.
+//
+// WebKit hands saved states back by name and type, and by position among controls without a
+// name. It does so while the page is parsed, before the settings panels add their own boxes,
+// so every box and slider in index.html needs its own name to get its own state back.
 
 /** The parts of an <input> this needs (an interface so it can be tested without a DOM). */
 export interface RestorableInput {
