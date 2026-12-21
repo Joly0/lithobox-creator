@@ -10,6 +10,7 @@ import type { OrnamentValues } from '../src/shapes/ornament';
 import type { PanelValues } from '../src/shapes/panel/params';
 import type { ShadeValues } from '../src/shapes/shade/params';
 import type { SphereValues } from '../src/shapes/sphere/params';
+import type { Tree3DValues } from '../src/shapes/tree3d';
 import { hashFor, readHash } from '../src/ui/hash';
 
 function checkRestoration(id: string, preset: string, malformed: ParamValues, expected: ParamValues) {
@@ -160,5 +161,21 @@ describe('sphere presets', () => {
     'bauble60',
     { sphereDiameter: '60', mount: 'table', projection: 'wrap', wrapWidth: 720, baseFeet: 'true', bandTop: 50 },
     { sphereDiameter: 200, mount: 'standalone', projection: 'front', wrapWidth: 360, baseFeet: false, bandTop: 50 },
+  );
+});
+
+describe('3D tree presets', () => {
+  it('checks keys and dimensions', () => {
+    type Values = Partial<Tree3DValues>;
+    expectTypeOf<'treeHieght'>().not.toExtend<keyof Values>();
+    expectTypeOf<{ treeHeight: '150' }>().not.toExtend<Values>();
+    expectTypeOf<Tree3DValues>().toEqualTypeOf<{ treeDiameter: number; treeHeight: number }>();
+  });
+
+  checkRestoration(
+    'tree3d',
+    'small',
+    { treeDiameter: 999, treeHeight: '150', lampKind: 'puck' },
+    { treeDiameter: 200, treeHeight: 180, lampKind: 'puck' },
   );
 });
