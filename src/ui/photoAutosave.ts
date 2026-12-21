@@ -11,7 +11,7 @@ function snapshot({ library, placements, parked }: PhotoSource): PictureSnapshot
   const record = (sides: ReadonlyMap<string, Placement>): PictureState['slots'] =>
     Object.fromEntries([...sides].map(([id, p]) => [id, { photo: p.photo.id, edit: { ...p.edit } }]));
   const photos = library.map(({ id, name, blob }) => ({ id, name, blob }));
-  const state = { order: photos.map(p => p.id), slots: record(placements), parked: record(parked) };
+  const state = { order: photos.map((p) => p.id), slots: record(placements), parked: record(parked) };
   return { photos, state };
 }
 
@@ -25,10 +25,13 @@ export class PhotoAutosave {
   private generation = '';
   private warned = false;
 
-  constructor(private source: PhotoSource, private warn: () => void) {}
+  constructor(
+    private source: PhotoSource,
+    private warn: () => void,
+  ) {}
 
   restored(photos: Iterable<StoredPhoto>, generation: string): void {
-    this.committed = new Map(Array.from(photos, p => [p.id, p.blob]));
+    this.committed = new Map(Array.from(photos, (p) => [p.id, p.blob]));
     this.generation = generation;
   }
 
@@ -40,7 +43,7 @@ export class PhotoAutosave {
 
   private enqueue(): void {
     this.timer = undefined;
-    const next = this.pending = snapshot(this.source);
+    const next = (this.pending = snapshot(this.source));
     const epoch = this.epoch;
     this.saving = this.saving.then(() => {
       if (epoch === this.epoch) return this.write(next, epoch);
@@ -57,19 +60,21 @@ export class PhotoAutosave {
     this.timer = undefined;
     this.pending = undefined;
     const { photos, state } = latest;
-    const originalsSaved = photos.length === this.committed.size
-      && photos.every(p => this.committed.get(p.id) === p.blob);
+    const originalsSaved =
+      photos.length === this.committed.size && photos.every((p) => this.committed.get(p.id) === p.blob);
     if (originalsSaved && this.generation) keepPlacements(state, this.generation);
     this.saving = this.write(latest, ++this.epoch, true);
   }
 
   private async write(next: PictureSnapshot, epoch: number, leaving = false): Promise<void> {
-    const current = new Map(next.photos.map(p => [p.id, p.blob]));
-    const delta = leaving ? undefined : {
-      generation: this.generation,
-      put: next.photos.filter(p => this.committed.get(p.id) !== p.blob),
-      remove: [...this.committed.keys()].filter(id => !current.has(id)),
-    };
+    const current = new Map(next.photos.map((p) => [p.id, p.blob]));
+    const delta = leaving
+      ? undefined
+      : {
+          generation: this.generation,
+          put: next.photos.filter((p) => this.committed.get(p.id) !== p.blob),
+          remove: [...this.committed.keys()].filter((id) => !current.has(id)),
+        };
     const generation = await savePictures(next, delta).catch(() => null);
     if (epoch !== this.epoch) return;
     if (this.pending === next) this.pending = undefined;

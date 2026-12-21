@@ -237,7 +237,8 @@ export class ParamPanel {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn link-size';
-        btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /><path class="cut" d="M4 4l16 16" /></svg>';
+        btn.innerHTML =
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /><path class="cut" d="M4 4l16 16" /></svg>';
         btn.addEventListener('click', () => {
           this.values[def.key] = this.values[def.key] === 'free' ? 'custom' : 'free';
           sync();
@@ -256,7 +257,10 @@ export class ParamPanel {
           btn.title = t(linked ? 'ui.formatUnlink' : 'ui.formatLink');
           btn.setAttribute('aria-label', btn.title);
           const [w, h] = pictureSize(this.values, link);
-          size.textContent = t('ui.formatPicture', { w: fmt(Math.round(w * 10) / 10), h: fmt(Math.round(h * 10) / 10) });
+          size.textContent = t('ui.formatPicture', {
+            w: fmt(Math.round(w * 10) / 10),
+            h: fmt(Math.round(h * 10) / 10),
+          });
         };
       }
     }
@@ -305,7 +309,10 @@ export class ParamPanel {
       if (warn) warn.hidden = !def.warn!.when(this.values);
       reset.hidden = this.values[def.key] === this.target(def);
       if (!reset.hidden) {
-        const title = t(this.baseline ? 'ui.resetOnePreset' : 'ui.resetOne', { value: this.targetText(def), unit: def.type === 'number' && def.unit ? ` ${def.unit}` : '' });
+        const title = t(this.baseline ? 'ui.resetOnePreset' : 'ui.resetOne', {
+          value: this.targetText(def),
+          unit: def.type === 'number' && def.unit ? ` ${def.unit}` : '',
+        });
         reset.title = title;
         reset.setAttribute('aria-label', title);
       }

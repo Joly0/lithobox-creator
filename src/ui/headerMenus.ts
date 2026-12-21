@@ -82,7 +82,10 @@ export function wireHeaderMenus(): HeaderMenus {
   const menuToggle = $<HTMLButtonElement>('menuToggle');
   const headerMenu = $<HTMLDivElement>('headerMenu');
   function closeMenus(): void {
-    for (const [button, menu] of [[langButton, langMenu], [menuToggle, headerMenu]] as const) {
+    for (const [button, menu] of [
+      [langButton, langMenu],
+      [menuToggle, headerMenu],
+    ] as const) {
       button.setAttribute('aria-expanded', 'false');
       menu.hidden = true;
     }
@@ -92,13 +95,20 @@ export function wireHeaderMenus(): HeaderMenus {
     closeMenus();
     menu.hidden = !open;
     button.setAttribute('aria-expanded', String(open));
-    if (open) [...menu.querySelectorAll<HTMLElement>('button, a, summary')].find((el) => el.offsetParent !== null)?.focus();
+    if (open)
+      [...menu.querySelectorAll<HTMLElement>('button, a, summary')].find((el) => el.offsetParent !== null)?.focus();
   }
   langButton.addEventListener('click', () => toggleMenu(langButton, langMenu));
   menuToggle.addEventListener('click', () => toggleMenu(menuToggle, headerMenu));
   document.addEventListener('click', (e) => {
     const target = e.target as Node;
-    if (!headerMenu.contains(target) && !menuToggle.contains(target) && !langMenu.contains(target) && !langButton.contains(target)) closeMenus();
+    if (
+      !headerMenu.contains(target) &&
+      !menuToggle.contains(target) &&
+      !langMenu.contains(target) &&
+      !langButton.contains(target)
+    )
+      closeMenus();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || (headerMenu.hidden && langMenu.hidden)) return;
@@ -108,9 +118,21 @@ export function wireHeaderMenus(): HeaderMenus {
     closeMenus();
     returnTo.focus();
   });
-  for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-save')) el.addEventListener('click', () => { closeMenus(); $('saveProject').click(); });
-  for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-open')) el.addEventListener('click', () => { closeMenus(); $('projectOpen').click(); });
-  for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-changes')) el.addEventListener('click', () => { closeMenus(); $('version').click(); });
+  for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-save'))
+    el.addEventListener('click', () => {
+      closeMenus();
+      $('saveProject').click();
+    });
+  for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-open'))
+    el.addEventListener('click', () => {
+      closeMenus();
+      $('projectOpen').click();
+    });
+  for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-changes'))
+    el.addEventListener('click', () => {
+      closeMenus();
+      $('version').click();
+    });
   headerMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenus));
 
   return {
@@ -134,7 +156,9 @@ export function wireHeaderMenus(): HeaderMenus {
 export function wireAbout(): void {
   const about = document.getElementById('about') as HTMLDetailsElement;
   const aboutSummary = about.querySelector('summary') as HTMLElement;
-  document.addEventListener('click', (e) => { if (!about.contains(e.target as Node)) about.open = false; });
+  document.addEventListener('click', (e) => {
+    if (!about.contains(e.target as Node)) about.open = false;
+  });
   // Escape closes it too, and puts focus back on the summary that opened it. A modal's own
   // Escape (the changes list or the feedback form) is left alone.
   document.addEventListener('keydown', (e) => {

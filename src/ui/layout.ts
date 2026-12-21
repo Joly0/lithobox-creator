@@ -31,13 +31,16 @@ export function wireLayout(): Layout {
     const layout = document.querySelector('.layout')!.getBoundingClientRect().height;
     // the status line and the failure alert live in the stage too, so the preview must leave room for them
     const statusRows = $('status').offsetHeight + $('statusError').offsetHeight;
-    return layout - document.querySelector<HTMLElement>('.outbar')!.offsetHeight - splitter.offsetHeight - 1 - statusRows;
+    return (
+      layout - document.querySelector<HTMLElement>('.outbar')!.offsetHeight - splitter.offsetHeight - 1 - statusRows
+    );
   }
 
   function applyShare(): void {
     const closed = stacked.matches() && share !== null && share >= 1;
     document.body.classList.toggle('settings-closed', closed);
-    $('viewport').style.height = stacked.matches() && share !== null ? `${Math.round(Math.min(1, share) * room())}px` : '';
+    $('viewport').style.height =
+      stacked.matches() && share !== null ? `${Math.round(Math.min(1, share) * room())}px` : '';
   }
 
   function foldPreview(folded: boolean): void {
@@ -120,7 +123,8 @@ export function wireLayout(): Layout {
   const app = $('app');
   const learn = $('learn');
   const heightProbe = document.createElement('div');
-  heightProbe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;height:100vh;height:100svh';
+  heightProbe.style.cssText =
+    'position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;height:100vh;height:100svh';
   heightProbe.setAttribute('aria-hidden', 'true');
   document.body.append(heightProbe);
   let lastResizeWidth = window.innerWidth;
@@ -169,7 +173,9 @@ export function wireLayout(): Layout {
     applyShare,
     render() {
       $('previewFold').title = t('ui.previewHide');
-      $('foldPreview').title = t(document.body.classList.contains('preview-folded') ? 'ui.previewShow' : 'ui.previewHide');
+      $('foldPreview').title = t(
+        document.body.classList.contains('preview-folded') ? 'ui.previewShow' : 'ui.previewHide',
+      );
       splitter.setAttribute('aria-label', t('ui.splitter'));
       splitter.title = t('ui.splitter');
     },
