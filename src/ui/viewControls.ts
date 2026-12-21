@@ -24,15 +24,25 @@ export interface ViewControls {
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export function wireViewControls({ viewer, lastBuild }: ViewControlsHost): ViewControls {
-  $<HTMLInputElement>('explode').addEventListener('input', (e) => viewer.current.setExplode(+(e.target as HTMLInputElement).value));
-  $<HTMLInputElement>('section').addEventListener('change', (e) => viewer.current.setSection((e.target as HTMLInputElement).checked));
+  $<HTMLInputElement>('explode').addEventListener('input', (e) =>
+    viewer.current.setExplode(+(e.target as HTMLInputElement).value),
+  );
+  $<HTMLInputElement>('section').addEventListener('change', (e) =>
+    viewer.current.setSection((e.target as HTMLInputElement).checked),
+  );
   function applyGhosts(): void {
     const last = lastBuild();
-    viewer.current.setHidden(last ? hiddenParts(last.parts, $<HTMLInputElement>('ghosts').checked, $<HTMLInputElement>('showLamp').checked) : []);
+    viewer.current.setHidden(
+      last
+        ? hiddenParts(last.parts, $<HTMLInputElement>('ghosts').checked, $<HTMLInputElement>('showLamp').checked)
+        : [],
+    );
   }
   $<HTMLInputElement>('ghosts').addEventListener('change', applyGhosts);
   $<HTMLInputElement>('showLamp').addEventListener('change', applyGhosts);
-  $<HTMLInputElement>('edges').addEventListener('change', (e) => viewer.current.setEdges((e.target as HTMLInputElement).checked));
+  $<HTMLInputElement>('edges').addEventListener('change', (e) =>
+    viewer.current.setEdges((e.target as HTMLInputElement).checked),
+  );
   $('frame').addEventListener('click', () => viewer.current.frame());
 
   const tools = document.querySelector<HTMLElement>('.tools')!;
@@ -72,7 +82,8 @@ export function wireViewControls({ viewer, lastBuild }: ViewControlsHost): ViewC
     if (tab) {
       const box = tab.getBoundingClientRect();
       // the tab stays on the preview's right edge: never slide the menu under it
-      if (box.width > 0 && getComputedStyle(tab).display !== 'none') right = Math.max(right, window.innerWidth - box.left + 8);
+      if (box.width > 0 && getComputedStyle(tab).display !== 'none')
+        right = Math.max(right, window.innerWidth - box.left + 8);
     }
     const width = Math.max(180, Math.min(280, window.innerWidth - right - 8));
     viewMenu.style.width = `${width}px`;
@@ -91,7 +102,8 @@ export function wireViewControls({ viewer, lastBuild }: ViewControlsHost): ViewC
     setViewMenu(viewToggle.getAttribute('aria-expanded') !== 'true');
   });
   document.addEventListener('click', (e) => {
-    if (!viewMenu.hidden && !viewMenu.contains(e.target as Node) && !viewToggle.contains(e.target as Node)) setViewMenu(false);
+    if (!viewMenu.hidden && !viewMenu.contains(e.target as Node) && !viewToggle.contains(e.target as Node))
+      setViewMenu(false);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || viewMenu.hidden) return;

@@ -52,10 +52,17 @@ export function setUpViewer(restarted: (viewer: ModelViewer) => void): ViewerSet
     pending = null;
     const fam = browserFamily();
     const steps: string[] = [];
-    for (let i = 1; i <= 4 && t(`ui.noWebgl.${fam}.${i}`) !== `ui.noWebgl.${fam}.${i}`; i++) steps.push(t(`ui.noWebgl.${fam}.${i}`));
+    for (let i = 1; i <= 4 && t(`ui.noWebgl.${fam}.${i}`) !== `ui.noWebgl.${fam}.${i}`; i++)
+      steps.push(t(`ui.noWebgl.${fam}.${i}`));
     viewer = noViewer = new NoViewer(
       $('viewport'),
-      { title: t('ui.noWebglTitle'), body: t('ui.noWebgl'), howTitle: t('ui.noWebglHow'), steps, retry: t('ui.noWebglRetry') },
+      {
+        title: t('ui.noWebglTitle'),
+        body: t('ui.noWebgl'),
+        howTitle: t('ui.noWebglHow'),
+        steps,
+        retry: t('ui.noWebglRetry'),
+      },
       () => {
         void startViewer().then((ok) => {
           if (!ok) return;
@@ -78,7 +85,9 @@ export function setUpViewer(restarted: (viewer: ModelViewer) => void): ViewerSet
   });
 
   return {
-    get current() { return viewer; },
+    get current() {
+      return viewer;
+    },
     render() {
       if (noViewer) showNoViewer();
     },

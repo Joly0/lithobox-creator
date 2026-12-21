@@ -41,7 +41,16 @@ export const MASK_POINTS = 64;
  * - irradiance falls off gently with distance and angle from the lamp, relative to the panel
  *   centre, then a soft highlight roll-off and conversion to screen colour (sRGB).
  */
-export function lampMaterial(panelNormal: THREE.Vector3, reach: number, minT: number, maxT: number, wrapR = 0, mask?: Outline, sphere = false, proj?: PartOutput['sphereProjection']): THREE.ShaderMaterial {
+export function lampMaterial(
+  panelNormal: THREE.Vector3,
+  reach: number,
+  minT: number,
+  maxT: number,
+  wrapR = 0,
+  mask?: Outline,
+  sphere = false,
+  proj?: PartOutput['sphereProjection'],
+): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       lampPos: { value: new THREE.Vector3() },
@@ -63,7 +72,9 @@ export function lampMaterial(panelNormal: THREE.Vector3, reach: number, minT: nu
       // a round or polygon picture: no outline -1, a circle 0, else the number of sides
       maskN: { value: mask ? (mask.points ? -2 : (mask.sides ?? 0)) : -1 },
       // any other outline: its corners (up to MASK_POINTS) and how far inside the picture stays
-      maskPts: { value: Array.from({ length: MASK_POINTS }, (_, i) => new THREE.Vector2(...(mask?.points?.[i] ?? [0, 0]))) },
+      maskPts: {
+        value: Array.from({ length: MASK_POINTS }, (_, i) => new THREE.Vector2(...(mask?.points?.[i] ?? [0, 0]))),
+      },
       maskCount: { value: mask?.points?.length ?? 0 },
       maskInset: { value: mask?.inset ?? 0 },
       maskR: { value: mask?.radius ?? 0 },

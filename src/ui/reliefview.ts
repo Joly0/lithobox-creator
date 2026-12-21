@@ -9,10 +9,18 @@ import { fitsOneBuffer, splitMesh } from './chunks';
 function vertexNormals(pos: Float32Array, idx: Uint32Array): Float32Array {
   const n = new Float32Array(pos.length);
   for (let i = 0; i < idx.length; i += 3) {
-    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
-    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
-    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
-    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    const a = idx[i] * 3,
+      b = idx[i + 1] * 3,
+      c = idx[i + 2] * 3;
+    const ux = pos[b] - pos[a],
+      uy = pos[b + 1] - pos[a + 1],
+      uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a],
+      vy = pos[c + 1] - pos[a + 1],
+      vz = pos[c + 2] - pos[a + 2];
+    const x = uy * vz - uz * vy,
+      y = uz * vx - ux * vz,
+      z = ux * vy - uy * vx;
     for (const o of [a, b, c]) {
       n[o] += x;
       n[o + 1] += y;
@@ -29,14 +37,21 @@ function vertexNormals(pos: Float32Array, idx: Uint32Array): Float32Array {
 }
 
 export function reliefView(part: PartOutput): ReliefView {
-  const pos = part.mesh.positions, idx = part.mesh.indices, local = part.mesh.local;
+  const pos = part.mesh.positions,
+    idx = part.mesh.indices,
+    local = part.mesh.local;
   const count = pos.length / 3;
   // thickness per vertex (the relief is built with its back as the lowest z): shown until the
   // lamp texture arrives; and each vertex's place in the flat picture, for the picture texture
-  let minT = Infinity, maxT = 0;
+  let minT = Infinity,
+    maxT = 0;
   const thick = new Float32Array(count);
   const plocal = new Float32Array(count * 2);
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity;
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity,
+    minZ = Infinity;
   for (let i = 0; i < count; i++) {
     minX = Math.min(minX, pos[i * 3]);
     maxX = Math.max(maxX, pos[i * 3]);
@@ -62,9 +77,17 @@ export function reliefView(part: PartOutput): ReliefView {
     { array: plocal, size: 2 },
     { array: thick, size: 1 },
   ];
-  const pieces = fitsOneBuffer(idx, attrs) ? [{ indices: idx, attributes: [pos, normal, plocal, thick] }] : splitMesh(idx, attrs);
+  const pieces = fitsOneBuffer(idx, attrs)
+    ? [{ indices: idx, attributes: [pos, normal, plocal, thick] }]
+    : splitMesh(idx, attrs);
   return {
-    pieces: pieces.map((c) => ({ indices: c.indices, position: c.attributes[0], normal: c.attributes[1], plocal: c.attributes[2], thick: c.attributes[3] })),
+    pieces: pieces.map((c) => ({
+      indices: c.indices,
+      position: c.attributes[0],
+      normal: c.attributes[1],
+      plocal: c.attributes[2],
+      thick: c.attributes[3],
+    })),
     minT,
     maxT,
     size: [maxX - minX, maxY - minY],

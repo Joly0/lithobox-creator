@@ -15,7 +15,8 @@ const VIRTUAL_DISTANCE = 0.6;
 
 /** Light point of a preview lamp: its centre, near its top (where a puck's LEDs are). */
 export function lampPoint(positions: Float32Array): Vec3 {
-  const min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  const min: Vec3 = [Infinity, Infinity, Infinity],
+    max: Vec3 = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < positions.length; i += 3)
     for (let a = 0; a < 3; a++) {
       min[a] = Math.min(min[a], positions[i + a]);

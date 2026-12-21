@@ -44,7 +44,13 @@ function createRenderer(): THREE.WebGLRenderer {
   const attempts: THREE.WebGLRendererParameters[] = [
     { antialias: true, alpha: true },
     { antialias: false, alpha: true, powerPreference: 'default' },
-    { antialias: false, alpha: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: false, precision: 'mediump' },
+    {
+      antialias: false,
+      alpha: false,
+      powerPreference: 'low-power',
+      failIfMajorPerformanceCaveat: false,
+      precision: 'mediump',
+    },
   ];
   for (const opts of attempts) {
     try {
@@ -135,67 +141,80 @@ export class Viewer implements ModelViewer {
       this.root.remove(v.mesh);
     }
     // support fins are for printing only; they would hide the assembled box
-    this.views = parts.filter((part) => !part.printOnly).map((part) => {
-      const m = new THREE.MeshStandardMaterial({
-        color: part.color,
-        roughness: 0.65,
-        metalness: 0.02,
-        transparent: !!part.ghost,
-        opacity: part.ghost ? 0.45 : 1,
-        depthWrite: !part.ghost,
-        side: THREE.DoubleSide,
-        flatShading: false,
-      });
-      let lit: THREE.Material | null = null;
-      let g: THREE.BufferGeometry | null = null;
-      let pieces: THREE.BufferGeometry[];
-      if (part.relief) {
-        // worked out by the build worker; in pieces when too big for one GPU buffer
-        const rv = part.view ?? reliefView(part);
-        pieces = rv.pieces.map((c) => {
-          const pg = new THREE.BufferGeometry();
-          pg.setAttribute('position', new THREE.BufferAttribute(c.position, 3));
-          pg.setAttribute('normal', new THREE.BufferAttribute(c.normal, 3));
-          pg.setAttribute('plocal', new THREE.BufferAttribute(c.plocal, 2));
-          pg.setAttribute('thick', new THREE.BufferAttribute(c.thick, 1));
-          pg.setIndex(new THREE.BufferAttribute(c.indices, 1));
-          return pg;
+    this.views = parts
+      .filter((part) => !part.printOnly)
+      .map((part) => {
+        const m = new THREE.MeshStandardMaterial({
+          color: part.color,
+          roughness: 0.65,
+          metalness: 0.02,
+          transparent: !!part.ghost,
+          opacity: part.ghost ? 0.45 : 1,
+          depthWrite: !part.ghost,
+          side: THREE.DoubleSide,
+          flatShading: false,
         });
-        const normal = part.matrix ? new THREE.Vector3(part.matrix[8], part.matrix[9], part.matrix[10]).normalize() : new THREE.Vector3(0, 0, 1);
-        // a mirrored panel (a colour picture shows its back): its outside is still outside
-        if (part.matrix && new THREE.Matrix4().fromArray(part.matrix).determinant() < 0) normal.negate();
-        lit = lampMaterial(normal, Math.max(...rv.size) * 0.9, rv.minT, rv.maxT, part.wrapRadius ?? 0, part.mask, part.wrapSphere, part.sphereProjection);
-      } else {
-        g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.BufferAttribute(part.mesh.positions, 3));
-        g.setIndex(new THREE.BufferAttribute(part.mesh.indices, 1));
-        g.computeVertexNormals();
-        // Shared vertices at sharp edges smear the shading into dark patches (around holes,
-        // in corners); creased normals keep sharp edges sharp and round walls smooth.
-        pieces = [toCreasedNormals(g, (EDGE_ANGLE * Math.PI) / 180)];
-      }
-      const mesh = new THREE.Mesh(pieces[0], m);
-      mesh.renderOrder = part.ghost ? 1 : 0;
-      const chunks = pieces.slice(1).map((pg) => {
-        const c = new THREE.Mesh(pg, m);
-        c.renderOrder = mesh.renderOrder;
-        mesh.add(c);
-        return c;
+        let lit: THREE.Material | null = null;
+        let g: THREE.BufferGeometry | null = null;
+        let pieces: THREE.BufferGeometry[];
+        if (part.relief) {
+          // worked out by the build worker; in pieces when too big for one GPU buffer
+          const rv = part.view ?? reliefView(part);
+          pieces = rv.pieces.map((c) => {
+            const pg = new THREE.BufferGeometry();
+            pg.setAttribute('position', new THREE.BufferAttribute(c.position, 3));
+            pg.setAttribute('normal', new THREE.BufferAttribute(c.normal, 3));
+            pg.setAttribute('plocal', new THREE.BufferAttribute(c.plocal, 2));
+            pg.setAttribute('thick', new THREE.BufferAttribute(c.thick, 1));
+            pg.setIndex(new THREE.BufferAttribute(c.indices, 1));
+            return pg;
+          });
+          const normal = part.matrix
+            ? new THREE.Vector3(part.matrix[8], part.matrix[9], part.matrix[10]).normalize()
+            : new THREE.Vector3(0, 0, 1);
+          // a mirrored panel (a colour picture shows its back): its outside is still outside
+          if (part.matrix && new THREE.Matrix4().fromArray(part.matrix).determinant() < 0) normal.negate();
+          lit = lampMaterial(
+            normal,
+            Math.max(...rv.size) * 0.9,
+            rv.minT,
+            rv.maxT,
+            part.wrapRadius ?? 0,
+            part.mask,
+            part.wrapSphere,
+            part.sphereProjection,
+          );
+        } else {
+          g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(part.mesh.positions, 3));
+          g.setIndex(new THREE.BufferAttribute(part.mesh.indices, 1));
+          g.computeVertexNormals();
+          // Shared vertices at sharp edges smear the shading into dark patches (around holes,
+          // in corners); creased normals keep sharp edges sharp and round walls smooth.
+          pieces = [toCreasedNormals(g, (EDGE_ANGLE * Math.PI) / 180)];
+        }
+        const mesh = new THREE.Mesh(pieces[0], m);
+        mesh.renderOrder = part.ghost ? 1 : 0;
+        const chunks = pieces.slice(1).map((pg) => {
+          const c = new THREE.Mesh(pg, m);
+          c.renderOrder = mesh.renderOrder;
+          mesh.add(c);
+          return c;
+        });
+        // outlines make recesses, slots and text readable on single-colour parts
+        let edges: THREE.LineSegments | null = null;
+        if (g && !part.ghost) {
+          edges = new THREE.LineSegments(
+            new THREE.EdgesGeometry(g, EDGE_ANGLE),
+            new THREE.LineBasicMaterial({ color: 0x1d2127, transparent: true, opacity: 0.45 }),
+          );
+          mesh.add(edges);
+        }
+        g?.dispose();
+        if (part.matrix) mesh.applyMatrix4(new THREE.Matrix4().fromArray(part.matrix));
+        this.root.add(mesh);
+        return { part, mesh, chunks, edges, base: mesh.position.clone(), normal: m, lit };
       });
-      // outlines make recesses, slots and text readable on single-colour parts
-      let edges: THREE.LineSegments | null = null;
-      if (g && !part.ghost) {
-        edges = new THREE.LineSegments(
-          new THREE.EdgesGeometry(g, EDGE_ANGLE),
-          new THREE.LineBasicMaterial({ color: 0x1d2127, transparent: true, opacity: 0.45 }),
-        );
-        mesh.add(edges);
-      }
-      g?.dispose();
-      if (part.matrix) mesh.applyMatrix4(new THREE.Matrix4().fromArray(part.matrix));
-      this.root.add(mesh);
-      return { part, mesh, chunks, edges, base: mesh.position.clone(), normal: m, lit };
-    });
     // the light source for the lamp view: the shape's lamp when it is behind the picture,
     // otherwise a virtual one behind each picture (see lamplight.ts)
     const lamp = parts.find((p) => p.id === 'lamp');
@@ -204,7 +223,13 @@ export class Viewer implements ModelViewer {
       if (!v.lit) continue;
       const u = (v.lit as THREE.ShaderMaterial).uniforms;
       const n = u.panelN.value as THREE.Vector3;
-      const pos = lampFor(v.base.toArray() as Vec3, n.toArray() as Vec3, lampPt, u.reach.value / 0.9, !!v.part.wrapRadius);
+      const pos = lampFor(
+        v.base.toArray() as Vec3,
+        n.toArray() as Vec3,
+        lampPt,
+        u.reach.value / 0.9,
+        !!v.part.wrapRadius,
+      );
       v.lampAt = new THREE.Vector3().fromArray(pos);
       u.lampPos.value.fromArray(pos);
     }
@@ -303,7 +328,10 @@ export class Viewer implements ModelViewer {
   private focusAt(ev: MouseEvent): void {
     this.dirty = true;
     const r = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    const ndc = new THREE.Vector2(
+      ((ev.clientX - r.left) / r.width) * 2 - 1,
+      -((ev.clientY - r.top) / r.height) * 2 + 1,
+    );
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
     const solid = this.views.filter((v) => v.mesh.visible && !v.part.ghost).flatMap((v) => [v.mesh, ...v.chunks]);
@@ -354,7 +382,12 @@ export class Viewer implements ModelViewer {
       (grid.material as THREE.Material).opacity = 0.5;
       const [w, d] = [p.width / 2, p.depth / 2];
       const edge = new THREE.LineLoop(
-        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-w, -d, 0), new THREE.Vector3(w, -d, 0), new THREE.Vector3(w, d, 0), new THREE.Vector3(-w, d, 0)]),
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(-w, -d, 0),
+          new THREE.Vector3(w, -d, 0),
+          new THREE.Vector3(w, d, 0),
+          new THREE.Vector3(-w, d, 0),
+        ]),
         new THREE.LineBasicMaterial({ color: 0x6b7280 }),
       );
       edge.position.set(p.x, p.y, -0.04);
@@ -409,9 +442,16 @@ export class Viewer implements ModelViewer {
     const planes = this.sectionOn ? [this.section] : [];
     for (const v of this.views) {
       const e = v.part.explode;
-      v.mesh.position.set(v.base.x + e[0] * this.explode, v.base.y + e[1] * this.explode, v.base.z + e[2] * this.explode);
+      v.mesh.position.set(
+        v.base.x + e[0] * this.explode,
+        v.base.y + e[1] * this.explode,
+        v.base.z + e[2] * this.explode,
+      );
       // exploded, a lithophane is still lit as in the lamp: its light point moves with it
-      if (v.lit && v.lampAt) (v.lit as THREE.ShaderMaterial).uniforms.lampPos.value.fromArray(explodedLight(v.lampAt.toArray() as Vec3, e, this.explode));
+      if (v.lit && v.lampAt)
+        (v.lit as THREE.ShaderMaterial).uniforms.lampPos.value.fromArray(
+          explodedLight(v.lampAt.toArray() as Vec3, e, this.explode),
+        );
       v.mesh.visible = !this.hidden.has(v.part.id);
       (v.normal as THREE.MeshStandardMaterial).clippingPlanes = planes;
       if (v.lit) v.lit.clippingPlanes = planes;
@@ -426,7 +466,8 @@ export class Viewer implements ModelViewer {
 
   private resize(): void {
     this.dirty = true;
-    const w = this.host.clientWidth, h = this.host.clientHeight;
+    const w = this.host.clientWidth,
+      h = this.host.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
