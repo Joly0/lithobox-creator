@@ -1,0 +1,3 @@
+/* phone-only controls: hidden on the desktop layout */
+.ico, .fold, .fold-open, .splitter, .btn.more, #export3mf .short { display: none; }
+.version .ico { display: block; width: 14px; height: 14px; fill: var(--accent-strong); stroke: none; }

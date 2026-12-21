@@ -48,6 +48,12 @@ This loads the default arc without WebGL. Only the base is printable.
   settings. Call `applyShare` when a status row changes height.
   [Notices](src/ui/notices.ts) write build and print view messages and leave a
   failed download's alert alone.
+- [src/style.css](src/style.css) only imports the files in `src/styles/`, and the
+  import order is the cascade. `base/` has the colour tokens and bare elements,
+  `components/` one part of the page per file, `layout/` the grid and the tablet,
+  phone and touch overrides, which come last. Write media queries exactly as in
+  [breakpoints.ts](src/ui/breakpoints.ts). [The guide pages](src/guide.css) load
+  the same styles.
 
 ## Edits, worker messages and downloads
 

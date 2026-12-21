@@ -12,11 +12,14 @@ import {
 } from '../src/ui/breakpoints';
 
 // Every layout media query lives in src/ui/breakpoints.ts, written verbatim into
-// src/style.css. The JavaScript and the stylesheet must not drift apart, so this
-// test cross-checks the raw files: each exported query must appear in the CSS,
-// and every layout @media in the CSS must come from the module.
+// the files src/style.css imports. The JavaScript and the stylesheet must not
+// drift apart, so this test cross-checks the raw files: each exported query must
+// appear in the CSS, and every layout @media in the CSS must come from the module.
 
-const css = readFileSync('src/style.css', 'utf8');
+// src/style.css only lists the files in src/styles, in cascade order
+const entry = readFileSync('src/style.css', 'utf8');
+const imports = [...entry.matchAll(/^@import '\.\/(.+)';$/gm)].map((m) => `src/${m[1]}`);
+const css = imports.map((file) => readFileSync(file, 'utf8')).join('\n');
 // main.ts and every UI module: whichever asks for a media query takes it from the module
 const scripts = ['src/main.ts', ...readdirSync('src/ui').map((file) => `src/ui/${file}`)]
   .map((file) => ({ file, source: readFileSync(file, 'utf8') }));
@@ -32,6 +35,13 @@ const NON_LAYOUT = ['prefers-color-scheme', 'prefers-reduced-motion'];
 const cssQueries = [...css.matchAll(/@media ([^{]+)\{/g)].map((m) => m[1].trim());
 
 describe('breakpoints', () => {
+  it('imports every file in src/styles once and keeps no rules beside the imports', () => {
+    const files = readdirSync('src/styles', { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.css'));
+    expect(files.length).toBeGreaterThan(0);
+    expect([...imports].sort()).toEqual(files.map((file) => `src/styles/${file}`).sort());
+    expect(entry.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^@import '[^']+';$/gm, '').trim()).toBe('');
+  });
+
   it('defines the three layouts from the matrix', () => {
     expect(SIDEBAR_QUERY).toBe('(width >= 1180px), (width >= 1024px) and (orientation: landscape)');
   });

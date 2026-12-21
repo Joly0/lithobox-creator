@@ -1,0 +1,38 @@
+/* step 1's pickers (src/ui/shapepicker.ts): one card per shape, one chip per size.
+   Both are radio groups: the checked card or chip is the group's tab stop, and
+   the amber ring plus border marks it. */
+.picker { padding: 2px 0 14px; }
+.picker[hidden] { display: none; }
+.sec { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 4px 0 8px; }
+/* minmax(0, 1fr): equal columns even when a name has a long word (German "Christbaumkugel");
+   the name hyphenates instead of widening its column */
+.shapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.shape { display: grid; justify-items: center; gap: 4px; padding: 8px 6px 7px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; font-size: 12.5px; font-weight: 600; text-align: center; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.shape img { width: 100%; height: auto; border-radius: 6px; background: var(--stage); }
+.shape small { font-weight: 500; font-size: 11.5px; color: var(--muted); }
+.shape[aria-checked='true'] { border-color: var(--accent-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The shape cards and size chips are built by the script: until then hold about their final
+   height (measured per layout: three-column sidebar, five-column tablet, phone grid), so
+   the settings below do not jump down when they arrive. */
+#shapes:empty { min-height: 444px; }
+#presets:empty { min-height: 76px; }
+/* In the Christmas season the head script in index.html marks <html class="christmas"> before
+   the first paint (dates: see christmasSeason in src/ui/season.ts). The Christmas row then shows
+   from the start with its cards' height held, instead of appearing above the shape cards and
+   pushing them down once the script runs. */
+html.christmas #christmasRow[hidden] { display: block; }
+html.christmas #christmas:empty { min-height: 407px; }
+@media (600px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait) {
+  #shapes:empty { min-height: 260px; }
+  #presets:empty { min-height: 44px; }
+  html.christmas #christmas:empty { min-height: 224px; }
+}
+@media (width < 600px), (any-pointer: coarse) and (height <= 500px) {
+  #shapes:empty { min-height: 265px; }
+  #presets:empty { min-height: 96px; }
+  html.christmas #christmas:empty { min-height: 265px; }
+}
+.chip { min-height: 34px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--panel); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.chip[aria-checked='true'] { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+.chip[aria-disabled='true'] { cursor: default; }

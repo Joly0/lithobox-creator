@@ -1,0 +1,40 @@
+/* each settings category is a card, with room between them */
+details.group { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 2px 14px; margin: 0 0 12px; }
+details.group[open] { padding-bottom: 12px; }
+details.group > summary { cursor: pointer; font-weight: 600; font-size: 14.5px; padding: 11px 0; list-style: none; display: flex; justify-content: space-between; }
+details.group > summary::-webkit-details-marker { display: none; }
+details.group[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+details.group > summary::after { content: '▾'; color: var(--muted); }
+details.group:not([open]) > summary::after { content: '▸'; }
+.prow { padding: 7px 0; position: relative; }
+/* reset one setting: top right of its row, only while it differs from the default */
+.preset-one { position: absolute; top: 4px; right: 0; border: 0; background: none; color: var(--accent-strong); font-size: 15px; line-height: 1; padding: 2px 4px; cursor: pointer; border-radius: 4px; }
+.preset-one:hover, .preset-one:focus-visible { background: var(--line); }
+.preset-one[hidden] { display: none; }
+.prow-bool .preset-one { top: 50%; transform: translateY(-50%); }
+/* room for the reset button, which sits at the row's right edge */
+.prow-number .plabel, .prow-select .plabel, .prow-text .plabel, .prow-bool .plabel { padding-right: 24px; }
+.prow[hidden] { display: none; }
+.prow-bool { display: flex; align-items: center; gap: 8px; }
+.plabel { display: flex; align-items: center; gap: 6px; color: var(--fg); font-size: 13px; }
+.prow-number .plabel, .prow-select .plabel { margin-bottom: 3px; color: var(--muted); }
+.help { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--line); font-size: 10px; color: var(--muted); cursor: help; }
+button.help { background: none; padding: 0; line-height: inherit; }
+.help[aria-expanded='true'] { border-color: var(--accent-strong); color: var(--accent-strong); }
+/* a setting's help text, shown under it after a click on its "?" */
+.phelp { margin: 4px 0 2px; flex-basis: 100%; }
+.prow-bool:has(> .phelp) { flex-wrap: wrap; }
+.pnum { display: grid; grid-template-columns: 1fr 72px 28px; align-items: center; gap: 8px; }
+.pnum input[type='number'] { width: 100%; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); text-align: right; }
+.unit { color: var(--muted); font-size: 12px; }
+input[type='range'] { accent-color: var(--accent-strong); width: 100%; }
+input[type='checkbox'] { accent-color: var(--accent-strong); }
+.ptext { width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); resize: vertical; font: inherit; }
+select { width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+/* picture format: the dropdown, a link button beside it and the visible picture's size under it */
+.pformat { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.btn.link-size { display: inline-grid; place-items: center; width: 32px; height: 28px; padding: 0; }
+.btn.link-size svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.btn.link-size[aria-pressed='true'] { color: var(--accent-strong); border-color: var(--accent-strong); }
+.btn.link-size[aria-pressed='true'] .cut { display: none; }
+.pformat-size { margin: 4px 0 0; }
