@@ -17,6 +17,13 @@ export const CHANGES: ChangeDay[] = [
     date: '2026-12-21',
     items: [
       {
+        en: 'The page loads faster, most of all on phones: the About pictures and the shape cards now come in smaller sizes.',
+        de: 'Die Seite lädt schneller, vor allem auf dem Handy: Die Bilder im Bereich „Über“ und die Formkarten gibt es jetzt in kleineren Größen.',
+        fr: 'La page se charge plus vite, surtout sur téléphone : les images de la section « À propos » et les cartes de formes existent maintenant en tailles plus petites.',
+        es: 'La página carga más rápido, sobre todo en el móvil: las imágenes de “Acerca de” y las tarjetas de formas ahora vienen en tamaños más pequeños.',
+        it: 'La pagina si carica più in fretta, soprattutto sul telefono: le immagini della sezione “Info” e le schede delle forme ora hanno dimensioni più piccole.',
+      },
+      {
         en: 'Support fins now break off cleanly from STL and Plain 3MF files too: there they stand a little further off the lithophane. Set XY contour compensation to 0 for the lithophanes in your slicer.',
         de: 'Die Stützen brechen jetzt auch bei STL und einfachem 3MF sauber ab: Dort stehen sie etwas weiter von der Lithophanie ab. Stell im Slicer die XY-Konturkompensation der Lithophanien auf 0.',
         fr: 'Les supports se détachent maintenant proprement aussi des fichiers STL et 3MF simple : ils s’y tiennent un peu plus loin de la lithophanie. Règle la compensation de contour XY des lithophanies sur 0 dans ton slicer.',

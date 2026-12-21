@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CHRISTMAS, christmasCardImage } from '../src/ui/christmas';
+import { CARD_SIZES, cardSrcset } from '../src/ui/cardimage';
 import { christmasSeason } from '../src/ui/season';
 import { pickerShapes, shapeCardImage } from '../src/ui/shapepicker';
 
@@ -50,5 +51,11 @@ describe('card picture preloads', () => {
 
   it('preloads pictures that exist', () => {
     for (const url of [...list('christmasCards'), ...list('shapeCards')]) expect(existsSync(`public${url}`), url).toBe(true);
+  });
+
+  it('preloads with the sizes and srcset the cards use', () => {
+    expect(/var cardSizes = '(.*?)';/.exec(html)?.[1]).toBe(CARD_SIZES);
+    expect(html).toContain("'imagesrcset', '/img/' + cards[i] + '-card-168.jpg 168w, /img/' + cards[i] + '-card.jpg 320w'");
+    expect(cardSrcset('/img/x-card.jpg')).toBe('/img/x-card-168.jpg 168w, /img/x-card.jpg 320w');
   });
 });

@@ -8,6 +8,8 @@
 | `-gallery.jpg` | 1600 x 1200 (4:3) | the gallery: the finished lit object, no UI |
 | `-gallery-small.jpg` | 800 x 600 (4:3) | the same view, served through `srcset` to phones and the small gallery cards |
 | `-card.jpg` | 320 x 320 | the square card in the shape picker |
+| `-card-168.jpg` | 168 x 168 | the picker card at 1x to 2x screens (see below) |
+| `-gallery-240.jpg`, `-gallery-360.jpg` | 240 and 360 wide (4:3) | the About gallery at 1x, 2x and 3x on small screens |
 
 For the guides, shapes with a `print` or `ui` entry in the `SHAPES` table also get:
 
@@ -67,3 +69,7 @@ elevation raises the camera.
 - `RENDER_PORT` (default 4187) picks the preview port.
 - Node 26 runs the TypeScript script directly; older Node needs the same
   version the project targets (`mise use node@26`).
+- The `-gallery-240`, `-gallery-360` and `-card-168` files are not rendered in 3D: the
+  script scales the checked-in `-gallery` and `-card` down on a canvas (the `SCALED` table),
+  after the renders of the same run. `RENDER_KINDS=scaled npm run render:shapes` rewrites only
+  these, from the images on disk (add a shape or Christmas card name to limit it).

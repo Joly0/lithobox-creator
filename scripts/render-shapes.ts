@@ -4,7 +4,7 @@
 // Playwright Chromium with the same SwiftShader WebGL flags as test/e2e, so it
 // renders on machines without a GPU, and the same vite preview server as the suite.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type BrowserContext, type ElementHandle, type Page } from '@playwright/test';
@@ -78,6 +78,19 @@ const STAGE_BACKGROUND = [233, 232, 228];
 // view does not re-render, and churn, the checked-in images of the others.
 const KINDS = process.env.RENDER_KINDS ? new Set(process.env.RENDER_KINDS.split(',')) : null;
 const kindWanted = (kind: string) => !KINDS || KINDS.has(kind);
+
+// The smaller copies, scaled down from the checked-in full-size image (no new 3D render, so the
+// picture is the same one at a lower resolution). Each has a width (the height follows the
+// original's aspect ratio) and goes into srcset or the picker card's srcset next to its original:
+// - gallery 240w and 360w: the About gallery shows its pictures at 96 to 112 px, so phones and
+//   1x screens load 240w, and 2x and 3x screens 360w (the 800w -small image stays for larger ones)
+// - card 168w: the picker card shows at 84 px (desktop), 72 px (tablet) and 52 px (phone), so 168
+//   is the 2x size of the largest; the 320 px card stays for the guides' list and 3x screens
+const SCALED = [
+  { from: '-gallery.jpg', to: '-gallery-240.jpg', w: 240 },
+  { from: '-gallery.jpg', to: '-gallery-360.jpg', w: 360 },
+  { from: '-card.jpg', to: '-card-168.jpg', w: 168 },
+] as const;
 
 /** The rendered image's pixel statistics, computed in the page (no JPEG decoder in Node).
  * Guards against the classic render mistakes: a blank or flat shot, an unlit grey
@@ -490,14 +503,61 @@ async function christmasCard(browser: Browser, card: (typeof CHRISTMAS_CARDS)[nu
   }
 }
 
+/** The file name prefixes the scaled copies of the named shapes (or `christmas`) start with; none named means all. */
+function scaledPrefixes(wanted: string[]): string[] {
+  return wanted.map((name) => (name === 'christmas' ? 'christmas-' : `${SHAPES.find((x) => x.id === name)!.slug}-`));
+}
+
+/**
+ * Write the SCALED copies of every checked-in original (of the shapes asked for, or all), by
+ * drawing it smaller on a canvas with the browser's high quality filter: no JPEG decoder in Node.
+ */
+async function scaledCopies(browser: Browser, only: string[]): Promise<void> {
+  const page = await browser.newPage();
+  try {
+    for (const file of readdirSync(outDir).sort()) {
+      for (const rule of SCALED) {
+        if (!file.endsWith(rule.from)) continue;
+        if (only.length && !only.some((prefix) => file.startsWith(prefix))) continue;
+        const source = readFileSync(resolve(outDir, file)).toString('base64');
+        const data = await page.evaluate(
+          async ({ source, w }) => {
+            const img = new Image();
+            img.src = `data:image/jpeg;base64,${source}`;
+            await img.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = Math.round((img.naturalHeight * w) / img.naturalWidth);
+            const ctx = canvas.getContext('2d')!;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+          },
+          { source, w: rule.w },
+        );
+        const name = file.slice(0, -rule.from.length) + rule.to;
+        writeFileSync(resolve(outDir, name), Buffer.from(data, 'base64'));
+        process.stdout.write(`${name} ${Buffer.from(data, 'base64').byteLength} B\n`);
+      }
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function main(): Promise<void> {
   if (!existsSync(resolve(root, 'dist/index.html')))
     throw new Error('no build found in dist/: run npm run build first');
   const wanted = process.argv.slice(2);
-  const shapes = wanted.length ? SHAPES.filter((s) => wanted.includes(s.id)) : SHAPES;
+  // unknown names fail before anything is written
+  const unknown = wanted.filter((name) => name !== 'christmas' && !SHAPES.some((x) => x.id === name));
+  if (unknown.length) throw new Error(`no shape matches ${unknown.join(', ')}`);
+  // RENDER_KINDS=scaled only rewrites the smaller copies: no 3D page is opened for them
+  const renders = ['share', 'gallery', 'gallery-small', 'card', 'print', 'ui'].some(kindWanted);
+  const shapes = !renders ? [] : wanted.length ? SHAPES.filter((s) => wanted.includes(s.id)) : SHAPES;
   // `christmas` renders the Christmas row's cards
   const christmas = (!wanted.length || wanted.includes('christmas')) && kindWanted('card');
-  if (!shapes.length && !christmas) throw new Error(`no shape matches ${wanted.join(', ')}`);
+  if (!shapes.length && !christmas && renders) throw new Error(`no shape matches ${wanted.join(', ')}`);
 
   mkdirSync(outDir, { recursive: true });
 
@@ -621,6 +681,8 @@ async function main(): Promise<void> {
         process.stdout.write('\n');
       }
       if (christmas) for (const card of CHRISTMAS_CARDS) await christmasCard(browser, card);
+      // after the originals: the smaller copies come from what is on disk now
+      if (kindWanted('scaled')) await scaledCopies(browser, scaledPrefixes(wanted));
     } finally {
       await browser.close();
     }

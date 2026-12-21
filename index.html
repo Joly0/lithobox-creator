@@ -100,12 +100,16 @@
         // test/season.test.ts fails when they differ.
         var christmasCards = ['christmas-bauble', 'christmas-star', 'christmas-tree', 'christmas-bell', 'christmas-snowflake', 'christmas-gingerbread', 'christmas-tree3d', 'christmas-house'];
         var shapeCards = ['lithophane-box', 'lithophane-frame', 'lithophane-cylinder-lamp', 'lithophane-arc', 'lithophane-polygon-lamp', 'lithophane-lampshade', 'lithophane-ball-lamp', 'lithophane-ornament'];
+        var cardSizes = '(max-width: 599px) 52px, (any-pointer: coarse) and (max-height: 500px) 52px, (max-width: 1023px) 72px, (max-width: 1179px) and (orientation: portrait) 72px, 84px';
         var cards = season ? christmasCards.concat(shapeCards) : shapeCards;
         for (var i = 0; i < cards.length; i++) {
           var link = document.createElement('link');
           link.rel = 'preload';
           link.as = 'image';
           link.href = '/img/' + cards[i] + '-card.jpg';
+          // the same srcset and sizes as the cards (src/ui/cardimage.ts), so the preload is the picture the card uses
+          link.setAttribute('imagesrcset', '/img/' + cards[i] + '-card-168.jpg 168w, /img/' + cards[i] + '-card.jpg 320w');
+          link.setAttribute('imagesizes', cardSizes);
           // the top row first; the rest at the browser's normal image priority, behind main.js
           if (i < 3) link.setAttribute('fetchpriority', 'high');
           document.head.appendChild(link);
@@ -377,47 +381,47 @@
         <h2 data-seo="content.shapes">Lithophane makers</h2>
         <div class="learn-gallery" data-gallery>
           <a class="learn-card" data-shape-card="lithophane-box" href="https://lithobox.app/lithophane-box/">
-            <img src="./img/lithophane-box-gallery.jpg" srcset="./img/lithophane-box-gallery-small.jpg 800w, ./img/lithophane-box-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-box.alt" alt="A 3D printed lithophane light box with a sun and hills photo glowing on its sides." />
+            <img src="./img/lithophane-box-gallery.jpg" srcset="./img/lithophane-box-gallery-240.jpg 240w, ./img/lithophane-box-gallery-360.jpg 360w, ./img/lithophane-box-gallery-small.jpg 800w, ./img/lithophane-box-gallery.jpg 1600w" sizes="(max-width: 767px) 96px, 112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-box.alt" alt="A 3D printed lithophane light box with a sun and hills photo glowing on its sides." />
             <strong data-seo="content.shape.lithophane-box.name">Light box</strong>
             <span data-seo="content.shape.lithophane-box">Up to five photos on a lit box with lid and lamp seat.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-frame" href="https://lithobox.app/lithophane-frame/">
-            <img src="./img/lithophane-frame-gallery.jpg" srcset="./img/lithophane-frame-gallery-small.jpg 800w, ./img/lithophane-frame-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-frame.alt" alt="A framed flat lithophane glowing with a sun and hills photo, lit from behind." />
+            <img src="./img/lithophane-frame-gallery.jpg" srcset="./img/lithophane-frame-gallery-240.jpg 240w, ./img/lithophane-frame-gallery-360.jpg 360w, ./img/lithophane-frame-gallery-small.jpg 800w, ./img/lithophane-frame-gallery.jpg 1600w" sizes="(max-width: 767px) 96px, 112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-frame.alt" alt="A framed flat lithophane glowing with a sun and hills photo, lit from behind." />
             <strong data-seo="content.shape.lithophane-frame.name">Frame</strong>
             <span data-seo="content.shape.lithophane-frame">One photo, flat or in a box, on a stand or in a slim LED frame.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-ball-lamp" href="https://lithobox.app/lithophane-ball-lamp/">
-            <img src="./img/lithophane-ball-lamp-gallery.jpg" srcset="./img/lithophane-ball-lamp-gallery-small.jpg 800w, ./img/lithophane-ball-lamp-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ball-lamp.alt" alt="A 3D printed lithophane ball lamp glowing with a photo wrapped around it." />
+            <img src="./img/lithophane-ball-lamp-gallery.jpg" srcset="./img/lithophane-ball-lamp-gallery-240.jpg 240w, ./img/lithophane-ball-lamp-gallery-360.jpg 360w, ./img/lithophane-ball-lamp-gallery-small.jpg 800w, ./img/lithophane-ball-lamp-gallery.jpg 1600w" sizes="(max-width: 767px) 96px, 112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ball-lamp.alt" alt="A 3D printed lithophane ball lamp glowing with a photo wrapped around it." />
             <strong data-seo="content.shape.lithophane-ball-lamp.name">Ball lamp</strong>
             <span data-seo="content.shape.lithophane-ball-lamp">A photo band around a globe that replaces a glass lamp ball.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-lampshade" href="https://lithobox.app/lithophane-lampshade/">
-            <img src="./img/lithophane-lampshade-gallery.jpg" srcset="./img/lithophane-lampshade-gallery-small.jpg 800w, ./img/lithophane-lampshade-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lampshade.alt" alt="A 3D printed lithophane lampshade glowing with a photo, lit by the lamp inside." />
+            <img src="./img/lithophane-lampshade-gallery.jpg" srcset="./img/lithophane-lampshade-gallery-240.jpg 240w, ./img/lithophane-lampshade-gallery-360.jpg 360w, ./img/lithophane-lampshade-gallery-small.jpg 800w, ./img/lithophane-lampshade-gallery.jpg 1600w" sizes="(max-width: 767px) 96px, 112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lampshade.alt" alt="A 3D printed lithophane lampshade glowing with a photo, lit by the lamp inside." />
             <strong data-seo="content.shape.lithophane-lampshade.name">Lampshade</strong>
             <span data-seo="content.shape.lithophane-lampshade">One to four photos around a cone or cylinder shade.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-ornament" href="https://lithobox.app/lithophane-ornament/">
-            <img src="./img/lithophane-ornament-gallery.jpg" srcset="./img/lithophane-ornament-gallery-small.jpg 800w, ./img/lithophane-ornament-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ornament.alt" alt="A round 3D printed lithophane ornament with a hanging loop, glowing with a photo." />
+            <img src="./img/lithophane-ornament-gallery.jpg" srcset="./img/lithophane-ornament-gallery-240.jpg 240w, ./img/lithophane-ornament-gallery-360.jpg 360w, ./img/lithophane-ornament-gallery-small.jpg 800w, ./img/lithophane-ornament-gallery.jpg 1600w" sizes="(max-width: 767px) 96px, 112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-ornament.alt" alt="A round 3D printed lithophane ornament with a hanging loop, glowing with a photo." />
             <strong data-seo="content.shape.lithophane-ornament.name">Ornament</strong>
             <span data-seo="content.shape.lithophane-ornament">A small hanging picture as a circle, star, hexagon or heart.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-heart" href="https://lithobox.app/lithophane-heart/">
-            <img src="./img/lithophane-heart-gallery.jpg" srcset="./img/lithophane-heart-gallery-small.jpg 800w, ./img/lithophane-heart-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-heart.alt" alt="A heart shaped lithophane standing on its base, glowing with a photo lit from behind." />
+            <img src="./img/lithophane-heart-gallery.jpg" srcset="./img/lithophane-heart-gallery-240.jpg 240w, ./img/lithophane-heart-gallery-360.jpg 360w, ./img/lithophane-heart-gallery-small.jpg 800w, ./img/lithophane-heart-gallery.jpg 1600w" sizes="(max-width: 767px) 96px, 112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-heart.alt" alt="A heart shaped lithophane standing on its base, glowing with a photo lit from behind." />
             <strong data-seo="content.shape.lithophane-heart.name">Heart</strong>
             <span data-seo="content.shape.lithophane-heart">A heart shaped lithophane to hang or light from behind.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-lamp" href="https://lithobox.app/lithophane-lamp/">
-            <img src="./img/lithophane-cylinder-lamp-gallery.jpg" srcset="./img/lithophane-cylinder-lamp-gallery-small.jpg 800w, ./img/lithophane-cylinder-lamp-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lamp.alt" alt="A 3D printed cylinder lithophane lamp glowing with a photo wrapped around it." />
+            <img src="./img/lithophane-cylinder-lamp-gallery.jpg" srcset="./img/lithophane-cylinder-lamp-gallery-240.jpg 240w, ./img/lithophane-cylinder-lamp-gallery-360.jpg 360w, ./img/lithophane-cylinder-lamp-gallery-small.jpg 800w, ./img/lithophane-cylinder-lamp-gallery.jpg 1600w" sizes="(max-width: 767px) 96px, 112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-lamp.alt" alt="A 3D printed cylinder lithophane lamp glowing with a photo wrapped around it." />
             <strong data-seo="content.shape.lithophane-lamp.name">Cylinder lamp</strong>
             <span data-seo="content.shape.lithophane-lamp">One photo wrapped all the way round a cylinder lamp.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-arc" href="https://lithobox.app/lithophane-arc/">
-            <img src="./img/lithophane-arc-gallery.jpg" srcset="./img/lithophane-arc-gallery-small.jpg 800w, ./img/lithophane-arc-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-arc.alt" alt="A curved lithophane standing on its base, glowing with a photo." />
+            <img src="./img/lithophane-arc-gallery.jpg" srcset="./img/lithophane-arc-gallery-240.jpg 240w, ./img/lithophane-arc-gallery-360.jpg 360w, ./img/lithophane-arc-gallery-small.jpg 800w, ./img/lithophane-arc-gallery.jpg 1600w" sizes="(max-width: 767px) 96px, 112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-arc.alt" alt="A curved lithophane standing on its base, glowing with a photo." />
             <strong data-seo="content.shape.lithophane-arc.name">Arc</strong>
             <span data-seo="content.shape.lithophane-arc">One photo bent in a shallow arc on a base or two feet.</span>
           </a>
           <a class="learn-card" data-shape-card="lithophane-polygon-lamp" href="https://lithobox.app/lithophane-polygon-lamp/">
-            <img src="./img/lithophane-polygon-lamp-gallery.jpg" srcset="./img/lithophane-polygon-lamp-gallery-small.jpg 800w, ./img/lithophane-polygon-lamp-gallery.jpg 1600w" sizes="112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-polygon-lamp.alt" alt="A 3D printed hexagon lithophane lamp glowing with photos on its sides." />
+            <img src="./img/lithophane-polygon-lamp-gallery.jpg" srcset="./img/lithophane-polygon-lamp-gallery-240.jpg 240w, ./img/lithophane-polygon-lamp-gallery-360.jpg 360w, ./img/lithophane-polygon-lamp-gallery-small.jpg 800w, ./img/lithophane-polygon-lamp-gallery.jpg 1600w" sizes="(max-width: 767px) 96px, 112px" width="1600" height="1200" loading="lazy" decoding="async" data-seo-alt="content.shape.lithophane-polygon-lamp.alt" alt="A 3D printed hexagon lithophane lamp glowing with photos on its sides." />
             <strong data-seo="content.shape.lithophane-polygon-lamp.name">Polygon lamp</strong>
             <span data-seo="content.shape.lithophane-polygon-lamp">A 3, 5, 6 or 8 sided lamp with one photo per side and a lid.</span>
           </a>
