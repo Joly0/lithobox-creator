@@ -119,6 +119,7 @@ const preview = new BuildCoordinator({
   },
   failed(message) {
     downloads.forgetFailure();
+    pictures.slotsUnavailable();
     notices.buildFailed(message);
   },
   printing: notices.printing,
@@ -128,6 +129,7 @@ const preview = new BuildCoordinator({
 });
 
 function rebuild(): void {
+  pictures.buildStarted();
   preview.rebuild();
   pruneGrids();
   before = { ...values };
