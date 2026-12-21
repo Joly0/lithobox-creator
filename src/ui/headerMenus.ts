@@ -73,7 +73,9 @@ export function wireHeaderMenus(): HeaderMenus {
     b.className = 'menu-item';
     b.lang = l;
     b.textContent = name;
-    b.addEventListener('click', () => void chooseLanguage(l));
+    b.addEventListener('click', () => {
+      chooseLanguage(l).catch((error) => console.error('Could not switch language', error));
+    });
     langMenu.append(b);
   }
   langButton.hidden = languages.length < 2;
