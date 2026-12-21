@@ -1,7 +1,7 @@
 // The photo step's touch-critical paths must also work with plain clicks:
 // removing a photo or clearing a side is undoable, and a placed photo moves
 // to another side without drag and drop.
-import { expect, test } from './fixtures';
+import { expect, test, type Page } from './fixtures';
 import { armBuild, blockExternals, built, loadSamples, open } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -197,6 +197,65 @@ test('Remove all drops the pending undo toast', async ({ page }) => {
   // and the wipe really happened
   await expect(page.locator('.pic-cell')).toHaveCount(0);
   await expect(page.locator('.pic-empty')).toBeVisible();
+});
+
+// An Undo puts placements back under the sides they had, so it must not survive a change of
+// sides. The toast lives about six idle seconds, so a short wait tells "dropped" from "expired".
+test.describe('a change of sides drops the pending undo toast', () => {
+  const switchShape = async (page: Page, shape: string) => {
+    await page.locator('#tab-design').click();
+    await armBuild(page);
+    await page.locator(`#shapes [data-shape="${shape}"]`).click();
+    await built(page);
+    await page.locator('#tab-pictures').click();
+  };
+  const used = (page: Page, name: string) => page.locator(`.pic-cell[title="${name}"] .pic-used`);
+
+  test('after deleting a photo parked on a side that another parked photo then fills', async ({ page }) => {
+    await open(page, '/');
+    await built(page);
+    await loadSamples(page);
+    // without the top picture, the Top photo waits parked for the next free side
+    await page.locator('#tab-design').click();
+    await armBuild(page);
+    await page.locator('#p-topPanel').uncheck();
+    await built(page);
+    await switchShape(page, 'panel');
+    const back = page.locator('.pic-cell[title="Back"]');
+    await back.hover();
+    // let the rebuild the removal starts finish, or it would pass for the box's build
+    await armBuild(page);
+    await back.locator('.pic-del').click();
+    await built(page);
+    const toast = page.locator('.pic-toast');
+    await expect(toast).toBeVisible();
+
+    // back on the box, the parked Top photo takes the free Back side
+    await switchShape(page, 'box');
+    await expect(toast).toHaveCount(0, { timeout: 1000 });
+    await expect(page.locator('.pic-row .pic-text span')).toHaveText(['Front', 'Right', 'Top', 'Left']);
+    await expect(used(page, 'Top')).toHaveText('Back');
+    await expect(back).toHaveCount(0);
+  });
+
+  test('after clearing a side the new shape does not have', async ({ page }) => {
+    await open(page, '/');
+    await built(page);
+    await loadSamples(page);
+    await armBuild(page);
+    await page.locator('.pic-row').nth(2).locator('button[title="Clear this side"]').click();
+    await built(page);
+    const toast = page.locator('.pic-toast');
+    await expect(toast).toBeVisible();
+
+    await switchShape(page, 'panel');
+    await expect(toast).toHaveCount(0, { timeout: 1000 });
+    await expect(used(page, 'Back')).toHaveCount(0);
+    // the cleared side stays cleared when the box returns
+    await switchShape(page, 'box');
+    await expect(page.locator('.pic-row').nth(2)).toHaveClass(/empty/);
+    await expect(used(page, 'Back')).toHaveCount(0);
+  });
 });
 
 test('the Move to... menu closes when its side is emptied', async ({ page }) => {

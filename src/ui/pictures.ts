@@ -121,11 +121,17 @@ export class PicturesPanel {
   setSlots(slots: SlotInfo[]): void {
     const key = (s: SlotInfo[]) => s.map((x) => `${x.id}:${x.width.toFixed(1)}x${x.height.toFixed(1)}:${maskKey(x)}`).join('|');
     if (this.slotsReady && key(slots) === key(this.slots)) return;
+    const ids = (s: SlotInfo[]) => s.map((x) => x.id).join('|');
+    const sidesChanged = ids(slots) !== ids(this.slots);
     this.slotsReady = true;
     this.slotsFailed = false;
     this.slots = slots;
     for (const wake of this.slotWaiters.splice(0)) wake(true);
-    if (reconcileSlots(this.state, slots)) this.autosave.schedule(true);
+    const moved = reconcileSlots(this.state, slots);
+    // an Undo puts placements back under the sides they had: after the sides change or a
+    // parked photo moves in, that would land on a missing side or behind the newcomer
+    if (sidesChanged || moved) this.dismissToast();
+    if (moved) this.autosave.schedule(true);
     this.render();
     if (this.placements.size) this.onChange();
   }
@@ -410,7 +416,7 @@ export class PicturesPanel {
     this.countdown(el, 6000);
   }
 
-  /** No toast outlives the state it would put back: Remove all and opening a project drop it. */
+  /** No toast outlives the state it would put back: Remove all, opening a project and a change of sides drop it. */
   private dismissToast(): void {
     clearTimeout(this.toastTimer);
     this.toastEl?.remove();

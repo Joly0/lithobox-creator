@@ -58,6 +58,13 @@ export const CHANGES: ChangeDay[] = [
         es: 'Si haces clic en «Prueba con imágenes de muestra» mientras la primera vista previa aún se está creando, las imágenes de muestra aparecen ahora en cuanto termina. Antes, ese clic no hacía nada. Tus propias fotos nunca se sustituyen.',
         it: 'Se fai clic su «Prova le immagini d’esempio» mentre la prima anteprima è ancora in costruzione, le immagini di esempio ora compaiono appena è pronta. Prima quel clic non faceva nulla. Le tue foto non vengono mai sostituite.',
       },
+      {
+        en: 'When you switch to another shape right after removing a photo, the Undo button now goes away. Before, Undo could put the photo on a side the new shape does not have, or lose it and its crop for good.',
+        de: 'Wenn du direkt nach dem Entfernen eines Fotos zu einer anderen Form wechselst, verschwindet der Knopf „Rückgängig“ jetzt. Vorher konnte „Rückgängig“ das Foto auf eine Seite legen, die die neue Form nicht hat, oder das Foto samt Ausschnitt endgültig verlieren.',
+        fr: 'Si tu passes à une autre forme juste après avoir retiré une photo, le bouton « Annuler » disparaît maintenant. Avant, « Annuler » pouvait placer la photo sur un côté que la nouvelle forme n’a pas, ou la perdre définitivement avec son cadrage.',
+        es: 'Si cambias a otra forma justo después de quitar una foto, el botón «Deshacer» ahora desaparece. Antes, «Deshacer» podía poner la foto en un lado que la nueva forma no tiene, o perderla para siempre junto con su recorte.',
+        it: 'Se passi a un’altra forma subito dopo aver rimosso una foto, il pulsante «Annulla» ora scompare. Prima, «Annulla» poteva mettere la foto su un lato che la nuova forma non ha, oppure perderla per sempre insieme al suo ritaglio.',
+      },
     ],
   },
   {
