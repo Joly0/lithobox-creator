@@ -265,8 +265,8 @@
       <section class="stage">
         <div id="viewport">
         <!-- the preview's compact toolbar: Glow, Explode on a wide preview, the View menu
-             and Re-centre. On a phone the explode slider moves into the View menu (src/main.ts),
-             so the toolbar stays small. Its own ids are kept, because their state is saved. -->
+             and Re-centre. On a phone the explode slider moves into the View menu
+             (src/ui/viewControls.ts), so the toolbar stays small. Its own ids are kept, because their state is saved. -->
         <div class="tools" role="toolbar" data-i18n-aria-label="ui.toolbar">
           <label class="tool tool-glow"><input type="checkbox" id="lamp" /><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg><span class="tool-label" data-i18n="ui.lamp"></span></label>
           <span class="sep sep-glow" aria-hidden="true"></span>
@@ -276,7 +276,7 @@
           <button type="button" id="frame" class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><circle cx="12" cy="12" r="2" /></svg><span class="visually-hidden" data-i18n="ui.frame"></span></button>
         </div>
         <!-- the View menu: the toggles that change how the model is drawn, plus the explode
-             slider on a phone. Kept next to the toolbar; src/main.ts places it above the button. -->
+             slider on a phone. Kept next to the toolbar; src/ui/viewControls.ts places it above the button. -->
         <div id="viewMenu" class="view-menu" role="group" data-i18n-aria-label="ui.viewMenu" hidden>
           <label><input type="checkbox" id="section" /> <span data-i18n="ui.section"></span></label>
           <label><input type="checkbox" id="edges" checked /> <span data-i18n="ui.edges"></span></label>

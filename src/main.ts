@@ -4,8 +4,8 @@ import { allParams, defaultValues, matchingPreset, round, sanitize, settleLimits
 import { track } from './track';
 import type { BuildResult, Message, ParamValues } from './core/types';
 import { BuildCoordinator } from './geometry/buildCoordinator';
-import { detectLanguage, languageFromPath, languages, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
-import { shapeFromPath, shapePageFromPath, shapePagePath } from './i18n/pages';
+import { detectLanguage, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
+import { shapeFromPath, shapePageFromPath } from './i18n/pages';
 import { getShape, resolveShapeId, shapes } from './shapes';
 import { ParamPanel } from './ui/panel';
 import { PicturesPanel } from './ui/pictures';
@@ -18,9 +18,10 @@ import { colourPicture, evenLight, inColour, photoSlots, pictureArea, PREVIEW_RE
 import { photoBitmaps, SampleCache } from './litho/photoCache';
 import { sampleLuminance, sampleSize } from './litho/image';
 import { triangleEstimate, type Luminance } from './litho/mesh';
-import { browserFamily } from './ui/browser';
-import { COMPACT_QUERY, TABLET_QUERY } from './ui/breakpoints';
+import { wireAbout, wireHeaderMenus } from './ui/headerMenus';
+import { wireLayout } from './ui/layout';
 import { replayRestored } from './ui/restore';
+import { previewNotices } from './ui/notices';
 import { printLayout } from './ui/printlayout';
 import { oversizedPart } from './core/printBed';
 import { isPrintablePart } from './core/printObjects';
@@ -30,9 +31,9 @@ import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
 import { wireDownloads } from './ui/downloads';
 import { changedValues, hashFor, readHash } from './ui/hash';
-import { NoViewer, PendingViewer, webglAvailable, type ModelViewer } from './ui/noviewer';
+import { setUpViewer } from './ui/viewerSetup';
 import type { LampMap } from './ui/lampmaterial';
-import { hiddenParts, isLamp, isLithophane } from './ui/hidden';
+import { keepViewToggles, wireViewControls } from './ui/viewControls';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** The page's own controls, before the settings panels add theirs (see the end of this file). */
@@ -70,74 +71,16 @@ let reframe = false;
 }
 
 // ------------------------------------------------------------ viewer + worker
-let viewer: ModelViewer;
-let noViewer: NoViewer | null = null;
-/** While the three.js chunk loads: keeps the latest state for the real viewer. */
-let pending: PendingViewer | null = null;
-/** One start at a time: a second click on the fallback's retry must not build two viewers. */
-let starting = false;
-
-async function startViewer(): Promise<boolean> {
-  if (starting) return false;
-  starting = true;
-  try {
-    // ?no3d simulates a browser without WebGL, to check the fallback
-    if (new URLSearchParams(location.search).has('no3d') || !webglAvailable()) throw new Error('no3d');
-    // three.js is most of the old main bundle, so it loads in its own chunk and the page
-    // paints first; what the app builds and sets meanwhile waits in the pending viewer
-    const { Viewer } = await import('./ui/viewer');
-    const v = new Viewer($('viewport'));
-    viewer = v;
-    if (pending) {
-      pending.replay(v);
-      pending = null;
-    }
-    return true;
-  } catch {
-    return false;
-  } finally {
-    starting = false;
-  }
-}
-
-/** No 3D in this browser: explain how to turn it on; settings and downloads still work. */
-function showNoViewer(): void {
-  noViewer?.remove();
-  // the retry below re-applies everything from the page's own state, so nothing is kept
-  pending = null;
-  const fam = browserFamily();
-  const steps: string[] = [];
-  for (let i = 1; i <= 4 && t(`ui.noWebgl.${fam}.${i}`) !== `ui.noWebgl.${fam}.${i}`; i++) steps.push(t(`ui.noWebgl.${fam}.${i}`));
-  viewer = noViewer = new NoViewer(
-    $('viewport'),
-    { title: t('ui.noWebglTitle'), body: t('ui.noWebgl'), howTitle: t('ui.noWebglHow'), steps, retry: t('ui.noWebglRetry') },
-    () => {
-      void startViewer().then((ok) => {
-        if (!ok) return;
-        noViewer?.remove();
-        noViewer = null;
-        document.body.classList.remove('no-3d');
-        if (preview.last) viewer.setParts(preview.last.parts);
-        viewer.setExplode(+$<HTMLInputElement>('explode').value);
-        viewer.setSection($<HTMLInputElement>('section').checked);
-        viewer.setEdges($<HTMLInputElement>('edges').checked);
-        applyGhosts();
-        viewer.setLamp($<HTMLInputElement>('lamp').checked);
-      });
-    },
-  );
-  document.body.classList.add('no-3d');
-}
-
-// the worker can return the first build before the viewer chunk has loaded, and the toggles
-// restored from the last visit apply at once: both land in the pending viewer and are
-// replayed on the real one when it is ready
-viewer = pending = new PendingViewer();
-void startViewer().then((ok) => {
-  if (!ok) showNoViewer();
+const viewer = setUpViewer((v) => {
+  if (preview.last) v.setParts(preview.last.parts);
+  viewControls.reapply();
+  v.setLamp($<HTMLInputElement>('lamp').checked);
 });
-const status = $('status');
 const statusError = $('statusError');
+const notices = previewNotices({
+  downloadFailureShown: () => downloads.failureShown(),
+  alertChanged: () => layout.applyShare(),
+});
 
 const preview = new BuildCoordinator({
   get shape() { return shape.id; },
@@ -150,7 +93,7 @@ const preview = new BuildCoordinator({
     document.body.classList.toggle('busy', active);
   },
   setPreview(r, printView) {
-    if (!printView) viewer.setParts(r.parts);
+    if (!printView) viewer.current.setParts(r.parts);
     pictures.setSlots(photoSlots(r.slots, values).map((s) => ({ id: s.id, width: s.width, height: s.height, outline: s.slot.outline, margin: values.lithoMargin as number, kind: s.slot.kind })));
   },
   ready() {
@@ -164,31 +107,23 @@ const preview = new BuildCoordinator({
       pendingDesign = null;
       void pictures.useDesign(d);
     }
-    applyGhosts();
+    viewControls.applyGhosts();
     hasReliefs = r.parts.some((p) => p.relief);
     document.body.classList.toggle('has-pictures', hasReliefs);
-    applyViewControls(r);
+    viewControls.showFor(r);
     applyLamp();
-    if (reframe) viewer.frame();
+    if (reframe) viewer.current.frame();
     reframe = false;
     renderInfo(r);
-    // say whether the relief shown is the quick sketch or the chosen detail
-    const fine = lastRes < PREVIEW_RES && r.parts.some((p) => p.relief);
-    status.textContent = fine ? t('status.builtFine', { ms: Math.round(ms), res: lastRes }) : t('status.built', { ms: Math.round(ms) });
-    if (!downloads.failureShown()) statusError.textContent = '';
-    applyShare();
+    notices.built(r, ms, lastRes);
   },
   failed(message) {
     downloads.forgetFailure();
-    status.textContent = '';
-    statusError.textContent = t('status.error', { error: message ?? t('pictures.loadError') });
-    applyShare();
+    notices.buildFailed(message);
   },
-  printing() {
-    status.textContent = t('status.printViewBusy');
-  },
+  printing: notices.printing,
   showPrint,
-  printFailed,
+  printFailed: notices.printFailed,
   restorePreview,
 });
 
@@ -391,102 +326,9 @@ $('reset').addEventListener('click', () => {
 });
 
 // ------------------------------------------------------------ view controls
-$<HTMLInputElement>('explode').addEventListener('input', (e) => viewer.setExplode(+(e.target as HTMLInputElement).value));
-$<HTMLInputElement>('section').addEventListener('change', (e) => viewer.setSection((e.target as HTMLInputElement).checked));
-/** Hide or show the lithophanes and the lamp; re-applied after every build. */
-function applyGhosts(): void {
-  viewer.setHidden(preview.last ? hiddenParts(preview.last.parts, $<HTMLInputElement>('ghosts').checked, $<HTMLInputElement>('showLamp').checked) : []);
-}
-$<HTMLInputElement>('ghosts').addEventListener('change', applyGhosts);
-$<HTMLInputElement>('showLamp').addEventListener('change', applyGhosts);
-$<HTMLInputElement>('edges').addEventListener('change', (e) => viewer.setEdges((e.target as HTMLInputElement).checked));
-
-const tools = document.querySelector<HTMLElement>('.tools')!;
-const viewMenu = $<HTMLElement>('viewMenu');
-const viewToggle = $<HTMLButtonElement>('viewToggle');
-const explodeTool = document.querySelector<HTMLElement>('.tool-explode')!;
-const showLampTool = $('showLamp').closest('label')!;
-const ghostsTool = $('ghosts').closest('label')!;
-
-/** Hide the view controls that change nothing for the parts of the current shape. */
-function applyViewControls(r: BuildResult | null): void {
-  const parts = (r?.parts ?? []).filter((p) => !p.printOnly);
-  // a one-part shape has nothing to pull apart
-  explodeTool.hidden = !parts.some((p) => p.explode.some((v) => Math.abs(v) > 0.001));
-  // no preview lamp, nothing to hide
-  showLampTool.hidden = !parts.some(isLamp);
-  // hiding every lithophane only makes sense while something else is left standing
-  ghostsTool.hidden = !(parts.some(isLithophane) && parts.some((p) => !isLithophane(p)));
-}
-applyViewControls(null);
-
-// On a phone the explode slider lives inside the View menu; on a wider preview it is
-// inline in the toolbar. Moving the same input keeps its id and its saved state.
-const compactToolbar = matchMedia(COMPACT_QUERY);
-function placeExplode(): void {
-  const host = compactToolbar.matches ? viewMenu : tools;
-  if (explodeTool.parentElement === host) return;
-  if (compactToolbar.matches) viewMenu.prepend(explodeTool);
-  else tools.insertBefore(explodeTool, viewToggle);
-}
-
-/** The menu is fixed: above the toolbar, left of the Rate tab and inside the preview's height. */
-function positionViewMenu(): void {
-  const r = viewToggle.getBoundingClientRect();
-  const preview = $('viewport').getBoundingClientRect();
-  const tab = document.getElementById('rateTab');
-  let right = Math.max(8, window.innerWidth - r.right);
-  if (tab) {
-    const box = tab.getBoundingClientRect();
-    // the tab stays on the preview's right edge: never slide the menu under it
-    if (box.width > 0 && getComputedStyle(tab).display !== 'none') right = Math.max(right, window.innerWidth - box.left + 8);
-  }
-  const width = Math.max(180, Math.min(280, window.innerWidth - right - 8));
-  viewMenu.style.width = `${width}px`;
-  viewMenu.style.right = `${right}px`;
-  viewMenu.style.bottom = `${window.innerHeight - r.top + 8}px`;
-  viewMenu.style.maxHeight = `${Math.max(120, r.top - preview.top - 4)}px`;
-}
-
-function setViewMenu(open: boolean): void {
-  viewMenu.hidden = !open;
-  viewToggle.setAttribute('aria-expanded', String(open));
-  if (open) positionViewMenu();
-}
-
-viewToggle.addEventListener('click', () => {
-  setViewMenu(viewToggle.getAttribute('aria-expanded') !== 'true');
-});
-document.addEventListener('click', (e) => {
-  if (!viewMenu.hidden && !viewMenu.contains(e.target as Node) && !viewToggle.contains(e.target as Node)) setViewMenu(false);
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || viewMenu.hidden) return;
-  e.preventDefault();
-  setViewMenu(false);
-  viewToggle.focus();
-});
-window.addEventListener('resize', () => {
-  if (!viewMenu.hidden) positionViewMenu();
-});
-compactToolbar.addEventListener('change', () => {
-  placeExplode();
-  setViewMenu(false);
-});
-placeExplode();
+const viewControls = wireViewControls({ viewer, lastBuild: () => preview.last });
 
 // ------------------------------------------------------------ print view
-/** Show the parts as they go to the slicer: print orientation, fins, the chosen detail. */
-let printError: string | undefined;
-
-function clearPrintError(): void {
-  if (printError && statusError.textContent === printError) {
-    statusError.textContent = '';
-    applyShare();
-  }
-  printError = undefined;
-}
-
 /** The bed the print view lays plates out on: the slicer profile's, else the setting, else 256 mm. */
 function printBed(): [number, number] {
   const profile = downloads.profile;
@@ -494,32 +336,22 @@ function printBed(): [number, number] {
   return typeof values.bedSize === 'number' ? [values.bedSize, values.bedSize] : [256, 256];
 }
 
-function printFailed(error: string): void {
-  status.textContent = '';
-  if (!downloads.failureShown()) {
-    printError = t('status.error', { error });
-    statusError.textContent = printError;
-    applyShare();
-  }
-}
-
+/** Show the parts as they go to the slicer: print orientation, fins, the chosen detail. */
 function showPrint(r: BuildResult): void {
-  clearPrintError();
+  notices.clearPrintError();
   const { parts, plates } = printLayout(r.parts, printBed());
-  viewer.setParts(parts);
-  viewer.setPlates(plates);
-  const res = preview.detailResolution;
-  const tris = parts.reduce((n, p) => n + p.mesh.indices.length / 3, 0);
-  status.textContent = t(r.parts.some((p) => p.relief) ? 'status.printView' : 'status.printViewPlain', { res, tris: Math.round(tris) });
+  viewer.current.setParts(parts);
+  viewer.current.setPlates(plates);
+  notices.printShown(r, preview.detailResolution, parts.reduce((n, p) => n + p.mesh.indices.length / 3, 0));
 }
 
 function restorePreview(r: BuildResult): void {
-  clearPrintError();
-  viewer.setPlates(null);
-  viewer.setParts(r.parts);
-  applyGhosts();
+  notices.clearPrintError();
+  viewer.current.setPlates(null);
+  viewer.current.setParts(r.parts);
+  viewControls.applyGhosts();
   void updateLampMaps();
-  status.textContent = '';
+  notices.printClosed();
 }
 
 $<HTMLInputElement>('printView').addEventListener('change', (e) => {
@@ -531,7 +363,7 @@ $<HTMLInputElement>('printView').addEventListener('change', (e) => {
  * on by itself once a photo is there, and stays off while its Glow button is hidden.
  */
 function applyLamp(): void {
-  viewer.setLamp($<HTMLInputElement>('lamp').checked && hasReliefs);
+  viewer.current.setLamp($<HTMLInputElement>('lamp').checked && hasReliefs);
 }
 $<HTMLInputElement>('lamp').addEventListener('change', () => {
   applyLamp();
@@ -553,14 +385,14 @@ async function updateLampMaps(): Promise<void> {
   const request = ++lampRequest, requested = preview.revision;
   const { last } = preview;
   if (!$<HTMLInputElement>('lamp').checked || !last) {
-    viewer.setLampMaps({});
+    viewer.current.setLampMaps({});
     return;
   }
   const current = () => request === lampRequest && requested === preview.revision;
   const grids = await pictureGrids(LAMP_RES, current).catch(() => null);
   if (!current()) return;
   if (!grids) {
-    viewer.setLampMaps({});
+    viewer.current.setLampMaps({});
     statusError.textContent = t('pictures.loadError');
     return;
   }
@@ -589,9 +421,8 @@ async function updateLampMaps(): Promise<void> {
     const key = `litho-${s.pictureOf}`;
     maps[key] = { ...(maps[key] ?? { ...back, lum: WHITE }), back: back.lum };
   }
-  viewer.setLampMaps(maps);
+  viewer.current.setLampMaps(maps);
 }
-$('frame').addEventListener('click', () => viewer.frame());
 
 // ------------------------------------------------------------ info + warnings
 // ------------------------------------------------------------ pictures (lithophanes)
@@ -762,171 +593,11 @@ const downloads = wireDownloads({
     if (preview.last) renderInfo(preview.last);
     void preview.refreshPrintView();
   },
-  alertChanged: applyShare,
+  alertChanged: () => layout.applyShare(),
 });
 
-// ------------------------------------------------------------ phone layout
-
-// The handle between the preview and the settings shares the screen between them. The
-// preview's height is kept as a share of the room both have, so it still fits after the
-// phone turns. Dragged near the top the preview folds to a thin strip (a tap opens it again),
-// near the bottom the settings close. Remembered in this browser.
-// The two queries come from src/ui/breakpoints.ts (compact and stacked tablet), so the
-// CSS and this logic can not drift apart; test/breakpoints.test.ts checks the match.
-const compact = matchMedia(COMPACT_QUERY);
-const tablet = matchMedia(TABLET_QUERY);
-// the splitter works wherever the app stacks in one column
-const stacked = { matches: () => compact.matches || tablet.matches };
-const splitter = $('splitter');
-let share: number | null = null; // null: the stylesheet's default height
-
-/** Height the preview and the settings share: the column minus the bar, the handle, the stage's border and the status rows. */
-function room(): number {
-  const layout = document.querySelector('.layout')!.getBoundingClientRect().height;
-  // the status line and the failure alert live in the stage too, so the preview must leave room for them
-  const statusRows = $('status').offsetHeight + $('statusError').offsetHeight;
-  return layout - document.querySelector<HTMLElement>('.outbar')!.offsetHeight - splitter.offsetHeight - 1 - statusRows;
-}
-
-function applyShare(): void {
-  const closed = stacked.matches() && share !== null && share >= 1;
-  document.body.classList.toggle('settings-closed', closed);
-  $('viewport').style.height = stacked.matches() && share !== null ? `${Math.round(Math.min(1, share) * room())}px` : '';
-}
-
-function foldPreview(folded: boolean): void {
-  document.body.classList.toggle('preview-folded', folded);
-  $('foldPreview').setAttribute('aria-expanded', String(!folded));
-  $('foldPreview').title = t(folded ? 'ui.previewShow' : 'ui.previewHide');
-}
-
-function saveSplit(): void {
-  try {
-    localStorage.setItem('previewFolded', document.body.classList.contains('preview-folded') ? '1' : '');
-    localStorage.setItem('previewShare', share === null ? '' : String(share));
-  } catch {
-    /* private mode */
-  }
-}
-
-/** Ends a drag or a key press at height h: snaps to folded or to closed settings near the ends. */
-function settle(h: number): void {
-  const r = room();
-  if (h < 80) {
-    share = null;
-    foldPreview(true);
-  } else share = r - h < 80 ? 1 : h / r;
-  applyShare();
-  saveSplit();
-}
-
-$('previewFold').addEventListener('click', () => {
-  share = null;
-  foldPreview(true);
-  applyShare();
-  saveSplit();
-  $('foldPreview').focus();
-});
-
-$('foldPreview').addEventListener('click', () => {
-  share = null;
-  foldPreview(false);
-  applyShare();
-  saveSplit();
-});
-
-splitter.addEventListener('pointerdown', (e) => {
-  const folded = document.body.classList.contains('preview-folded');
-  const startY = e.clientY;
-  const startH = folded ? 0 : $('viewport').getBoundingClientRect().height;
-  if (folded) foldPreview(false);
-  document.body.classList.remove('settings-closed');
-  splitter.setPointerCapture(e.pointerId);
-  let h = startH;
-  const move = (m: PointerEvent) => {
-    h = Math.max(0, Math.min(room(), startH + m.clientY - startY));
-    $('viewport').style.height = `${Math.round(h)}px`;
-  };
-  const up = () => {
-    splitter.removeEventListener('pointermove', move);
-    splitter.removeEventListener('pointerup', up);
-    splitter.removeEventListener('pointercancel', up);
-    settle(h);
-  };
-  splitter.addEventListener('pointermove', move);
-  splitter.addEventListener('pointerup', up);
-  splitter.addEventListener('pointercancel', up);
-});
-
-splitter.addEventListener('keydown', (e) => {
-  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-  e.preventDefault();
-  const folded = document.body.classList.contains('preview-folded');
-  if (folded) foldPreview(false);
-  const h = folded ? 0 : $('viewport').getBoundingClientRect().height;
-  settle(h + (e.key === 'ArrowDown' ? 1 : -1) * room() * 0.1);
-});
-
-// Keep the crawlable links, but do not replace the design stored in the share hash.
-for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="#learn"]'))
-  link.addEventListener('click', (e) => {
-    e.preventDefault();
-    closeMenus(); // the phone reaches it from the header menu
-    $('learn').scrollIntoView();
-    $('learn').focus({ preventScroll: true });
-  });
-
-// The app shell uses svh with a vh fallback, so toolbar-only resizes should leave it unchanged.
-// Some mobile browsers still change that measured height during a scroll. Keep the applied pixel
-// height while scrolled, but leave the pending measurement untouched so a real change applies at
-// the top. Catch up an off-screen resize as soon as any part of the app returns.
-const app = $('app');
-const learn = $('learn');
-const heightProbe = document.createElement('div');
-heightProbe.style.cssText = 'position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;height:100vh;height:100svh';
-heightProbe.setAttribute('aria-hidden', 'true');
-document.body.append(heightProbe);
-let lastResizeWidth = window.innerWidth;
-// A restored mobile tab can briefly report zero viewport units and a zero window height at
-// startup. Never pin such a height: without the pin the CSS svh rule sizes the app once the
-// window has one, and the first positive measurement is applied even while scrolled.
-const startHeight = heightProbe.clientHeight || window.innerHeight;
-let lastResizeHeight = startHeight;
-let catchUpResize = false;
-function setStableHeight(height: number): void {
-  app.style.height = `${height}px`;
-  learn.style.minHeight = `${height}px`;
-}
-if (startHeight > 0) setStableHeight(startHeight);
-function resizePreview(e?: Event): void {
-  const bounds = app.getBoundingClientRect();
-  if (bounds.bottom <= 0 || bounds.top >= window.innerHeight) {
-    if (e?.type === 'resize') catchUpResize = true;
-    return;
-  }
-  const height = heightProbe.clientHeight;
-  if (height === 0) return;
-  if (!catchUpResize && window.innerWidth === lastResizeWidth && height === lastResizeHeight) return;
-  if (!catchUpResize && window.innerWidth === lastResizeWidth && lastResizeHeight > 0 && window.scrollY > 0) return;
-  catchUpResize = false;
-  lastResizeWidth = window.innerWidth;
-  lastResizeHeight = height;
-  setStableHeight(height);
-  applyShare();
-}
-
-addEventListener('resize', resizePreview);
-addEventListener('scroll', resizePreview, { passive: true });
-compact.addEventListener('change', applyShare);
-tablet.addEventListener('change', applyShare);
-try {
-  foldPreview(localStorage.getItem('previewFolded') === '1');
-  const s = parseFloat(localStorage.getItem('previewShare') ?? '');
-  share = Number.isFinite(s) ? s : null;
-} catch {
-  foldPreview(false);
-}
-applyShare();
+// ------------------------------------------------------------ responsive layout
+const layout = wireLayout();
 
 // ------------------------------------------------------------ project file
 wireProject({
@@ -938,98 +609,8 @@ wireProject({
   hideDownloadToast: downloads.hideDownloadToast,
 });
 
-// ------------------------------------------------------------ language
-// The language button shows the current code and opens a menu of the languages. Choosing
-// one does exactly what the old select did: translate, remember it, and rewrite the path.
-const langButton = $<HTMLButtonElement>('langButton');
-const langMenu = $<HTMLDivElement>('langMenu');
-const langNames = new Map<string, string>();
-async function chooseLanguage(l: string): Promise<void> {
-  closeMenus();
-  try {
-    await loadLanguage(l);
-  } catch {
-    return; // offline: stay in the current language rather than half-switch
-  }
-  setLanguage(l);
-  try {
-    localStorage.setItem('lang', l);
-  } catch {
-    /* private mode */
-  }
-  // move to that language's page, so a reload or a link keeps it
-  const path = location.pathname;
-  const shape = shapeFromPath(path);
-  if (shape) {
-    // a shape page has its own address per language: keep the shape, go to its page there
-    const target = shapePagePath(shape, l);
-    if (!target) return;
-    const withoutSlug = path.replace(/[^/]+\/$/, '');
-    const langFolder = languageFromPath(withoutSlug);
-    const root = langFolder ? withoutSlug.slice(0, -langFolder.length - 1) : withoutSlug;
-    const next = root + target.slice(1) + location.hash;
-    if (next !== path + location.hash) location.assign(next);
-    return;
-  }
-  if (path.endsWith('/')) {
-    const root = languageFromPath(path) ? path.slice(0, -3) : path;
-    history.replaceState(null, '', root + (l === 'en' ? '' : `${l}/`) + location.hash);
-  }
-}
-for (const l of languages) {
-  // each language in its own name: Deutsch, Français, ...
-  let name = l.toUpperCase();
-  try {
-    const n = new Intl.DisplayNames([l], { type: 'language' }).of(l);
-    if (n) name = n.charAt(0).toLocaleUpperCase(l) + n.slice(1);
-  } catch {
-    /* old browser: keep the code */
-  }
-  langNames.set(l, name);
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'menu-item';
-  b.lang = l;
-  b.textContent = name;
-  b.addEventListener('click', () => void chooseLanguage(l));
-  langMenu.append(b);
-}
-langButton.hidden = languages.length < 2;
-
-// ------------------------------------------------------------ header menus
-const menuToggle = $<HTMLButtonElement>('menuToggle');
-const headerMenu = $<HTMLDivElement>('headerMenu');
-function closeMenus(): void {
-  for (const [button, menu] of [[langButton, langMenu], [menuToggle, headerMenu]] as const) {
-    button.setAttribute('aria-expanded', 'false');
-    menu.hidden = true;
-  }
-}
-function toggleMenu(button: HTMLButtonElement, menu: HTMLElement): void {
-  const open = menu.hidden;
-  closeMenus();
-  menu.hidden = !open;
-  button.setAttribute('aria-expanded', String(open));
-  if (open) [...menu.querySelectorAll<HTMLElement>('button, a, summary')].find((el) => el.offsetParent !== null)?.focus();
-}
-langButton.addEventListener('click', () => toggleMenu(langButton, langMenu));
-menuToggle.addEventListener('click', () => toggleMenu(menuToggle, headerMenu));
-document.addEventListener('click', (e) => {
-  const target = e.target as Node;
-  if (!headerMenu.contains(target) && !menuToggle.contains(target) && !langMenu.contains(target) && !langButton.contains(target)) closeMenus();
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || (headerMenu.hidden && langMenu.hidden)) return;
-  // About closes first, with focus back on its summary; see its own handler below
-  if (!headerMenu.hidden && document.getElementById('about')!.hasAttribute('open')) return;
-  const returnTo = headerMenu.hidden ? langButton : menuToggle;
-  closeMenus();
-  returnTo.focus();
-});
-for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-save')) el.addEventListener('click', () => { closeMenus(); $('saveProject').click(); });
-for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-open')) el.addEventListener('click', () => { closeMenus(); $('projectOpen').click(); });
-for (const el of headerMenu.querySelectorAll<HTMLElement>('.menu-changes')) el.addEventListener('click', () => { closeMenus(); $('version').click(); });
-headerMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenus));
+// ------------------------------------------------------------ header menus and language
+const headerMenus = wireHeaderMenus();
 
 function translateStatic(): void {
   // a shape page keeps its own title, which search shows
@@ -1050,14 +631,7 @@ function translateStatic(): void {
     const key = img.dataset.seoAlt!;
     if (!onShapePage || key.startsWith('content.')) img.alt = t(key);
   });
-  const lang = document.documentElement.lang;
-  const langName = langNames.get(lang) ?? lang.toUpperCase();
-  $('langCode').textContent = lang.toUpperCase();
-  langButton.setAttribute('aria-label', `${t('header.language')}: ${langName}`);
-  for (const item of langMenu.querySelectorAll<HTMLElement>('.menu-item')) {
-    if (item.getAttribute('lang') === lang) item.setAttribute('aria-current', 'true');
-    else item.removeAttribute('aria-current');
-  }
+  headerMenus.render();
   $('saveProject').title = t('project.saveHint');
   $('projectOpen').title = t('project.openHint');
   // on a phone these show only their icon, so each keeps an accessible name
@@ -1068,16 +642,13 @@ function translateStatic(): void {
   $('frame').setAttribute('aria-label', t('ui.frame'));
   $('frame').title = t('ui.frame');
   $('viewToggle').setAttribute('aria-label', t('ui.view'));
-  $('previewFold').title = t('ui.previewHide');
   document.querySelector('#about summary')?.setAttribute('aria-label', t('seo.about'));
-  $('foldPreview').title = t(document.body.classList.contains('preview-folded') ? 'ui.previewShow' : 'ui.previewHide');
-  splitter.setAttribute('aria-label', t('ui.splitter'));
-  splitter.title = t('ui.splitter');
+  layout.render();
   panels.forEach((p) => p.render());
   renderShapes();
   renderPresets();
   pictures.render();
-  if (noViewer) showNoViewer();
+  viewer.render();
   downloads.render();
   renderChanges();
   renderFeedback();
@@ -1097,38 +668,10 @@ onLanguageChange(translateStatic);
 translateStatic();
 rebuild();
 
-// The view's toggles are also kept in this browser: Firefox brings them back only on a plain
-// reload, not a hard one or a fresh visit. Set before the replay, which then applies them.
-const VIEW_KEY = 'viewToggles';
-const viewToggles = staticInputs.filter((el) => el.type === 'checkbox' && el.closest('.tools, .view-menu'));
-try {
-  const kept = JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}') as Record<string, boolean>;
-  for (const el of viewToggles) if (typeof kept[el.id] === 'boolean') el.checked = kept[el.id];
-} catch {
-  /* private mode, or nothing kept yet */
-}
-for (const el of viewToggles)
-  el.addEventListener('change', () => {
-    try {
-      localStorage.setItem(VIEW_KEY, JSON.stringify(Object.fromEntries(viewToggles.map((x) => [x.id, x.checked]))));
-    } catch {
-      /* private mode */
-    }
-  });
+// before the replay below, which then applies them
+keepViewToggles(staticInputs);
+
+wireAbout();
 
 // a reload can bring back ticked boxes and moved sliders: apply them like a click would
-// the About panel lies over the app: a click anywhere else closes it
-const about = document.getElementById('about') as HTMLDetailsElement;
-const aboutSummary = about.querySelector('summary') as HTMLElement;
-document.addEventListener('click', (e) => { if (!about.contains(e.target as Node)) about.open = false; });
-// Escape closes it too, and puts focus back on the summary that opened it. A modal's own
-// Escape (the changes list or the feedback form) is left alone.
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !about.open) return;
-  if (document.querySelector('dialog[open]')) return;
-  e.preventDefault();
-  about.open = false;
-  aboutSummary.focus();
-});
-
 replayRestored(staticInputs);

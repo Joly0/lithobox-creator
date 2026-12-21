@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   BEFORE_SIDEBAR_QUERY,
@@ -17,7 +17,9 @@ import {
 // and every layout @media in the CSS must come from the module.
 
 const css = readFileSync('src/style.css', 'utf8');
-const mainTs = readFileSync('src/main.ts', 'utf8');
+// main.ts and every UI module: whichever asks for a media query takes it from the module
+const scripts = ['src/main.ts', ...readdirSync('src/ui').map((file) => `src/ui/${file}`)]
+  .map((file) => ({ file, source: readFileSync(file, 'utf8') }));
 
 const QUERIES = [COMPACT_QUERY, TABLET_QUERY, TABLET_SETTINGS_QUERY, NARROW_HEADER_QUERY, BEFORE_SIDEBAR_QUERY, TOUCH_TARGETS_QUERY, NO_HOVER_QUERY];
 
@@ -45,8 +47,12 @@ describe('breakpoints', () => {
     }
   });
 
-  it('reads the queries from the module, not from a literal in main.ts', () => {
-    expect(mainTs).toContain("from './ui/breakpoints'");
-    expect(mainTs).not.toMatch(/matchMedia\('/);
+  it('reads the queries from the module, not from a literal', () => {
+    const using = (query: string) => scripts.filter(({ source }) => source.includes(`matchMedia(${query})`)).map(({ file }) => file);
+    expect(using('COMPACT_QUERY')).toEqual(['src/ui/layout.ts', 'src/ui/viewControls.ts']);
+    expect(using('TABLET_QUERY')).toEqual(['src/ui/layout.ts']);
+    for (const { file, source } of scripts)
+      for (const [, literal] of source.matchAll(/matchMedia\(['"`]([^'"`]*)/g))
+        expect(NON_LAYOUT.some((n) => literal.includes(n)), `${file}: ${literal}`).toBe(true);
   });
 });
