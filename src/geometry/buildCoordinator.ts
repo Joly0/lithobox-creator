@@ -75,9 +75,15 @@ export class BuildCoordinator {
     clearTimeout(this.refineTimer);
     // Browsers limit replaceState calls, so update the address in the same pause.
     this.timer = setTimeout(() => {
+      this.timer = undefined;
       this.design.writeHash();
       void this.requestPreview();
     }, EDIT_DELAY);
+  }
+
+  /** Save an edit still waiting in that pause, because the page may be gone before it ends. */
+  flush(): void {
+    if (this.timer !== undefined) this.design.writeHash();
   }
 
   private updateBusy(): void {

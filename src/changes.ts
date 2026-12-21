@@ -36,6 +36,13 @@ export const CHANGES: ChangeDay[] = [
     date: '2026-12-18',
     items: [
       {
+        en: 'If you change a setting or type a text and leave the page right away, the change is still there on your next visit.',
+        de: 'Wenn du eine Einstellung änderst oder einen Text eintippst und die Seite sofort verlässt, ist die Änderung beim nächsten Besuch noch da.',
+        fr: 'Quand on modifie un réglage ou saisit un texte et qu’on quitte la page aussitôt, la modification est toujours là à la visite suivante.',
+        es: 'Si cambias un ajuste o escribes un texto y sales de la página enseguida, el cambio sigue ahí en tu próxima visita.',
+        it: 'Se cambi un’impostazione o scrivi un testo e lasci subito la pagina, la modifica è ancora lì alla visita successiva.',
+      },
+      {
         en: 'The little house’s roof now holds on the walls like a lid. It comes with four roof pins: press them into the holes under the roof, and their lower ends go into the corners of the box, with the magnets at their tips.',
         de: 'Das Dach des kleinen Hauses hält jetzt wie ein Deckel auf den Wänden. Dazu gibt es vier Dachstifte: Drück sie in die Löcher unter dem Dach, ihre unteren Enden stecken dann in den Ecken der Box, mit den Magneten an der Spitze.',
         fr: 'Le toit de la petite maison tient maintenant sur les murs comme un couvercle. Il est livré avec quatre goupilles : enfonce-les dans les trous sous le toit, leurs extrémités inférieures entrent dans les coins de la boîte, avec les aimants au bout.',

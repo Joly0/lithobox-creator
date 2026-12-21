@@ -10,7 +10,7 @@ export class ParamPanel {
   /** The picked preset's values (over the defaults): what each setting's reset goes back to. */
   private baseline: ParamValues | null = null;
   /** Text fields waiting to apply what was typed, by key. */
-  private typing = new Map<string, number>();
+  private typing = new Map<string, { timer: number; apply: () => void }>();
 
   constructor(
     private host: HTMLElement,
@@ -56,8 +56,15 @@ export class ParamPanel {
 
   /** Drop typing not applied yet, so it cannot land in another shape's or a preset's values. */
   private stopTyping(): void {
-    this.typing.forEach((timer) => clearTimeout(timer));
+    this.typing.forEach(({ timer }) => clearTimeout(timer));
     this.typing.clear();
+  }
+
+  /** Apply what was typed now instead of after the pause. */
+  flushTyping(): void {
+    const waiting = [...this.typing.values()];
+    this.stopTyping();
+    waiting.forEach(({ apply }) => apply());
   }
 
   render(): void {
@@ -181,13 +188,14 @@ export class ParamPanel {
       input.className = 'ptext';
       // rebuild while typing, but not on every key stroke of a fast typist
       input.addEventListener('input', () => {
-        clearTimeout(this.typing.get(def.key));
-        this.typing.set(def.key, window.setTimeout(() => {
+        clearTimeout(this.typing.get(def.key)?.timer);
+        const apply = () => {
           this.typing.delete(def.key);
           this.values[def.key] = input.value;
           this.onChange(def.key, this.values);
           this.updateVisibility();
-        }, 250));
+        };
+        this.typing.set(def.key, { timer: window.setTimeout(apply, 250), apply });
       });
       sync = () => (input.value = this.values[def.key] as string);
       row.append(input);
