@@ -10,7 +10,6 @@ export interface PrintPart {
   indices: Uint32Array;
 }
 
-
 export async function to3mf(parts: PrintPart[], title: string): Promise<Blob> {
   const items: string[] = [];
   let cursorX = 0;

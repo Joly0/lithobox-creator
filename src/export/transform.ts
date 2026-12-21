@@ -6,12 +6,16 @@ function rotate(src: Float32Array, rotDeg: Vec3): Float32Array {
   const [cx, sx, cy, sy, cz, sz] = [Math.cos(ax), Math.sin(ax), Math.cos(ay), Math.sin(ay), Math.cos(az), Math.sin(az)];
   const out = new Float32Array(src.length);
   for (let i = 0; i < src.length; i += 3) {
-    let x = src[i], y = src[i + 1], z = src[i + 2];
+    let x = src[i],
+      y = src[i + 1],
+      z = src[i + 2];
     // X, then Y, then Z rotation
     [y, z] = [y * cx - z * sx, y * sx + z * cx];
     [x, z] = [x * cy + z * sy, -x * sy + z * cy];
     [x, y] = [x * cz - y * sz, x * sz + y * cz];
-    out[i] = x; out[i + 1] = y; out[i + 2] = z;
+    out[i] = x;
+    out[i + 1] = y;
+    out[i + 2] = z;
   }
   return out;
 }
@@ -28,7 +32,9 @@ export function orientGroup(meshes: MeshData[], rotDeg: Vec3): Float32Array[] {
   const oz = Math.min(...b.map((x) => x.min[2]));
   for (const p of out)
     for (let i = 0; i < p.length; i += 3) {
-      p[i] -= ox; p[i + 1] -= oy; p[i + 2] -= oz;
+      p[i] -= ox;
+      p[i + 1] -= oy;
+      p[i + 2] -= oz;
     }
   return out;
 }
