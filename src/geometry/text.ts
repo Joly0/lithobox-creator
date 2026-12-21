@@ -1,7 +1,7 @@
 // Text outlines for embossing and engraving. Fonts are bundled (SIL Open Font
 // Licence, see src/assets/fonts/OFL-*.txt), loaded on demand inside the worker,
 // and turned into manifold cross-sections.
-import { parse, type Font } from 'opentype.js';
+import type { Font } from 'opentype.js';
 import abril from '../assets/fonts/AbrilFatface-Regular.ttf?url';
 import stencil from '../assets/fonts/AllertaStencil-Regular.ttf?url';
 import lato from '../assets/fonts/Lato-Bold.ttf?url';
@@ -34,8 +34,8 @@ export function ensureFont(id: string): Promise<void> {
   let p = pending.get(id);
   if (!p) {
     // a failed download is forgotten, so the next build tries again
-    p = loader(id).then(
-      (buf) => void fonts.set(id, parse(buf)),
+    p = Promise.all([loader(id), import('opentype.js')]).then(
+      ([buf, { parse }]) => void fonts.set(id, parse(buf)),
       (e) => {
         pending.delete(id);
         throw e;
