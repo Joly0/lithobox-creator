@@ -92,7 +92,8 @@ export function wireDownloads(controls: DownloadControls): Downloads {
     try {
       return await preview.fullQualityResult();
     } catch (e) {
-      if (requested === preview.revision) downloadFailed(t('export.errBuild', { error: e instanceof Error ? e.message : String(e) }));
+      if (requested === preview.revision)
+        downloadFailed(t('export.errBuild', { error: e instanceof Error ? e.message : String(e) }));
       return null;
     } finally {
       if (requested === preview.revision) status.textContent = '';
@@ -102,7 +103,7 @@ export function wireDownloads(controls: DownloadControls): Downloads {
   async function exportSnapshot(): Promise<ExportContext | null> {
     hideDownloadToast();
     await pictures.restore();
-    if (!await preview.wait()) return null;
+    if (!(await preview.wait())) return null;
     const requested = preview.revision;
     const shapeId = controls.currentDesign().shape.id;
     return {
@@ -123,21 +124,29 @@ export function wireDownloads(controls: DownloadControls): Downloads {
     controls.alertChanged();
   }
 
-  const downloadStl = wireExports(exportSnapshot, { bambu: $('export3mf'), plain: $('exportPlain'), stl: $('exportStl') }, {
-    done() {
-      if (exportErrorRevision !== preview.revision) return;
-      exportErrorRevision = undefined;
-      statusError.textContent = '';
-      controls.alertChanged();
+  const downloadStl = wireExports(
+    exportSnapshot,
+    { bambu: $('export3mf'), plain: $('exportPlain'), stl: $('exportStl') },
+    {
+      done() {
+        if (exportErrorRevision !== preview.revision) return;
+        exportErrorRevision = undefined;
+        statusError.textContent = '';
+        controls.alertChanged();
+      },
+      failed(err) {
+        if (err instanceof NoPrintablePartsError) downloadFailed(t('export.errEmpty'));
+        else if (err instanceof MissingPartError) downloadFailed(t('export.errPart'));
+        else downloadFailed(t('export.errFile'));
+      },
     },
-    failed(err) {
-      if (err instanceof NoPrintablePartsError) downloadFailed(t('export.errEmpty'));
-      else if (err instanceof MissingPartError) downloadFailed(t('export.errPart'));
-      else downloadFailed(t('export.errFile'));
-    },
-  });
+  );
   // shortcut: counts the click, also in the rare case the build fails and nothing downloads
-  for (const [format, id] of [['3mf', 'export3mf'], ['plain3mf', 'exportPlain'], ['stl', 'exportStl']]) {
+  for (const [format, id] of [
+    ['3mf', 'export3mf'],
+    ['plain3mf', 'exportPlain'],
+    ['stl', 'exportStl'],
+  ]) {
     $(id).addEventListener('click', () => {
       const { shape, values } = controls.currentDesign();
       track('export', { format, shape: shape.id, preset: matchingPreset(shape, values)?.id ?? 'custom' });
@@ -153,7 +162,12 @@ export function wireDownloads(controls: DownloadControls): Downloads {
   let warningCount = 0;
   /** The arrow's name includes the warning count, so a phone still hears what is wrong. */
   function renderExportLabel(): void {
-    const label = warningCount === 0 ? t('export.other') : warningCount === 1 ? t('export.otherWarning', { n: warningCount }) : t('export.otherWarnings', { n: warningCount });
+    const label =
+      warningCount === 0
+        ? t('export.other')
+        : warningCount === 1
+          ? t('export.otherWarning', { n: warningCount })
+          : t('export.otherWarnings', { n: warningCount });
     splitArrow.setAttribute('aria-label', label);
   }
   function setExportMenu(open: boolean, returnFocus = false): void {
@@ -164,11 +178,23 @@ export function wireDownloads(controls: DownloadControls): Downloads {
     if (open) $<HTMLButtonElement>('exportPlain').focus();
     else if (wasOpen && returnFocus) splitArrow.focus();
   }
-  for (const b of [splitArrow, factsDetails]) b.addEventListener('click', () => setExportMenu(Boolean(exportMenu.hidden)));
-  for (const b of [$<HTMLButtonElement>('exportPlain'), $<HTMLButtonElement>('exportStl'), $<HTMLButtonElement>('exportMenuClose')]) b.addEventListener('click', () => setExportMenu(false, true));
+  for (const b of [splitArrow, factsDetails])
+    b.addEventListener('click', () => setExportMenu(Boolean(exportMenu.hidden)));
+  for (const b of [
+    $<HTMLButtonElement>('exportPlain'),
+    $<HTMLButtonElement>('exportStl'),
+    $<HTMLButtonElement>('exportMenuClose'),
+  ])
+    b.addEventListener('click', () => setExportMenu(false, true));
   document.addEventListener('click', (e) => {
     const target = e.target as Node;
-    if (!exportMenu.hidden && !exportMenu.contains(target) && !splitArrow.contains(target) && !factsDetails.contains(target)) setExportMenu(false);
+    if (
+      !exportMenu.hidden &&
+      !exportMenu.contains(target) &&
+      !splitArrow.contains(target) &&
+      !factsDetails.contains(target)
+    )
+      setExportMenu(false);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || exportMenu.hidden) return;
@@ -187,9 +213,13 @@ export function wireDownloads(controls: DownloadControls): Downloads {
     // the status region is always in the page; set its text after the toast is shown
     clearTimeout(statusTimer);
     $('downloadStatus').textContent = '';
-    statusTimer = window.setTimeout(() => { $('downloadStatus').textContent = message; }, 50);
+    statusTimer = window.setTimeout(() => {
+      $('downloadStatus').textContent = message;
+    }, 50);
     clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => { $('downloadToast').hidden = true; }, 12_000);
+    toastTimer = window.setTimeout(() => {
+      $('downloadToast').hidden = true;
+    }, 12_000);
   });
   /** Take back the last "downloaded" note, including its announcement that may still be pending. */
   function hideDownloadToast(): void {
@@ -201,7 +231,9 @@ export function wireDownloads(controls: DownloadControls): Downloads {
   $('toastClose').addEventListener('click', hideDownloadToast);
 
   return {
-    get profile() { return profile; },
+    get profile() {
+      return profile;
+    },
     downloadStl,
     setWarningCount(count) {
       warningCount = count;

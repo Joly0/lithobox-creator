@@ -53,10 +53,16 @@ let byHand = false; // opened from the tab: closing it is no answer to a questio
 
 /** The texts the page sweep can't set; call again after a language change. */
 export function renderRating(): void {
-  $('rateTitle').textContent = t(stars ? 'feedback.rate.thanks' : newVersion ? 'feedback.rate.titleNew' : 'feedback.rate.title');
+  $('rateTitle').textContent = t(
+    stars ? 'feedback.rate.thanks' : newVersion ? 'feedback.rate.titleNew' : 'feedback.rate.title',
+  );
   $('rateAsk').textContent = t(stars && stars <= 3 ? 'feedback.rate.low' : 'feedback.rate.high');
   $('rateClose').setAttribute('aria-label', t('changes.close'));
-  $('rateStars').querySelectorAll<HTMLInputElement>('input').forEach((b, i) => b.setAttribute('aria-label', t(i === 0 ? 'feedback.rate.starOne' : 'feedback.rate.star', { n: i + 1 })));
+  $('rateStars')
+    .querySelectorAll<HTMLInputElement>('input')
+    .forEach((b, i) =>
+      b.setAttribute('aria-label', t(i === 0 ? 'feedback.rate.starOne' : 'feedback.rate.star', { n: i + 1 })),
+    );
 }
 
 /** Count the rating once, with the star it ended on. */
@@ -92,8 +98,12 @@ function show(manual: boolean): void {
   // Keep the stars and the retry guidance with a pending or failed comment.
   if ($('rateError').hidden && !$('rateForm').inert) {
     stars = 0;
-    $('rateStars').querySelectorAll('input').forEach((b) => (b.checked = false));
-    $('rateStars').querySelectorAll('.star').forEach((b) => b.classList.remove('on'));
+    $('rateStars')
+      .querySelectorAll('input')
+      .forEach((b) => (b.checked = false));
+    $('rateStars')
+      .querySelectorAll('.star')
+      .forEach((b) => b.classList.remove('on'));
     $('rateForm').hidden = true;
   }
   $('rateThanks').hidden = true;
@@ -123,8 +133,12 @@ function rate(n: number): void {
   trackTimer = window.setTimeout(flush, 5000);
   state = { release: RELEASE, ratedAt: Date.now(), closes: 0 };
   store(state);
-  $('rateStars').querySelectorAll<HTMLInputElement>('input').forEach((b, i) => (b.checked = i + 1 === n));
-  $('rateStars').querySelectorAll('.star').forEach((b, i) => b.classList.toggle('on', i < n));
+  $('rateStars')
+    .querySelectorAll<HTMLInputElement>('input')
+    .forEach((b, i) => (b.checked = i + 1 === n));
+  $('rateStars')
+    .querySelectorAll('.star')
+    .forEach((b, i) => b.classList.toggle('on', i < n));
   $('rateForm').hidden = false;
   renderRating();
 }
@@ -183,7 +197,9 @@ export function wireRating(): void {
     flush();
     // The stars are already counted. Only a comment goes to the server.
     $('rateStars').inert = true;
-    const sent = await submit(async () => message.value.trim() ? { kind: 'rating', stars, message: message.value } : null);
+    const sent = await submit(async () =>
+      message.value.trim() ? { kind: 'rating', stars, message: message.value } : null,
+    );
     $('rateStars').inert = false;
     if (!sent) return;
     form.reset();
