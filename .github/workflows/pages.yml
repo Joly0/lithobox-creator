@@ -68,6 +68,10 @@ jobs:
       # feature blocks the deployment
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Keep the full Chromium check unchanged. Four functional smoke tests per
+      # additional engine then block deployment without comparing browser pixels.
+      - run: npx playwright install --with-deps firefox webkit
+      - run: npm run test:e2e:smoke
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:

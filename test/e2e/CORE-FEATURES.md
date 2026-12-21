@@ -27,12 +27,20 @@ same specs cover both worlds.
 npm ci
 npm run build
 npm run test:e2e
+npx playwright install firefox webkit
+npm run test:e2e:smoke
 ```
 
 Playwright launches its own Chromium and starts the preview server itself. The
-launch flags force WebGL through SwiftShader, so the 3D preview also works on
-machines and CI runners without a GPU. The same stack and flags also render the
+Chromium launch flags force WebGL through SwiftShader, so the 3D preview also
+works on machines and CI runners without a GPU. The same stack and flags also render the
 checked-in shape images: `npm run render:shapes`, see `scripts/RENDER.md`.
+Those flags belong only to the Chromium project. The smoke command selects five
+functional tests on Firefox and WebKit instead of adding work to the Chromium run.
+It checks restored settings, photos and crops, photo editing, the no-WebGL fallback
+and a real 3MF model, with no cross-engine screenshot comparison. Photo restoration
+uses fresh persistent profiles because Playwright's temporary WebKit contexts cannot
+store photo Blobs in IndexedDB.
 
 ## The core features and their tests
 
@@ -76,7 +84,7 @@ Chrome on the Android emulator:
 adb forward tcp:9222 localabstract:chrome_devtools_remote
 adb reverse tcp:4173 tcp:4173   # the app must be reachable on the device
 npm run preview -- --port 4173 --strictPort &
-E2E_CDP_ENDPOINT=http://localhost:9222 npx playwright test -c test/e2e/playwright.config.ts --workers=1
+E2E_CDP_ENDPOINT=http://localhost:9222 npx playwright test -c test/e2e/playwright.config.ts --project=chromium --workers=1
 ```
 
 In this CDP mode the external Chrome has one shared profile, so the suite clears
@@ -92,4 +100,6 @@ developer machines do not need any of this.
 ## CI
 
 `.github/workflows/pages.yml` installs Chromium and runs `npm run test:e2e` after
-the unit tests and the build, so a broken core feature blocks the deployment.
+the unit tests and the build, so a broken core feature blocks the deployment. It
+then installs Firefox and WebKit and runs `npm run test:e2e:smoke`. The functional
+smoke checks block deployment too; engine-specific rendering pixels are not compared.
