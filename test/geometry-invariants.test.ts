@@ -11,10 +11,13 @@
 //   GEOMETRY_CASES   random cases per shape (default 3)
 //   GEOMETRY_RES     lithophane grid spacing in mm (default 1.5, coarser than the app's 0.6
 //                    preview to keep CI fast; the meshing is the same at any spacing)
-//   GEOMETRY_REPLAY  JSON from a failure report: runs only that case
+//   GEOMETRY_REPLAY  JSON from a failure report: runs only that case, with the grid spacing and
+//                    outer size mode it was found with (both are part of the JSON)
+//   GEOMETRY_REPORT  a file to write every failure, note and known finding to (JSON, with
+//                    seed, settings, messages and replay command each)
 //   GEOMETRY_OUTER   'strict': random settings also fail when the outer size shown in the
 //                    app differs from the parts (otherwise only noted, see run())
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { afterAll, describe, expect, it } from 'vitest';
 import { groupPrintableParts } from '../src/core/printObjects';
 import { allParams, defaultValues, num, sanitize, type ShapeDefinition } from '../src/core/shape';
@@ -130,22 +133,27 @@ interface Case {
   seed: number;
   input: Partial<ParamValues>;
   random?: boolean;
+  /** Lithophane grid spacing and outer size mode: part of the case, so a replay matches. */
+  res: number;
+  strictOuter: boolean;
 }
 
 function cases(): Case[] {
   const replay = process.env.GEOMETRY_REPLAY;
   if (replay) {
-    const j = JSON.parse(replay) as { shape: string; seed: number; values: Partial<ParamValues>; random?: boolean };
+    const j = JSON.parse(replay) as { shape: string; seed: number; values: Partial<ParamValues>; random?: boolean; res?: number; strict?: boolean };
     const shape = shapes.find((s) => s.id === j.shape);
     if (!shape) throw new Error(`GEOMETRY_REPLAY: no shape ${j.shape}`);
-    return [{ shape, name: `${shape.id} replay (seed ${j.seed})`, seed: j.seed, input: j.values, random: j.random }];
+    // (strict mode from either the payload or the environment)
+    return [{ shape, name: `${shape.id} replay (seed ${j.seed})`, seed: j.seed, input: j.values, random: j.random, res: j.res ?? RES, strictOuter: !!j.strict || STRICT_OUTER }];
   }
-  return shapes.flatMap((shape) => [
-    { shape, name: `${shape.id} defaults`, seed: caseSeed(BASE_SEED, shape.id, -1), input: {} },
-    ...(shape.presets ?? []).map((pr, i) => ({ shape, name: `${shape.id} preset ${pr.id}`, seed: caseSeed(BASE_SEED, shape.id, -2 - i), input: { ...pr.values } })),
+  const opts = { res: RES, strictOuter: STRICT_OUTER };
+  return shapes.flatMap((shape): Case[] => [
+    { shape, name: `${shape.id} defaults`, seed: caseSeed(BASE_SEED, shape.id, -1), input: {}, ...opts },
+    ...(shape.presets ?? []).map((pr, i) => ({ shape, name: `${shape.id} preset ${pr.id}`, seed: caseSeed(BASE_SEED, shape.id, -2 - i), input: { ...pr.values }, ...opts })),
     ...Array.from({ length: RANDOM_CASES }, (_, i) => {
       const seed = caseSeed(BASE_SEED, shape.id, i);
-      return { shape, name: `${shape.id} random ${i + 1} (seed ${seed})`, seed, input: randomSettings(shape, seed), random: true };
+      return { shape, name: `${shape.id} random ${i + 1} (seed ${seed})`, seed, input: randomSettings(shape, seed), random: true, ...opts };
     }),
   ]);
 }
@@ -200,7 +208,13 @@ function meshIntegrity(part: PartOutput, fail: (msg: string) => void): void {
 function topology(k: Kernel, parts: PartOutput[], fail: (msg: string) => void): void {
   for (const part of parts)
     withScope(() => {
-      const m = new k.Manifold(new k.wasm.Mesh({ numProp: 3, vertProperties: part.mesh.positions, triVerts: part.mesh.indices }));
+      // Manifold refuses a mesh that is not closed outright (it throws "Not manifold")
+      let m: InstanceType<Kernel['Manifold']>;
+      try {
+        m = new k.Manifold(new k.wasm.Mesh({ numProp: 3, vertProperties: part.mesh.positions, triVerts: part.mesh.indices }));
+      } catch (e) {
+        return fail(`${part.id}: not a closed manifold (${e instanceof Error ? e.message : String(e)}, ${part.mesh.indices.length / 3} triangles)`);
+      }
       const status = m.status();
       if (status !== 'NoError') return fail(`${part.id}: not a closed manifold (${status}, ${part.mesh.indices.length / 3} triangles)`);
       const v = m.volume();
@@ -214,6 +228,71 @@ function solidOnlyLithophanes(groups: Map<string, PartOutput[]>, fail: (msg: str
     if (parts.some((x) => x.relief)) continue;
     const solid = parts.find((x) => x.slicer?.sparse_infill_density);
     if (solid) fail(`${key}: not a lithophane, but sets sparse_infill_density ${solid.slicer!.sparse_infill_density} (on ${solid.id})`);
+  }
+}
+
+/**
+ * Every slot with a picture of its own gets a printable lithophane with triangles: nothing in
+ * the build may drop it or leave it empty (other parts would still make the lamp printable).
+ * A slot whose picture goes into another slot's relief (`pictureOf`, a ball's back) has none.
+ */
+function lithosPresent(r: BuildResult, fail: (msg: string) => void): void {
+  for (const slot of r.slots) {
+    if (slot.pictureOf) continue;
+    const part = r.parts.find((x) => x.id === `litho-${slot.id}`);
+    if (!part) fail(`litho-${slot.id}: missing, the slot ${slot.id} has a photo`);
+    else if (part.preview) fail(`litho-${slot.id}: marked preview only, so it would not be printed`);
+    else if (!part.mesh.indices.length) fail(`litho-${slot.id}: no triangles`);
+  }
+}
+
+/**
+ * The parts each shape's builder makes in a mode, besides the photos' lithophanes: the lamp is
+ * not complete without them. Text, support fins and colour layers are optional and not listed.
+ * A power tray comes with every lamp that has a base for it, whatever its light.
+ */
+const STRUCTURE: Record<string, (p: ParamValues) => string[]> = {
+  box: (p) => ['body', 'lid', ...(p.powerBase ? ['power'] : [])],
+  polygon: (p) => ['body', 'lid', ...(p.powerBase ? ['power'] : [])],
+  panel: (p) => {
+    const tray = p.powerBase ? ['power'] : [];
+    if (p.lighting === 'box') return ['base', 'hood', ...tray];
+    if (p.lighting === 'stand') return ['base', 'holder', ...tray];
+    if (p.lighting === 'frame') return ['frame', 'back', ...(p.frameFoot ? ['foot'] : [])];
+    return p.loop ? ['loop', ...(p.loopHook ? ['hook'] : [])] : [];
+  },
+  cylinder: (p) => [...(p.lighting === 'base' ? ['base', ...(p.powerBase ? ['power'] : [])] : []), ...(p.topRing ? ['ring'] : [])],
+  arc: (p) => (p.lighting === 'stand' ? ['base', 'holder'] : p.lighting === 'base' ? ['base', ...(p.powerBase ? ['power'] : [])] : ['feet']),
+  shade: (p) => {
+    if (p.mount === 'pendant') return p.spider === 'joined' ? ['spider'] : ['lip', 'spider'];
+    if (p.mount === 'foot') return ['spider', ...(p.spiderEdge === 'top' ? ['lip'] : [])];
+    return ['base', ...(p.powerBase && p.tableLamp === 'puck' ? ['power'] : [])];
+  },
+  sphere: (p) => {
+    if (p.mount === 'fairy') return ['neck', 'cap', ...(p.capStyle === 'loop' && p.loopHook ? ['hook'] : [])];
+    return p.mount === 'base' ? ['base', ...(p.powerBase && p.tableLamp === 'puck' ? ['power'] : [])] : [];
+  },
+  tree3d: () => ['base'],
+  ornament: (p) => [
+    ...(p.ornamentStand !== 'none' ? ['base', 'legs', ...(p.powerBase ? ['power'] : [])] : []),
+    ...(p.loop ? ['loop', ...(p.loopHook ? ['hook'] : [])] : []),
+    // a photo face: the gingerbread body round it; standing pictures print in their cradle
+    ...(p.outline === 'gingerbread' && p.ornamentPicture === 'face' ? ['body'] : []),
+    ...(!p.lithoColour ? ['cradle'] : []),
+  ],
+};
+
+/**
+ * Every part the shape needs in this mode is there, printed, with triangles. A pendant spider
+ * that cannot fit is left out with a warning (warn.spiderNoFit), so it may be empty then.
+ */
+function structurePresent(shape: string, p: ParamValues, r: BuildResult, fail: (msg: string) => void): void {
+  const noSpider = r.warnings.some((w) => w.key === 'warn.spiderNoFit');
+  for (const id of STRUCTURE[shape]?.(p) ?? []) {
+    const part = r.parts.find((x) => x.id === id);
+    if (!part) fail(`${id}: missing, the ${shape} needs it with these settings`);
+    else if (part.preview) fail(`${id}: marked preview only, so it would not be printed`);
+    else if (!part.mesh.indices.length && !(id === 'spider' && noSpider)) fail(`${id}: no triangles`);
   }
 }
 
@@ -412,6 +491,9 @@ const REQUESTED: Record<string, (p: ParamValues, r: BuildResult, fail: (msg: str
   },
 };
 
+/** Snowflake ornament size (mm) and the margin (mm) from which its loop is empty on main. */
+const SNOWFLAKE_LOOP_GONE: Record<number, number> = { 30: 4, 50: 6.5, 80: 10 };
+
 /**
  * Differences on main at 0823c18, recorded on LITHO-14 and left for their own fix (this suite
  * only tests). Each is matched by shape, settings and message, so anything else still fails.
@@ -430,18 +512,51 @@ const KNOWN: { finding: string; shape: string; when: (p: ParamValues) => boolean
     when: (p) => p.lighting === 'box' && ['plug', 'plugMagnet'].includes(String(p.lidJoint)) && num(p, 'plugDepth') > num(p, 'baseHeight'),
     message: /^(hood: reaches [\d.]+ mm below the table|outer z: the parts reach \d)/,
   },
+  {
+    finding: 'snowflake ornament: the hanging loop comes out empty when the margin is wide for its size (no warning)',
+    shape: 'ornament',
+    // only the sizes mapped on main (every margin step, any stand and loop hole): the loop is
+    // empty from this margin up and present below it, so every other snowflake must keep its loop
+    when: (p) => p.outline === 'snowflake' && p.loop === true && num(p, 'lithoMargin') >= (SNOWFLAKE_LOOP_GONE[num(p, 'ornamentSize')] ?? Infinity),
+    message: /^loop: no triangles$/,
+  },
 ];
 
-/** Which cases each known finding turned up in, and the random cases' outer size notes (printed at the end). */
-const seenKnown = new Map<string, string[]>();
-const outerNotes: string[] = [];
+/** One observed discrepancy, with what it takes to reproduce it (GEOMETRY_REPORT, and the summary). */
+interface Observation {
+  kind: 'failure' | 'note' | 'known';
+  finding?: string;
+  case: string;
+  shape: string;
+  baseSeed: number;
+  seed: number;
+  res: number;
+  strict: boolean;
+  messages: string[];
+  values: ParamValues;
+  replay: string;
+}
+const observations: Observation[] = [];
+
+function observe(c: Case, kind: Observation['kind'], messages: string[], values: ParamValues, finding?: string): void {
+  observations.push({ kind, finding, case: c.name, shape: c.shape.id, baseSeed: BASE_SEED, seed: c.seed, res: c.res, strict: c.strictOuter, messages, values, replay: replayCommand(c, values, kind === 'note') });
+}
 
 function withoutKnown(c: Case, values: ParamValues, failures: string[]): string[] {
   return failures.filter((f) => {
     const k = KNOWN.find((x) => x.shape.split('|').includes(c.shape.id) && x.message.test(f) && x.when(values));
-    if (k) seenKnown.set(k.finding, [...new Set([...(seenKnown.get(k.finding) ?? []), c.name])]);
+    if (k) observe(c, 'known', [f], values, k.finding);
     return !k;
   });
+}
+
+/**
+ * The command that runs this one case again, from any shell: settings, seed, grid spacing and
+ * outer size mode in the JSON. `strict` makes a noted outer size fail, so the replay shows it.
+ */
+function replayCommand(c: Case, values: ParamValues, strict = false): string {
+  const json = JSON.stringify({ shape: c.shape.id, seed: c.seed, random: c.random, res: c.res, strict: strict || c.strictOuter, values });
+  return `GEOMETRY_REPLAY='${json.replace(/'/g, "'\\''")}' npx vitest run test/geometry-invariants.test.ts`;
 }
 
 // ---------------------------------------------------------------- the suite
@@ -456,36 +571,43 @@ async function run(c: Case): Promise<{ failures: string[]; notes: string[]; valu
     await c.shape.prepare?.(values);
     r = withScope(() => {
       const res = c.shape.build(k, values);
-      addLithophanes(k, res, values, photos(res.slots, values, c.seed), RES);
+      addLithophanes(k, res, values, photos(res.slots, values, c.seed), c.res);
       return res;
     });
   } catch (e) {
     fail(`build threw: ${e instanceof Error ? e.stack ?? e.message : String(e)}`);
     return { failures, notes, values };
   }
-  for (const part of r.parts) meshIntegrity(part, fail);
-  if (failures.length) return { failures, notes, values };
-  const groups = groupPrintableParts(r.parts);
-  if (!groups.size) fail(`nothing printable: parts ${r.parts.map((x) => `${x.id}${x.preview ? ' (preview)' : ''}: ${x.mesh.indices.length / 3} triangles`).join(', ')}`);
-  topology(k, [...groups.values()].flat(), fail);
-  solidOnlyLithophanes(groups, fail);
-  lithoInSlot(r, fail);
-  standsOnTable(r, values, fail);
-  REQUESTED[c.shape.id]?.(values, r, fail);
-  // the outer size differs from the parts in many random settings on main (LITHO-14): checked
-  // for the defaults and presets, only noted for random settings unless GEOMETRY_OUTER=strict
-  outerSize(r, values, c.random && !STRICT_OUTER ? (msg) => void notes.push(msg) : fail);
+  // a check that throws is reported like any failure, with the case's seed and settings
+  try {
+    for (const part of r.parts) meshIntegrity(part, fail);
+    if (failures.length) return { failures, notes, values };
+    // before the empty parts are filtered out: the photos' lithophanes must be there
+    lithosPresent(r, fail);
+    structurePresent(c.shape.id, values, r, fail);
+    const groups = groupPrintableParts(r.parts);
+    if (!groups.size) fail(`nothing printable: parts ${r.parts.map((x) => `${x.id}${x.preview ? ' (preview)' : ''}: ${x.mesh.indices.length / 3} triangles`).join(', ')}`);
+    topology(k, [...groups.values()].flat(), fail);
+    solidOnlyLithophanes(groups, fail);
+    lithoInSlot(r, fail);
+    standsOnTable(r, values, fail);
+    REQUESTED[c.shape.id]?.(values, r, fail);
+    // the outer size differs from the parts in many random settings on main (LITHO-14): checked
+    // for the defaults and presets, only noted for random settings unless GEOMETRY_OUTER=strict
+    outerSize(r, values, c.random && !c.strictOuter ? (msg) => void notes.push(msg) : fail);
+  } catch (e) {
+    fail(`a check threw: ${e instanceof Error ? e.stack ?? e.message : String(e)}`);
+  }
   return { failures: withoutKnown(c, values, failures), notes: withoutKnown(c, values, notes), values };
 }
 
 function report(c: Case, failures: string[], values: ParamValues): string {
-  const replay = JSON.stringify({ shape: c.shape.id, seed: c.seed, random: c.random, values });
   return [
     `geometry invariants failed: ${c.name}`,
-    `  base seed ${BASE_SEED}, case seed ${c.seed}, lithophane grid ${RES} mm`,
+    `  base seed ${BASE_SEED}, case seed ${c.seed}, lithophane grid ${c.res} mm, outer size ${c.strictOuter ? 'strict' : 'noted for random settings'}`,
     ...failures.map((f) => `  - ${f}`),
     `  settings: ${JSON.stringify(values)}`,
-    `  replay: GEOMETRY_REPLAY='${replay}' npx vitest run test/geometry-invariants.test.ts`,
+    `  replay: ${replayCommand(c, values)}`,
   ].join('\n');
 }
 
@@ -495,6 +617,7 @@ describe(`geometry invariants (base seed ${BASE_SEED}, ${RANDOM_CASES} random ca
     const names = new Set(cases().map((c) => c.name));
     for (const s of shapes) {
       expect(REQUESTED[s.id], `size checks for ${s.id}`).toBeDefined();
+      expect(STRUCTURE[s.id], `required parts for ${s.id}`).toBeDefined();
       expect(names.has(`${s.id} defaults`)).toBe(true);
       for (const pr of s.presets ?? []) expect(names.has(`${s.id} preset ${pr.id}`)).toBe(true);
     }
@@ -507,8 +630,9 @@ describe(`geometry invariants (base seed ${BASE_SEED}, ${RANDOM_CASES} random ca
   for (const c of cases())
     it(c.name, async () => {
       const { failures, notes, values } = await run(c);
-      if (notes.length) outerNotes.push(`  - ${c.name}: ${notes.join('; ')}`);
+      if (notes.length) observe(c, 'note', notes, values);
       if (failures.length) {
+        observe(c, 'failure', failures, values);
         const msg = report(c, failures, values);
         console.error(msg);
         expect.fail(msg);
@@ -516,8 +640,13 @@ describe(`geometry invariants (base seed ${BASE_SEED}, ${RANDOM_CASES} random ca
     });
 
   afterAll(() => {
-    if (outerNotes.length) console.info(['outer size differs from the parts (noted, not counted; GEOMETRY_OUTER=strict to fail):', ...outerNotes].join('\n'));
-    if (seenKnown.size)
-      console.info(['known findings (LITHO-14), not counted as failures:', ...[...seenKnown].map(([f, names]) => `  - ${f}: ${names.join(', ')}`)].join('\n'));
+    const notes = observations.filter((o) => o.kind === 'note');
+    const known = observations.filter((o) => o.kind === 'known');
+    const line = (o: Observation) => `  - ${o.case}: ${o.messages.join('; ')}\n    settings: ${JSON.stringify(o.values)}\n    replay: ${o.replay}`;
+    if (notes.length) console.info(['outer size differs from the parts (noted, not counted; GEOMETRY_OUTER=strict to fail):', ...notes.map(line)].join('\n'));
+    const findings = [...new Set(known.map((o) => o.finding))];
+    if (findings.length)
+      console.info(['known findings (LITHO-14), not counted as failures:', ...findings.flatMap((f) => [`  ${f}:`, ...known.filter((o) => o.finding === f).map(line)])].join('\n'));
+    if (process.env.GEOMETRY_REPORT) writeFileSync(process.env.GEOMETRY_REPORT, JSON.stringify(observations, null, 1) + '\n');
   });
 });
