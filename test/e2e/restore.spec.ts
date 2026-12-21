@@ -1,5 +1,5 @@
 // Core feature: settings come back, from a share link's hash and after a reload.
-import { expect, freshPage, test } from './fixtures';
+import { expect, freshPage, test, type Page } from './fixtures';
 import { blockExternals, built, open, setNumber } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -27,6 +27,39 @@ test('settings come back after a reload without the link', async ({ page }) => {
   await open(page, '/');
   await built(page);
   await expect(page.locator('#p-panelWidth')).toHaveValue('200');
+});
+
+/** Stop this document's timers, so the page always goes away before a delayed save. */
+async function stopTimers(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.setTimeout = (() => 0) as unknown as typeof window.setTimeout;
+  });
+}
+
+test('a setting changed right before leaving the page is kept', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await stopTimers(page);
+  const width = page.locator('#p-panelWidth');
+  await width.fill('200');
+  await width.press('Enter');
+
+  await open(page, '/');
+  await built(page);
+  await expect(width).toHaveValue('200');
+});
+
+test('a text typed right before leaving the page is kept', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  const text = page.locator('#p-baseText');
+  await text.evaluate((el) => { el.closest('details')!.open = true; });
+  await stopTimers(page);
+  await text.fill('Ada');
+
+  await open(page, '/');
+  await built(page);
+  await expect(text).toHaveValue('Ada');
 });
 
 test('a default share link wins over the recipient\'s saved settings', async ({ page, browser, context }) => {

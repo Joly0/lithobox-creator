@@ -56,6 +56,18 @@ afterEach(() => {
 });
 
 describe('preview scheduling', () => {
+  it('saves an edit still waiting when the page goes away, and only then', async () => {
+    const { preview, design, sent } = setup();
+    preview.flush();
+    expect(design.writeHash).toHaveBeenCalledOnce();
+    // a page that comes back from the browser's cache still builds the edit
+    await advance(30);
+    expect(sent).toHaveLength(1);
+    design.writeHash.mockClear();
+    preview.flush();
+    expect(design.writeHash).not.toHaveBeenCalled();
+  });
+
   it('debounces the address and coarse build together, then refines 500 ms after sampling', async () => {
     const { preview, design, view, sent, complete } = setup();
     const grids = delayedGrids();

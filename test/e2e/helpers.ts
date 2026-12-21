@@ -31,17 +31,25 @@ export async function built(page: Page, timeout = 120_000): Promise<void> {
     .toMatch(/\b(in|en) \d+ ms/i);
 }
 
-/** Clear the status line, so `built` waits for the next build instead of the last one. */
-export async function armBuild(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const s = document.getElementById('status');
-    if (s) {
-      s.textContent = '';
-      s.className = 'status';
-    }
-    const e = document.getElementById('statusError');
-    if (e) e.textContent = '';
-  });
+/**
+ * Clear the status line, so `built` waits for the next build instead of the last one.
+ * With a control's id, clear it when that control changes, just before the app sees the event:
+ * an older build can still finish until then, and the app ignores it from then on.
+ */
+export async function armBuild(page: Page, changeOf?: string): Promise<void> {
+  await page.evaluate((id) => {
+    const clear = () => {
+      const s = document.getElementById('status');
+      if (s) {
+        s.textContent = '';
+        s.className = 'status';
+      }
+      const e = document.getElementById('statusError');
+      if (e) e.textContent = '';
+    };
+    if (id) document.getElementById(id)!.addEventListener('change', clear, { capture: true, once: true });
+    else clear();
+  }, changeOf);
 }
 
 /** Open the pictures step and load the built-in sample pictures. */
@@ -124,7 +132,7 @@ export async function download(
 /** Set a number setting and wait for the rebuild it triggers. */
 export async function setNumber(page: Page, key: string, value: number): Promise<void> {
   const input = page.locator(`#p-${key}`);
-  await armBuild(page);
+  await armBuild(page, `p-${key}`);
   await input.fill(String(value));
   await input.press('Enter');
   await built(page);
