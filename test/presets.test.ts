@@ -8,6 +8,7 @@ import type { BoxValues } from '../src/shapes/box/params';
 import type { CylinderValues } from '../src/shapes/cylinder/params';
 import type { OrnamentValues } from '../src/shapes/ornament';
 import type { PanelValues } from '../src/shapes/panel/params';
+import type { ShadeValues } from '../src/shapes/shade/params';
 import { hashFor, readHash } from '../src/ui/hash';
 
 function checkRestoration(id: string, preset: string, malformed: ParamValues, expected: ParamValues) {
@@ -120,5 +121,23 @@ describe('panel presets', () => {
     'landscape',
     { panelWidth: '180', panelHeight: 999, lighting: 'frame' },
     { panelWidth: 150, panelHeight: 300, lighting: 'frame' },
+  );
+});
+
+describe('shade presets', () => {
+  it('checks keys, dimensions, shade profiles and sockets', () => {
+    type Values = Partial<ShadeValues>;
+    expectTypeOf<'bottomDiamter'>().not.toExtend<keyof Values>();
+    expectTypeOf<{ topDiameter: '90' }>().not.toExtend<Values>();
+    expectTypeOf<{ shadeShape: 'sphere' }>().not.toExtend<Values>();
+    expectTypeOf<{ socket: 'e12' }>().not.toExtend<Values>();
+    expectTypeOf<ShadeValues['socket']>().toEqualTypeOf<'e14' | 'e27'>();
+  });
+
+  checkRestoration(
+    'shade',
+    'small',
+    { shadeShape: 'sphere', topDiameter: '90', bottomDiameter: 999, panelHeight: 190, socket: 'e12' },
+    { shadeShape: 'cone', topDiameter: 120, bottomDiameter: 300, panelHeight: 190, socket: 'e27' },
   );
 });

@@ -8,13 +8,13 @@
 //
 // Model space: millimetres, Z up, the shade's axis on x = y = 0, standing on z = 0 (a pendant
 // drawn as if it stood), the picture's middle facing -Y.
-import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
+import { bool, num, round, type ShapeDefinition, type ShapePreset, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { box, cylinder, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
 import { ensureFont } from '../../geometry/text';
 import { annulus, applyFrontText, bulbShape, cableCuts, cableSlot, type CableSlot, curvedText, DRUM_WALL, lampCuts, puckLamp, roundSlotMatrix, SOCKET_PLATE, socketDrumCuts, seatDiameter } from '../common/base';
 import { PILLAR, powerFit, POWER_LEDGE, POWER_LIMITS, POWER_WARNS, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo, roundTray } from '../common/power';
-import { cone, foot, footTop, pendant, shadeGroups, table, tablePuck, tableSocket } from './params';
+import { cone, foot, footTop, pendant, shadeGroups, type ShadeValues, table, tablePuck, tableSocket } from './params';
 
 const COLORS = { base: '#c9ccd3', power: '#9aa3b5', spider: '#e9a23b', litho: '#f4ead7', panel: '#fff4dc', lamp: '#8fb7ff', text: '#3b4150' };
 
@@ -220,7 +220,7 @@ export const shadeShape: ShapeDefinition = {
     { id: 'small', values: { shadeShape: 'cone', topDiameter: 90, bottomDiameter: 130, panelHeight: 110, socket: 'e14' } },
     { id: 'medium', values: { shadeShape: 'cone', topDiameter: 120, bottomDiameter: 180, panelHeight: 150, socket: 'e27' } },
     { id: 'cylinder', values: { shadeShape: 'cylinder', topDiameter: 160, panelHeight: 160, socket: 'e27' } },
-  ],
+  ] satisfies ShapePreset<ShadeValues>[],
   validate: (p) => shadeLayout(p).warnings,
   limits: [
     ...POWER_LIMITS,
