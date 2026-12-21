@@ -37,6 +37,13 @@ export const CHANGES: ChangeDay[] = [
         es: 'En algunos navegadores, al volver a la página ya no se activa sola la vista previa de impresión ni se separan las piezas.',
         it: 'In alcuni browser, tornando alla pagina non si attiva più da sola l’anteprima di stampa e i pezzi non si separano più.',
       },
+      {
+        en: 'If you change the crop of a saved photo and reload the page right away, the crop now stays in place in more browsers.',
+        de: 'Wenn du den Ausschnitt eines gespeicherten Fotos änderst und die Seite sofort neu lädst, bleibt er jetzt in mehr Browsern erhalten.',
+        fr: 'Si tu modifies le cadrage d’une photo enregistrée et recharges la page aussitôt, il est maintenant conservé dans davantage de navigateurs.',
+        es: 'Si cambias el recorte de una foto guardada y vuelves a cargar la página enseguida, ahora se conserva en más navegadores.',
+        it: 'Se modifichi il ritaglio di una foto salvata e ricarichi subito la pagina, ora il ritaglio resta al suo posto in più browser.',
+      },
     ],
   },
   {
