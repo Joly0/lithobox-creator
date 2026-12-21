@@ -103,3 +103,9 @@ developer machines do not need any of this.
 the unit tests and the build, so a broken core feature blocks the deployment. It
 then installs Firefox and WebKit and runs `npm run test:e2e:smoke`. The functional
 smoke checks block deployment too; engine-specific rendering pixels are not compared.
+
+GitHub Actions runs Chromium with two workers so software rendering leaves CPU
+time for the page to respond. Local Chromium runs still use four workers.
+If a browser test fails, download `playwright-traces-<attempt>` from the workflow
+run within seven days. Extract the artifact and open the failing test's trace
+with `npx playwright show-trace path/to/trace.zip`.
