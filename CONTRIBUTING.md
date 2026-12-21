@@ -144,6 +144,7 @@ retry works.
 ## Regression checklist
 
 Install Playwright's Chromium with `npx playwright install chromium` if needed.
+For the Firefox and WebKit smoke checks, run `npx playwright install firefox webkit`.
 The handoff test needs the frozen `classic` tag built after the main site.
 
 ```sh
@@ -152,7 +153,13 @@ npm test
 npm run build
 sh scripts/build-classic.sh
 npm run test:e2e
+npm run test:e2e:smoke
 ```
+
+The smoke command runs four functional checks on each additional engine: reload
+restoration, photo crop editing, the no-WebGL fallback and a real 3MF download.
+It does not compare rendering pixels across engines. The regular `test:e2e`
+command remains the full Chromium suite and does not run the smoke projects.
 
 - [ ] Check fresh and returning profiles, old links, aliases, presets, saved
       settings, IndexedDB v1 and the switch from `/classic/`. Stage changes to
