@@ -14,8 +14,8 @@
     "test:e2e:smoke": "playwright test -c test/e2e/playwright.config.ts --project=firefox-smoke --project=webkit-smoke --workers=2",
     "typecheck": "tsc --noEmit",
     "render:shapes": "node scripts/render-shapes.ts",
-    "format:check": "prettier --config scripts/prettier.mjs --check src/ui/feedback.ts",
-    "lint": "oxlint --config scripts/oxlint.jsonc --type-aware src/ui/feedback.ts"
+    "format:check": "node scripts/check-source.mjs prettier --check",
+    "lint": "node scripts/check-source.mjs oxlint"
   },
   "dependencies": {
     "manifold-3d": "3.5.5",

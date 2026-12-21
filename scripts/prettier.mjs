@@ -1,10 +1,10 @@
-// Layout for the feedback pilot. Load explicitly so editors leave other files alone.
+// Load explicitly for the source files listed in scripts/check-source.mjs.
 export default {
   // Indent each level by two spaces. Larger values make nested code wider.
   // Change this together with the project's indentation convention.
   tabWidth: 2,
   // Prefer a line break around 120 columns. Lower values wrap sooner.
-  // Adjust only after reviewing the diff on the files in the pilot.
+  // Adjust only after reviewing the diff on the checked files.
   printWidth: 120,
 
   // Punctuation
