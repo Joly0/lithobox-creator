@@ -503,6 +503,11 @@ async function christmasCard(browser: Browser, card: (typeof CHRISTMAS_CARDS)[nu
   }
 }
 
+/** The file name prefixes the scaled copies of the named shapes (or `christmas`) start with; none named means all. */
+function scaledPrefixes(wanted: string[]): string[] {
+  return wanted.map((name) => (name === 'christmas' ? 'christmas-' : `${SHAPES.find((x) => x.id === name)!.slug}-`));
+}
+
 /**
  * Write the SCALED copies of every checked-in original (of the shapes asked for, or all), by
  * drawing it smaller on a canvas with the browser's high quality filter: no JPEG decoder in Node.
@@ -513,7 +518,7 @@ async function scaledCopies(browser: Browser, only: string[]): Promise<void> {
     for (const file of readdirSync(outDir).sort()) {
       for (const rule of SCALED) {
         if (!file.endsWith(rule.from)) continue;
-        if (only.length && !only.some((id) => file.includes(id))) continue;
+        if (only.length && !only.some((prefix) => file.startsWith(prefix))) continue;
         const source = readFileSync(resolve(outDir, file)).toString('base64');
         const data = await page.evaluate(
           async ({ source, w }) => {
@@ -544,6 +549,9 @@ async function main(): Promise<void> {
   if (!existsSync(resolve(root, 'dist/index.html')))
     throw new Error('no build found in dist/: run npm run build first');
   const wanted = process.argv.slice(2);
+  // unknown names fail before anything is written
+  const unknown = wanted.filter((name) => name !== 'christmas' && !SHAPES.some((x) => x.id === name));
+  if (unknown.length) throw new Error(`no shape matches ${unknown.join(', ')}`);
   // RENDER_KINDS=scaled only rewrites the smaller copies: no 3D page is opened for them
   const renders = ['share', 'gallery', 'gallery-small', 'card', 'print', 'ui'].some(kindWanted);
   const shapes = !renders ? [] : wanted.length ? SHAPES.filter((s) => wanted.includes(s.id)) : SHAPES;
@@ -674,7 +682,7 @@ async function main(): Promise<void> {
       }
       if (christmas) for (const card of CHRISTMAS_CARDS) await christmasCard(browser, card);
       // after the originals: the smaller copies come from what is on disk now
-      if (kindWanted('scaled')) await scaledCopies(browser, wanted.length ? shapes.map((s) => s.slug).concat(christmas ? ['christmas-'] : []) : []);
+      if (kindWanted('scaled')) await scaledCopies(browser, scaledPrefixes(wanted));
     } finally {
       await browser.close();
     }

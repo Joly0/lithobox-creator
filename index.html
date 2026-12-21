@@ -100,7 +100,7 @@
         // test/season.test.ts fails when they differ.
         var christmasCards = ['christmas-bauble', 'christmas-star', 'christmas-tree', 'christmas-bell', 'christmas-snowflake', 'christmas-gingerbread', 'christmas-tree3d', 'christmas-house'];
         var shapeCards = ['lithophane-box', 'lithophane-frame', 'lithophane-cylinder-lamp', 'lithophane-arc', 'lithophane-polygon-lamp', 'lithophane-lampshade', 'lithophane-ball-lamp', 'lithophane-ornament'];
-        var cardSizes = '(max-width: 599px) 52px, (max-width: 1023px) 72px, (max-width: 1179px) and (orientation: portrait) 72px, 84px';
+        var cardSizes = '(max-width: 599px) 52px, (any-pointer: coarse) and (max-height: 500px) 52px, (max-width: 1023px) 72px, (max-width: 1179px) and (orientation: portrait) 72px, 84px';
         var cards = season ? christmasCards.concat(shapeCards) : shapeCards;
         for (var i = 0; i < cards.length; i++) {
           var link = document.createElement('link');
