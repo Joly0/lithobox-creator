@@ -418,7 +418,7 @@
   "slot.top": "Arriba",
   "litho.part": "Litofanía {slot}",
   "litho.fins": "Soportes {slot}",
-  "warn.finsMerged": "Los soportes solo se desprenden limpiamente con el 3MF para Bambu Studio / Orca. En STL y 3MF sencillo van unidos a la litofanía y el laminador los funde con ella.",
+  "warn.finsMerged": "Los soportes ahora se desprenden limpiamente con cualquier exportación. En STL y 3MF sencillo, pon a 0 la compensación de contorno XY (expansión horizontal) de las litofanías en tu laminador, o los soportes se funden con ellas. El 3MF para Bambu Studio / Orca lo ajusta solo.",
   "litho.cyan": "Color cian {slot}",
   "litho.magenta": "Color magenta {slot}",
   "litho.yellow": "Color amarillo {slot}",

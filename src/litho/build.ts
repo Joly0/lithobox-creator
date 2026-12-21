@@ -4,7 +4,7 @@ import type { BuildResult, PanelSlot, ParamValues, PartOutput, Vec3 } from '../c
 import { prism, toMeshData, type Kernel } from '../geometry/kernel';
 import { BASE, colourMap, compensate, DEFAULT_FILAMENTS, LAYER, separator, type ColourMap, type RGB } from './colour';
 import { heightMap, outlinePoints, panelMesh, profileAt, wrapMesh, type Luminance, type PanelSpec } from './mesh';
-import { arcFins, supportFins } from './supports';
+import { arcFins, FIN_GAP, supportFins } from './supports';
 
 /** Grid spacing per quality setting (mm); the live preview always uses PREVIEW_RES. */
 export const QUALITY_RES: Record<string, number> = { draft: 0.5, normal: 0.3, fine: 0.2 };
@@ -218,8 +218,8 @@ export function addLithophanes(k: Kernel, r: BuildResult, p: ParamValues, pictur
       // no slicer supports: inside a ball or a cylinder they could never come out, and flat
       // panels get the app's own breakaway fins
       slicer: colour
-        ? { sparse_infill_density: '100%', layer_height: String(LAYER), brim_type: 'outer_only', brim_width: '5', enable_support: '0' }
-        : { sparse_infill_density: '100%', brim_type: 'no_brim', enable_support: '0' },
+        ? { sparse_infill_density: '100%', xy_contour_compensation: '0', layer_height: String(LAYER), brim_type: 'outer_only', brim_width: '5', enable_support: '0' }
+        : { sparse_infill_density: '100%', xy_contour_compensation: '0', brim_type: 'no_brim', enable_support: '0' },
     };
     r.parts = r.parts.filter((x) => x.id !== `panel-${slot.id}`);
     const grid: [number, number] = slot.wrap && !slot.wrap.open ? [hm.cols - 1, hm.rows] : [hm.cols, hm.rows];
@@ -242,8 +242,8 @@ export function addLithophanes(k: Kernel, r: BuildResult, p: ParamValues, pictur
       }
     }
     if (p.lithoSupports && !o && !colour && !(slot.wrap && !slot.wrap.open)) {
-      const fins = slot.wrap ? arcFins(k, spec, size) : supportFins(k, spec, size);
-      r.parts.push({ ...base, id: `${id}-fins`, mesh: toMeshData(fins), color: '#8fb7ff', printOnly: true });
+      const fins = (gap: number) => toMeshData(slot.wrap ? arcFins(k, spec, size, gap) : supportFins(k, spec, size, gap));
+      r.parts.push({ ...base, id: `${id}-fins`, mesh: fins(FIN_GAP.joined), partMesh: fins(FIN_GAP.part), color: '#8fb7ff', printOnly: true });
     }
   }
 }

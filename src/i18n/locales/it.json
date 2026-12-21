@@ -418,7 +418,7 @@
   "slot.top": "Sopra",
   "litho.part": "Litofania {slot}",
   "litho.fins": "Supporti {slot}",
-  "warn.finsMerged": "I supporti si staccano in modo pulito solo con il 3MF per Bambu Studio / Orca. In STL e 3MF semplice sono uniti alla litofania e lo slicer li fonde con essa.",
+  "warn.finsMerged": "Ora i supporti si staccano in modo pulito con qualsiasi esportazione. Per STL e 3MF semplice, imposta a 0 la compensazione del contorno XY (espansione orizzontale) delle litofanie nello slicer, altrimenti i supporti si fondono con esse. Il 3MF per Bambu Studio / Orca lo imposta da sé.",
   "litho.cyan": "Colore ciano {slot}",
   "litho.magenta": "Colore magenta {slot}",
   "litho.yellow": "Colore giallo {slot}",

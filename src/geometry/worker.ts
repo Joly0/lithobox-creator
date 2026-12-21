@@ -46,7 +46,7 @@ self.onmessage = async (ev: MessageEvent<BuildRequest>) => {
     // what the 3D view draws of each relief, worked out here so the page does not stall on it
     for (const p of result.parts) if (p.relief) p.view = reliefView(p);
     // (a relief small enough for one GPU buffer shares its mesh's buffers: each listed once)
-    const transfer = [...new Set(result.parts.flatMap((p) => [p.mesh.positions, p.mesh.indices, ...(p.mesh.local ? [p.mesh.local] : []), ...(p.view?.pieces.flatMap((c) => [c.indices, c.position, c.normal, c.plocal, c.thick]) ?? [])].map((a) => a.buffer)))];
+    const transfer = [...new Set(result.parts.flatMap((p) => [p.mesh.positions, p.mesh.indices, ...(p.partMesh ? [p.partMesh.positions, p.partMesh.indices] : []), ...(p.mesh.local ? [p.mesh.local] : []), ...(p.view?.pieces.flatMap((c) => [c.indices, c.position, c.normal, c.plocal, c.thick]) ?? [])].map((a) => a.buffer)))];
     const msg: BuildResponse = { id, ok: true, result, ms: performance.now() - t0 };
     (self as unknown as Worker).postMessage(msg, transfer);
   } catch (e) {

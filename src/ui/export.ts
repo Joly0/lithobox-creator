@@ -12,14 +12,15 @@ import { offerRating } from './rating';
 export type PartName = (id: string) => string;
 
 /** Printable parts grouped into slicer objects (volumes of one object stay together). */
-export function printObjects(r: BuildResult, partName: PartName): (PrintObject & { ids: string[] })[] {
+export function printObjects(r: BuildResult, partName: PartName, separate = false): (PrintObject & { ids: string[] })[] {
   return [...groupPrintableParts(r.parts)].map(([key, parts]) => {
-    const pos = orientGroup(parts.map((p) => p.mesh), parts[0].printRotation);
+    const meshes = parts.map((p) => (separate && p.partMesh) || p.mesh);
+    const pos = orientGroup(meshes, parts[0].printRotation);
     return {
       name: partName(key),
       ids: parts.map((p) => p.id),
       settings: Object.assign({}, ...parts.map((p) => p.slicer ?? {})),
-      volumes: parts.map((p, i) => ({ name: partName(p.id), positions: pos[i], indices: p.mesh.indices, extruder: p.extruder })),
+      volumes: parts.map((p, i) => ({ name: partName(p.id), positions: pos[i], indices: meshes[i].indices, extruder: p.extruder })),
     };
   });
 }
@@ -138,7 +139,7 @@ export function wireExports(snapshot: () => Promise<ExportContext | null>, butto
 
   buttons.bambu.addEventListener('click', () =>
     run(async (ctx, r) => {
-      const objects = printObjects(r, ctx.partName);
+      const objects = printObjects(r, ctx.partName, true);
       const profile = ctx.profile;
       if (profile) fitFilaments(objects, profile);
       save(await toBambu3mf(objects, { title: ctx.title, bed: profile?.bed ?? ctx.bed, profile: profile ?? undefined }), `${ctx.baseName}.3mf`);

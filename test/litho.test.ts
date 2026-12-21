@@ -4,7 +4,7 @@ import { toStl } from '../src/export/stl';
 import { bounds } from '../src/export/transform';
 import { loadKernel, withScope } from '../src/geometry/kernel';
 import { heightMap, panelMesh, type Luminance, type PanelSpec } from '../src/litho/mesh';
-import { supportFins } from '../src/litho/supports';
+import { FIN_GAP, supportFins } from '../src/litho/supports';
 import { orientGroup } from '../src/export/transform';
 import { toMeshData } from '../src/geometry/kernel';
 
@@ -75,6 +75,11 @@ describe('lithophane mesh', () => {
       if (z < 1.6 + 0.5) expect(x).toBeGreaterThanOrEqual(78 - 0.8 - 1e-4);
     }
     expect(closest).toBeCloseTo(1.61, 5);
+    // in one mesh with the panel (STL) they stand further off, beyond the slicer's gap closing
+    const joined = withScope(() => toMeshData(supportFins(k, spec, 'normal', FIN_GAP.joined)));
+    let near = Infinity;
+    for (let i = 2; i < joined.positions.length; i += 3) near = Math.min(near, Math.abs(joined.positions[i]));
+    expect(near).toBeCloseTo(1.75, 5);
     if (process.env.EXPORT_DIR) {
       const panel = panelMesh(spec, heightMap(spec, testPicture(200, 200)));
       const [p, f] = orientGroup([panel, fins], [90, 0, 0]);

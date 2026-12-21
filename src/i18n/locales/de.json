@@ -418,7 +418,7 @@
   "slot.top": "Oben",
   "litho.part": "Lithophanie {slot}",
   "litho.fins": "Stützen {slot}",
-  "warn.finsMerged": "Die Stützen brechen nur beim 3MF für Bambu Studio / Orca sauber ab. In STL und einfachem 3MF hängen sie an der Lithophanie, und der Slicer verschmilzt sie damit.",
+  "warn.finsMerged": "Die Stützen brechen jetzt bei jedem Export sauber ab. Stelle für STL und einfaches 3MF im Slicer die XY-Konturkompensation (horizontale Erweiterung) der Lithophanien auf 0, sonst verschmelzen die Stützen damit. Das 3MF für Bambu Studio / Orca stellt das selbst ein.",
   "litho.cyan": "Farbe Cyan {slot}",
   "litho.magenta": "Farbe Magenta {slot}",
   "litho.yellow": "Farbe Gelb {slot}",

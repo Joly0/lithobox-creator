@@ -118,6 +118,8 @@ export interface PartOutput {
   matrix?: number[];
   /** Only needed for printing (support fins): exported, not shown in the assembled preview. */
   printOnly?: boolean;
+  /** Used instead of `mesh` where the part stays a part of its own in the slicer (the slicer 3MF). */
+  partMesh?: MeshData;
   /** For the preview lamp: where its light comes from (default: centre, 4 mm below its top). */
   light?: Vec3;
   /** Smooth relief surface: no outlines, plain vertex normals (lithophanes). */

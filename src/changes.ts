@@ -14,6 +14,25 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-21',
+    items: [
+      {
+        en: 'Support fins now break off cleanly from STL and Plain 3MF files too: there they stand a little further off the lithophane. Set XY contour compensation to 0 for the lithophanes in your slicer.',
+        de: 'Die Stützen brechen jetzt auch bei STL und einfachem 3MF sauber ab: Dort stehen sie etwas weiter von der Lithophanie ab. Stell im Slicer die XY-Konturkompensation der Lithophanien auf 0.',
+        fr: 'Les supports se détachent maintenant proprement aussi des fichiers STL et 3MF simple : ils s’y tiennent un peu plus loin de la lithophanie. Règle la compensation de contour XY des lithophanies sur 0 dans ton slicer.',
+        es: 'Los soportes ahora también se desprenden limpiamente en STL y 3MF sencillo: ahí quedan un poco más separados de la litofanía. Pon a 0 la compensación de contorno XY de las litofanías en tu laminador.',
+        it: 'Ora i supporti si staccano in modo pulito anche dai file STL e 3MF semplice: lì stanno un po’ più lontani dalla litofania. Imposta a 0 la compensazione del contorno XY delle litofanie nello slicer.',
+      },
+      {
+        en: 'In the 3MF for Bambu Studio and OrcaSlicer, lithophanes now print with XY contour compensation 0, so the support fins break off cleanly and the picture keeps its exact thickness.',
+        de: 'Im 3MF für Bambu Studio und OrcaSlicer werden Lithophanien jetzt mit XY-Konturkompensation 0 gedruckt, damit die Stützen sauber abbrechen und das Bild genau seine Dicke behält.',
+        fr: 'Dans le 3MF pour Bambu Studio et OrcaSlicer, les lithophanies s’impriment maintenant avec une compensation de contour XY à 0 : les supports se détachent proprement et l’image garde son épaisseur exacte.',
+        es: 'En el 3MF para Bambu Studio y OrcaSlicer, las litofanías se imprimen ahora con compensación de contorno XY 0, así los soportes se desprenden limpiamente y la imagen conserva su grosor exacto.',
+        it: 'Nel 3MF per Bambu Studio e OrcaSlicer, le litofanie ora si stampano con compensazione del contorno XY a 0: i supporti si staccano in modo pulito e l’immagine mantiene il suo spessore esatto.',
+      },
+    ],
+  },
+  {
     date: '2026-12-18',
     items: [
       {

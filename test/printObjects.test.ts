@@ -119,3 +119,14 @@ it('keeps the first merged volume filename and shared coordinates in the STL zip
   expect(anchor.download).toBe('test-loop.stl');
   expect(new Uint8Array(await (urls.mock.calls[1][0] as Blob).arrayBuffer())).toEqual(files[1]);
 });
+
+it('uses the separate-part fins only where they stay a part of their own', () => {
+  const near = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3, 0, 3, 1, 1, 3, 2]) };
+  const litho = part('litho', 0, { object: 'litho' });
+  const fins = part('litho-fins', 0, { object: 'litho', printOnly: true, partMesh: near });
+  const joined = printObjects(build([litho, fins]), (id) => id)[0];
+  const separate = printObjects(build([litho, fins]), (id) => id, true)[0];
+  expect(joined.volumes[1].indices).toBe(fins.mesh.indices);
+  expect(separate.volumes[1].indices).toBe(near.indices);
+  expect(separate.volumes[0].indices).toBe(litho.mesh.indices);
+});

@@ -9,12 +9,16 @@ import type { PanelSpec } from './mesh';
 
 const FIN = 0.8; // wall thickness; within the 2 mm margin, so it never touches the picture
 /**
- * The fin stands this far off the panel face, as in the reference print. The slicer then gives
- * fin and panel their own walls, which only touch, instead of running the panel's walls through
- * the fin; that is what makes it break off cleanly. Needs the fins as a separate part: in one
- * mesh the slicer's slice_closing_radius (0.049 mm) closes the gap again.
+ * How far the fin stands off the panel face. The slicer then gives fin and panel their own
+ * walls, which only touch, instead of running the panel's walls through the fin; that is what
+ * makes it break off cleanly.
+ * - `part`: the fins as a separate part of the lithophane's object (the slicer 3MF), as in the
+ *   reference print. Holds only with XY contour compensation 0, which that 3MF sets.
+ * - `joined`: fins and panel in one mesh (STL, plain 3MF). The slicer's slice_closing_radius
+ *   (0.049 mm) closes gaps under about 0.1 mm there; printed in PETG, 0.10 fused and 0.12 to
+ *   0.18 broke off cleanly, so 0.15 keeps room for other printers and settings.
  */
-const GAP = 0.01;
+export const FIN_GAP = { part: 0.01, joined: 0.15 };
 const PAD = 0.4; // floor pad thickness (two layers)
 const PAD_GAP = 1.4; // pads stay this far from the panel so they don't fuse to it
 const RIB = [0.8, 2]; // stiffening rib on each fin: thickness, width (pointing inwards)
@@ -41,7 +45,7 @@ export const SUPPORT_SIZES: Record<string, { fin: [number, number]; pad: [number
   large: { fin: [36, 14], pad: [58, 52] },
 };
 
-export function supportFins(k: Kernel, spec: PanelSpec, size = 'normal'): Manifold {
+export function supportFins(k: Kernel, spec: PanelSpec, size = 'normal', gap = FIN_GAP.part): Manifold {
   const { width: W, height: H, thickness: T } = spec;
   const sz = SUPPORT_SIZES[size] ?? SUPPORT_SIZES.normal;
   const s = Math.min(1.5, Math.max(0.5, H / REF_H));
@@ -61,7 +65,7 @@ export function supportFins(k: Kernel, spec: PanelSpec, size = 'normal'): Manifo
     for (const face of [-1, 1]) {
       const x0 = side > 0 ? W / 2 - finW : -W / 2;
       const x1 = x0 + finW;
-      const z0 = face * (T / 2 + GAP);
+      const z0 = face * (T / 2 + gap);
       // (depth from the face, inwards from the fin's inner side, height above the bed) to panel space
       const xIn = side > 0 ? x0 : x1;
       const at = (d: number, i: number, h: number): [number, number, number] => [xIn - side * i, bottom + h, z0 + face * d];
@@ -95,11 +99,11 @@ export function supportFins(k: Kernel, spec: PanelSpec, size = 'normal'): Manifo
  * curve bends away from the floor pads on the inside, so a ring round the curve is kept clear
  * (except at the ends, where the fins hold on).
  */
-export function arcFins(k: Kernel, spec: PanelSpec, size = 'normal'): Manifold {
+export function arcFins(k: Kernel, spec: PanelSpec, size = 'normal', gap = FIN_GAP.part): Manifold {
   const { width: W, height: H, thickness: T } = spec;
   const R = spec.wrapRadius!, rMid = R + T / 2;
   const half = W / 2 / rMid;
-  const flat = supportFins(k, spec, size);
+  const flat = supportFins(k, spec, size, gap);
   const big = W + H + 400;
   const sides = [-1, 1].map((side) => {
     const part = flat.intersect(box(k, [side > 0 ? 0 : -big, -big, -big], [side > 0 ? big : 0, big, big]));

@@ -418,7 +418,7 @@
   "slot.top": "Dessus",
   "litho.part": "Lithophanie {slot}",
   "litho.fins": "Supports {slot}",
-  "warn.finsMerged": "Les supports ne se détachent proprement qu'avec le 3MF pour Bambu Studio / Orca. En STL et en 3MF simple, ils sont joints à la lithophanie et le slicer les y soude.",
+  "warn.finsMerged": "Les supports se détachent désormais proprement quel que soit l'export. En STL et en 3MF simple, réglez la compensation de contour XY (expansion horizontale) des lithophanies sur 0 dans votre slicer, sinon les supports s'y soudent. Le 3MF pour Bambu Studio / Orca le fait de lui-même.",
   "litho.cyan": "Couleur cyan {slot}",
   "litho.magenta": "Couleur magenta {slot}",
   "litho.yellow": "Couleur jaune {slot}",
