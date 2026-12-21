@@ -43,6 +43,13 @@ export const CHANGES: ChangeDay[] = [
         it: 'Se cambi un’impostazione o scrivi un testo e lasci subito la pagina, la modifica è ancora lì alla visita successiva.',
       },
       {
+        en: 'If you click “Try sample pictures” while the first preview is still building, the sample pictures now appear as soon as it finishes. Before, that click did nothing. Your own photos are never replaced.',
+        de: 'Wenn du auf „Probier die Beispielbilder“ klickst, während die erste Vorschau noch berechnet wird, erscheinen die Beispielbilder jetzt, sobald sie fertig ist. Vorher passierte bei diesem Klick nichts. Deine eigenen Fotos werden nie ersetzt.',
+        fr: 'Si tu cliques sur « Essayez des exemples d’images » pendant que le premier aperçu se construit encore, les exemples d’images apparaissent maintenant dès qu’il est terminé. Avant, ce clic ne faisait rien. Tes propres photos ne sont jamais remplacées.',
+        es: 'Si haces clic en «Prueba con imágenes de muestra» mientras la primera vista previa aún se está creando, las imágenes de muestra aparecen ahora en cuanto termina. Antes, ese clic no hacía nada. Tus propias fotos nunca se sustituyen.',
+        it: 'Se fai clic su «Prova le immagini d’esempio» mentre la prima anteprima è ancora in costruzione, le immagini di esempio ora compaiono appena è pronta. Prima quel clic non faceva nulla. Le tue foto non vengono mai sostituite.',
+      },
+      {
         en: 'The little house’s roof now holds on the walls like a lid. It comes with four roof pins: press them into the holes under the roof, and their lower ends go into the corners of the box, with the magnets at their tips.',
         de: 'Das Dach des kleinen Hauses hält jetzt wie ein Deckel auf den Wänden. Dazu gibt es vier Dachstifte: Drück sie in die Löcher unter dem Dach, ihre unteren Enden stecken dann in den Ecken der Box, mit den Magneten an der Spitze.',
         fr: 'Le toit de la petite maison tient maintenant sur les murs comme un couvercle. Il est livré avec quatre goupilles : enfonce-les dans les trous sous le toit, leurs extrémités inférieures entrent dans les coins de la boîte, avec les aimants au bout.',
