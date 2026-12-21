@@ -4,6 +4,7 @@ import type { ParamValues } from '../src/core/types';
 import { readProject, writeProject } from '../src/export/project';
 import { getShape } from '../src/shapes';
 import type { ArcValues } from '../src/shapes/arc/params';
+import type { BoxValues } from '../src/shapes/box/params';
 import { hashFor, readHash } from '../src/ui/hash';
 
 function checkRestoration(id: string, preset: string, malformed: ParamValues, expected: ParamValues) {
@@ -48,5 +49,23 @@ describe('arc presets', () => {
     'small',
     { arcWidth: 999, panelHeight: '75', arcRadius: 220 },
     { arcWidth: 300, panelHeight: 100, arcRadius: 220 },
+  );
+});
+
+describe('box presets', () => {
+  it('checks keys, dimensions and rectangular mode', () => {
+    type Values = Partial<BoxValues>;
+    expectTypeOf<'panelWidht'>().not.toExtend<keyof Values>();
+    expectTypeOf<{ rectangular: 'false' }>().not.toExtend<Values>();
+    expectTypeOf<{ lampDiameter: '40' }>().not.toExtend<Values>();
+    expectTypeOf<BoxValues['rectangular']>().toEqualTypeOf<boolean>();
+    expectTypeOf<BoxValues['panelWidth' | 'panelHeight' | 'panelThickness' | 'lampDiameter']>().toEqualTypeOf<number>();
+  });
+
+  checkRestoration(
+    'box',
+    'mini',
+    { panelWidth: 999, panelHeight: '50', rectangular: 'true', lampDiameter: 40 },
+    { panelWidth: 300, panelHeight: 156, rectangular: false, lampDiameter: 40 },
   );
 });
