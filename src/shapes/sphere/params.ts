@@ -1,9 +1,10 @@
+import type { PresetValues } from '../../core/shape';
 import type { ParamGroup, ParamValues } from '../../core/types';
 import { boxGroups, COLOUR_KEYS } from '../box/params';
 import { clearanceGroup, fromBox, keys, powerGroup } from '../common/params';
 
 /** Standing on its own cut rim (over an existing lamp fitting), in a base with a lamp, or hanging on a fairy light string. */
-export const MOUNTS = ['standalone', 'base', 'fairy'];
+export const MOUNTS = ['standalone', 'base', 'fairy'] as const satisfies string[];
 
 export const standalone = (p: ParamValues) => p.mount === 'standalone';
 /** A bauble: neck up, with a screw cap that either clamps one bulb of a light string or carries its own loop. */
@@ -24,7 +25,7 @@ export const feetOn = (p: ParamValues) => onBase(p) && p.baseFeet === true && !(
 
 const litho = boxGroups.find((g) => g.id === 'litho')!;
 
-export const sphereGroups: ParamGroup[] = [
+export const sphereGroups = [
   {
     id: 'panels',
     params: [
@@ -99,4 +100,6 @@ export const sphereGroups: ParamGroup[] = [
   // battery tray under a base with a puck light
   powerGroup(basePuck),
   boxGroups.find((g) => g.id === 'print')!,
-];
+] as const satisfies ParamGroup[];
+
+export type SphereValues = PresetValues<typeof sphereGroups>;

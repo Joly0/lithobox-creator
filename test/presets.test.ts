@@ -9,6 +9,7 @@ import type { CylinderValues } from '../src/shapes/cylinder/params';
 import type { OrnamentValues } from '../src/shapes/ornament';
 import type { PanelValues } from '../src/shapes/panel/params';
 import type { ShadeValues } from '../src/shapes/shade/params';
+import type { SphereValues } from '../src/shapes/sphere/params';
 import { hashFor, readHash } from '../src/ui/hash';
 
 function checkRestoration(id: string, preset: string, malformed: ParamValues, expected: ParamValues) {
@@ -139,5 +140,25 @@ describe('shade presets', () => {
     'small',
     { shadeShape: 'sphere', topDiameter: '90', bottomDiameter: 999, panelHeight: 190, socket: 'e12' },
     { shadeShape: 'cone', topDiameter: 120, bottomDiameter: 300, panelHeight: 190, socket: 'e27' },
+  );
+});
+
+describe('sphere presets', () => {
+  it('checks keys, dimensions, mounts, projection and lamp settings', () => {
+    type Values = Partial<SphereValues>;
+    expectTypeOf<'sphereHieght'>().not.toExtend<keyof Values>();
+    expectTypeOf<{ sphereDiameter: '60' }>().not.toExtend<Values>();
+    expectTypeOf<{ mount: 'table' }>().not.toExtend<Values>();
+    expectTypeOf<{ projection: 'wrap' }>().not.toExtend<Values>();
+    expectTypeOf<{ socketInside: 1 }>().not.toExtend<Values>();
+    expectTypeOf<{ tableLamp: 'led' }>().not.toExtend<Values>();
+    expectTypeOf<SphereValues['mount']>().toEqualTypeOf<'standalone' | 'base' | 'fairy'>();
+  });
+
+  checkRestoration(
+    'sphere',
+    'bauble60',
+    { sphereDiameter: '60', mount: 'table', projection: 'wrap', wrapWidth: 720, baseFeet: 'true', bandTop: 50 },
+    { sphereDiameter: 200, mount: 'standalone', projection: 'front', wrapWidth: 360, baseFeet: false, bandTop: 50 },
   );
 });
