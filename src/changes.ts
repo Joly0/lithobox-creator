@@ -58,6 +58,13 @@ export const CHANGES: ChangeDay[] = [
         es: 'Si haces clic en «Prueba con imágenes de muestra» mientras la primera vista previa aún se está creando, las imágenes de muestra aparecen ahora en cuanto termina. Antes, ese clic no hacía nada. Tus propias fotos nunca se sustituyen.',
         it: 'Se fai clic su «Prova le immagini d’esempio» mentre la prima anteprima è ancora in costruzione, le immagini di esempio ora compaiono appena è pronta. Prima quel clic non faceva nulla. Le tue foto non vengono mai sostituite.',
       },
+      {
+        en: 'If you remove a photo and then change which sides are available, the Undo button disappears. This prevents Undo from putting a photo on a missing side or losing its crop.',
+        de: 'Wenn du ein Foto entfernst und danach änderst, welche Seiten es gibt, verschwindet der Knopf „Rückgängig“. So kann „Rückgängig“ kein Foto mehr auf eine fehlende Seite legen oder seinen Ausschnitt verlieren.',
+        fr: 'Si tu retires une photo puis changes les côtés disponibles, le bouton « Annuler » disparaît. Ainsi, « Annuler » ne peut plus placer une photo sur un côté absent ni perdre son cadrage.',
+        es: 'Si quitas una foto y luego cambias los lados disponibles, el botón «Deshacer» desaparece. Así, «Deshacer» ya no puede poner una foto en un lado que falta ni perder su recorte.',
+        it: 'Se rimuovi una foto e poi cambi i lati disponibili, il pulsante «Annulla» scompare. Così «Annulla» non può più mettere una foto su un lato mancante né perderne il ritaglio.',
+      },
     ],
   },
   {
