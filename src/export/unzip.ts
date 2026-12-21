@@ -53,7 +53,8 @@ async function directory(file: Blob, opts: ZipOptions): Promise<ZipEntryInfo[]> 
   const cdOffset = tail.getUint32(eocd + 16, true);
   if (cdSize > (opts.maxDirectoryBytes ?? Infinity)) throw new ZipLimitError('zip directory too large');
   // the directory sits before its end record; anything else is a damaged or ZIP64 archive
-  if (opts.strict && (cdOffset + cdSize !== file.size - tailLen + eocd || tail.getUint16(eocd + 8, true) !== count)) throw new Error('damaged zip directory');
+  if (opts.strict && (cdOffset + cdSize !== file.size - tailLen + eocd || tail.getUint16(eocd + 8, true) !== count))
+    throw new Error('damaged zip directory');
   const cd = await bytes(file, cdOffset, cdOffset + cdSize);
   const dec = new TextDecoder();
   const out: ZipEntryInfo[] = [];
@@ -78,7 +79,13 @@ async function directory(file: Blob, opts: ZipOptions): Promise<ZipEntryInfo[]> 
   return out;
 }
 
-async function readEntry(file: Blob, e: ZipEntryInfo, maxBytes: number, overflow: 'cut' | 'null', strict: boolean): Promise<Uint8Array | null> {
+async function readEntry(
+  file: Blob,
+  e: ZipEntryInfo,
+  maxBytes: number,
+  overflow: 'cut' | 'null',
+  strict: boolean,
+): Promise<Uint8Array | null> {
   const lh = await bytes(file, e.localOffset, e.localOffset + 30);
   if (strict && (lh.byteLength < 30 || lh.getUint32(0, true) !== 0x04034b50)) throw new Error('damaged zip entry');
   const start = e.localOffset + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
@@ -133,14 +140,24 @@ export async function openZip(file: Blob, opts: ZipOptions = {}): Promise<ZipRea
  * `overflow` 'null', an entry larger than that is refused instead of cut, so a
  * file built to decompress to gigabytes cannot fill the memory.
  */
-export async function readZipBytes(file: Blob, name: string, maxBytes = Infinity, overflow: 'cut' | 'null' = 'cut'): Promise<Uint8Array | null> {
+export async function readZipBytes(
+  file: Blob,
+  name: string,
+  maxBytes = Infinity,
+  overflow: 'cut' | 'null' = 'cut',
+): Promise<Uint8Array | null> {
   const zip = await openZip(file);
   const e = zip.find(name);
   return e ? zip.read(e, maxBytes, overflow) : null;
 }
 
 /** Read one entry as text; `maxBytes` and `overflow` as for `readZipBytes`. */
-export async function readZipText(file: Blob, name: string, maxBytes = Infinity, overflow: 'cut' | 'null' = 'cut'): Promise<string | null> {
+export async function readZipText(
+  file: Blob,
+  name: string,
+  maxBytes = Infinity,
+  overflow: 'cut' | 'null' = 'cut',
+): Promise<string | null> {
   const b = await readZipBytes(file, name, maxBytes, overflow);
   return b && new TextDecoder().decode(b);
 }

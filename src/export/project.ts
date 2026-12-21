@@ -46,21 +46,41 @@ interface Manifest {
 export class ProjectError extends Error {}
 
 const EXT: Record<string, string> = {
-  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
-  'image/avif': 'avif', 'image/heic': 'heic', 'image/heif': 'heif', 'image/bmp': 'bmp',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+  'image/bmp': 'bmp',
 };
 // compressing these again only costs time
 const PACKED = /^image\/(jpeg|png|webp|gif|avif|heic|heif)$/;
 
 export async function writeProject(p: Project): Promise<Blob> {
-  const photos = p.photos.map((ph, i) => ({ id: ph.id, name: ph.name, type: ph.blob.type, file: `photos/${i + 1}.${EXT[ph.blob.type] ?? 'bin'}` }));
+  const photos = p.photos.map((ph, i) => ({
+    id: ph.id,
+    name: ph.name,
+    type: ph.blob.type,
+    file: `photos/${i + 1}.${EXT[ph.blob.type] ?? 'bin'}`,
+  }));
   const manifest: Manifest = {
-    format: 'lithobox', version: PROJECT_VERSION, created: new Date().toISOString(),
-    shape: p.shape, params: p.params, photos, slots: p.slots,
+    format: 'lithobox',
+    version: PROJECT_VERSION,
+    created: new Date().toISOString(),
+    shape: p.shape,
+    params: p.params,
+    photos,
+    slots: p.slots,
   };
   const entries: ZipEntry[] = [{ name: MANIFEST, data: new TextEncoder().encode(JSON.stringify(manifest, null, 1)) }];
   for (const [i, ph] of p.photos.entries())
-    entries.push({ name: photos[i].file, data: new Uint8Array(await ph.blob.arrayBuffer()), store: PACKED.test(ph.blob.type) });
+    entries.push({
+      name: photos[i].file,
+      data: new Uint8Array(await ph.blob.arrayBuffer()),
+      store: PACKED.test(ph.blob.type),
+    });
   // A zip inside, but labelled generic: some browsers append ".zip" to a name whose type is application/zip.
   return new Blob([await zip(entries)], { type: 'application/octet-stream' });
 }
@@ -120,7 +140,10 @@ function single(zip: ZipReader, name: string): ZipEntryInfo | undefined {
  * when the file is damaged, lists a photo id twice, or holds more photos or bytes than `limits`
  * allow; the caller then keeps the current design.
  */
-export async function readProject(file: Blob, limits: Readonly<ProjectLimits> = PROJECT_LIMITS): Promise<{ project: Project; missing: number }> {
+export async function readProject(
+  file: Blob,
+  limits: Readonly<ProjectLimits> = PROJECT_LIMITS,
+): Promise<{ project: Project; missing: number }> {
   let zip: ZipReader;
   let raw: unknown;
   try {
@@ -158,14 +181,20 @@ export async function readProject(file: Blob, limits: Readonly<ProjectLimits> = 
       if (ids.has(id)) throw new ProjectError('project.errInvalid');
       ids.add(id);
     }
-    const entry = isObject(ph) && typeof id === 'string' && typeof ph.file === 'string' ? single(zip, ph.file) : undefined;
+    const entry =
+      isObject(ph) && typeof id === 'string' && typeof ph.file === 'string' ? single(zip, ph.file) : undefined;
     if (!entry) {
       wanted.push(null); // not in the file: opens without it, with a warning
       continue;
     }
     if (entry.size > limits.photoBytes) throw tooLarge();
     declared += entry.size;
-    wanted.push({ id: id as string, name: str((ph as Record<string, unknown>).name, 'photo'), type: str((ph as Record<string, unknown>).type), entry });
+    wanted.push({
+      id: id as string,
+      name: str((ph as Record<string, unknown>).name, 'photo'),
+      type: str((ph as Record<string, unknown>).type),
+      entry,
+    });
   }
   if (declared > limits.totalBytes) throw tooLarge();
 
@@ -192,7 +221,8 @@ export async function readProject(file: Blob, limits: Readonly<ProjectLimits> = 
   const placed = new Set(photos.map((p) => p.id));
   const slots: Record<string, ProjectSlot> = {};
   for (const [id, s] of Object.entries(isObject(m.slots) ? m.slots : {}))
-    if (isObject(s) && placed.has(s.photo as string)) slots[id] = { photo: s.photo as string, edit: isObject(s.edit) ? s.edit : {} };
+    if (isObject(s) && placed.has(s.photo as string))
+      slots[id] = { photo: s.photo as string, edit: isObject(s.edit) ? s.edit : {} };
 
   return { project: { shape: str(m.shape), params: isObject(m.params) ? m.params : {}, photos, slots }, missing };
 }
