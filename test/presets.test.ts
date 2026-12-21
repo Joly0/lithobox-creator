@@ -5,6 +5,7 @@ import { readProject, writeProject } from '../src/export/project';
 import { getShape } from '../src/shapes';
 import type { ArcValues } from '../src/shapes/arc/params';
 import type { BoxValues } from '../src/shapes/box/params';
+import type { CylinderValues } from '../src/shapes/cylinder/params';
 import { hashFor, readHash } from '../src/ui/hash';
 
 function checkRestoration(id: string, preset: string, malformed: ParamValues, expected: ParamValues) {
@@ -67,5 +68,21 @@ describe('box presets', () => {
     'mini',
     { panelWidth: 999, panelHeight: '50', rectangular: 'true', lampDiameter: 40 },
     { panelWidth: 300, panelHeight: 156, rectangular: false, lampDiameter: 40 },
+  );
+});
+
+describe('cylinder presets', () => {
+  it('checks keys and dimensions', () => {
+    type Values = Partial<CylinderValues>;
+    expectTypeOf<'cylDiamter'>().not.toExtend<keyof Values>();
+    expectTypeOf<{ cylDiameter: '100' }>().not.toExtend<Values>();
+    expectTypeOf<CylinderValues['cylDiameter' | 'panelHeight']>().toEqualTypeOf<number>();
+  });
+
+  checkRestoration(
+    'cylinder',
+    'tall',
+    { cylDiameter: '80', panelHeight: 999, topRing: false },
+    { cylDiameter: 100, panelHeight: 300, topRing: false },
   );
 });

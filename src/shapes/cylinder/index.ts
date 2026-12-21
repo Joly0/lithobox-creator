@@ -4,14 +4,14 @@
 //
 // Model space: millimetres, Z up, the cylinder's axis on x = y = 0, standing on z = 0, the
 // picture's middle facing -Y.
-import { bool, num, round, type ShapeDefinition, str } from '../../core/shape';
+import { bool, num, round, type ShapeDefinition, type ShapePreset, str } from '../../core/shape';
 import type { BuildResult, Message, PanelSlot, ParamValues, PartOutput } from '../../core/types';
 import { cylinder, prism, toMeshData, type Kernel, type Manifold } from '../../geometry/kernel';
 import { annulus, applyFrontText, cableCuts, cableSlot, type CableSlot, curvedText, lampCuts, lidText, puckLamp, ringText, roundSlotMatrix, seatDiameter } from '../common/base';
 import { ensureFont } from '../../geometry/text';
 import { PILLAR, powerFit, POWER_LEDGE, POWER_LIMITS, POWER_WARNS, POWER_WALL, powerLayout, type PowerLayout, powerTextZ, powerUnderside, pushPowerInfo, roundTray } from '../common/power';
 import { snapTabs, TOP_SKIN, topLidNeeds } from '../common/lid';
-import { cylinderGroups, withBase } from './params';
+import { cylinderGroups, type CylinderValues, withBase } from './params';
 
 const COLORS = { base: '#c9ccd3', power: '#9aa3b5', ring: '#e9a23b', panel: '#fff4dc', lamp: '#8fb7ff', text: '#3b4150' };
 /** Text runs along at most this much of the way round (radians): readable from the front. */
@@ -125,7 +125,7 @@ export const cylinderShape: ShapeDefinition = {
     { id: 'small', values: { cylDiameter: 80, panelHeight: 100 } },
     { id: 'medium', values: { cylDiameter: 100, panelHeight: 130 } },
     { id: 'tall', values: { cylDiameter: 100, panelHeight: 180 } },
-  ],
+  ] satisfies ShapePreset<CylinderValues>[],
   validate: (p) => cylinderLayout(p).warnings,
   limits: [
     ...POWER_LIMITS,
