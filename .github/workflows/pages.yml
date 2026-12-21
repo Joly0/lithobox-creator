@@ -67,11 +67,28 @@ jobs:
       # the core-feature browser suite against the built bundle, so a broken core
       # feature blocks the deployment
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      # Keep the full Chromium check unchanged. Four functional smoke tests per
-      # additional engine then block deployment without comparing browser pixels.
+      # SwiftShader shares the runner CPU with the tests. Keep two Chromium
+      # workers here and four locally. Raise this only after checking that
+      # photo previews still leave time for scrolling and resizing.
+      - run: npm run test:e2e -- --workers=2 --trace=retain-on-failure
+      # The smoke suite already uses two workers. Keep traces for failures
+      # in either engine so we can inspect the browser state after a timeout.
       - run: npx playwright install --with-deps firefox webkit
-      - run: npm run test:e2e:smoke
+      - run: npm run test:e2e:smoke -- --trace=retain-on-failure
+      # A failed browser step skips subsequent tests. Upload its traces
+      # before the job ends, keeping the failure as a deployment blocker.
+      - if: failure() && hashFiles('test-results/**/trace.zip') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          # Give each attempt a separate download. Keep the attempt number
+          # so rerunning a job preserves evidence from the original failure.
+          name: playwright-traces-${{ github.run_attempt }}
+          # Collect only Playwright traces. Update this glob if the test
+          # output directory changes, along with the check above.
+          path: test-results/**/trace.zip
+          # A week gives us time to investigate while limiting storage.
+          # Increase this for longer investigations or lower it to save space.
+          retention-days: 7
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
