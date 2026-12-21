@@ -1,5 +1,5 @@
 // The viewer stand-ins that must not pull in three.js: the no-WebGL fallback, and the one
-// that keeps the latest state while the real viewer's chunk is still loading. main.ts
+// that keeps the latest state while the real viewer's chunk is still loading. viewerSetup.ts
 // imports only these, so three.js stays out of the main bundle (see startViewer there).
 import type { PartOutput } from '../core/types';
 import type { LampMap } from './lampmaterial';

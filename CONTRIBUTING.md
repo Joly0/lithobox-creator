@@ -33,10 +33,21 @@ This loads the default arc without WebGL. Only the base is printable.
   encode changes from defaults in `p`. Even an encoded `{}` overrides saved
   settings. A legacy `#s=arc` still uses the arc settings in `localStorage`. Preserve
   page-specific values when the page selects the shape.
-- Load the language before rendering controls. `PendingViewer` replays
-  updates when Three.js loads. `NoViewer` keeps editing and downloads available.
+- Load the language before rendering controls. [Viewer setup](src/ui/viewerSetup.ts)
+  imports Three.js on demand. `PendingViewer` replays updates when it loads.
+  `NoViewer` keeps editing and downloads available.
   Wire handlers before [replaying restored controls](src/ui/restore.ts).
+  The [view controls](src/ui/viewControls.ts) also keep their toggles in
+  `localStorage` and set them just before that replay.
   Photo restoration can finish after the first build.
+
+- [src/main.ts](src/main.ts) wires the UI modules in a fixed order, because
+  listeners on `document` run in the order they were added. Escape reaches the
+  View menu, then the download menu, the [header menus](src/ui/headerMenus.ts) and
+  last About. [Layout](src/ui/layout.ts) owns the split between preview and
+  settings. Call `applyShare` when a status row changes height.
+  [Notices](src/ui/notices.ts) write build and print view messages and leave a
+  failed download's alert alone.
 
 ## Edits, worker messages and downloads
 
