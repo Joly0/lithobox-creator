@@ -51,7 +51,9 @@ const LEAVING = 'pictures.leaving.';
 
 function leavingEntries(): [key: string, value: string | null][] {
   try {
-    return Object.keys(localStorage).filter(key => key.startsWith(LEAVING)).map(key => [key, localStorage.getItem(key)]);
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith(LEAVING))
+      .map((key) => [key, localStorage.getItem(key)]);
   } catch {
     return [];
   }
@@ -69,14 +71,18 @@ export function keepPlacements(state: PictureState, generation: string): void {
 /** Placements kept on page hide, unless another library was saved since. */
 function keptPlacements(generation: string): PictureState | undefined {
   try {
-    return generation ? JSON.parse(localStorage.getItem(LEAVING + generation) ?? 'null') ?? undefined : undefined;
+    return generation ? (JSON.parse(localStorage.getItem(LEAVING + generation) ?? 'null') ?? undefined) : undefined;
   } catch {
     return undefined;
   }
 }
 
 /** Keep the version 1 stores and the classic app's 'pictures' record compatible. */
-export async function loadPictures(): Promise<{ photos: StoredPhoto[]; state?: PictureState; generation: string } | null> {
+export async function loadPictures(): Promise<{
+  photos: StoredPhoto[];
+  state?: PictureState;
+  generation: string;
+} | null> {
   const d = await db();
   if (!d) return null;
   return new Promise((resolve) => {

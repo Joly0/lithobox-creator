@@ -20,7 +20,8 @@ export const SIDEBAR_QUERY = '(width >= 1180px), (width >= 1024px) and (orientat
 export const BEFORE_SIDEBAR_QUERY = '(width < 1024px), (width < 1180px) and (orientation: portrait)';
 
 /** Two settings columns fit side by side from 768 px, still stacked. */
-export const TABLET_SETTINGS_QUERY = '(768px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait)';
+export const TABLET_SETTINGS_QUERY =
+  '(768px <= width < 1024px), (1024px <= width < 1180px) and (orientation: portrait)';
 
 /** The compact header (icon-only buttons) is shared with narrow tablets. */
 export const NARROW_HEADER_QUERY = '(width < 768px)';

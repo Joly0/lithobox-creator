@@ -48,7 +48,8 @@ export function splitMesh(indices: Uint32Array, attributes: Attribute[], maxByte
     }
     const out = attributes.map((a) => {
       const arr = new Float32Array(used.length * a.size);
-      for (let j = 0; j < used.length; j++) for (let c = 0; c < a.size; c++) arr[j * a.size + c] = a.array[used[j] * a.size + c];
+      for (let j = 0; j < used.length; j++)
+        for (let c = 0; c < a.size; c++) arr[j * a.size + c] = a.array[used[j] * a.size + c];
       return arr;
     });
     for (const v of used) map[v] = -1;

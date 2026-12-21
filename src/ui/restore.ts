@@ -17,7 +17,10 @@ export interface RestorableInput {
 }
 
 /** Fire `change` (boxes) or `input` and `change` (sliders) on every restored control. Returns how many. */
-export function replayRestored(inputs: Iterable<RestorableInput>, makeEvent: (type: string) => Event = (t) => new Event(t)): number {
+export function replayRestored(
+  inputs: Iterable<RestorableInput>,
+  makeEvent: (type: string) => Event = (t) => new Event(t),
+): number {
   let n = 0;
   for (const el of inputs) {
     if ((el.type === 'checkbox' || el.type === 'radio') && el.checked !== el.defaultChecked) {
