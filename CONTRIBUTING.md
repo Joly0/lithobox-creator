@@ -61,6 +61,9 @@ again before marking the [preview ready](src/geometry/previewReadiness.ts). Proj
 downloads wait for photo restoration and the current preview before taking
 a snapshot. With placements, print view and downloads use `buildOnce` at
 the selected quality. Discard obsolete print views.
+[Download controls](src/ui/downloads.ts) take that snapshot, keep the slicer
+profile and show a failed download's message until the design changes or a
+retry works.
 
 ## Photos and project migrations
 

@@ -3,7 +3,6 @@ import { linkFormat, settleFormats } from './core/format';
 import { allParams, defaultValues, matchingPreset, round, sanitize, settleLimits } from './core/shape';
 import { track } from './track';
 import type { BuildResult, Message, ParamValues } from './core/types';
-import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from './export/profile';
 import { BuildCoordinator } from './geometry/buildCoordinator';
 import { detectLanguage, languageFromPath, languages, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
 import { shapeFromPath, shapePageFromPath, shapePagePath } from './i18n/pages';
@@ -29,7 +28,7 @@ import { renderChanges, wireChanges } from './ui/changes';
 import { wireDesign } from './ui/design';
 import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
-import { MissingPartError, NoPrintablePartsError, wireExports, type ExportContext } from './ui/export';
+import { wireDownloads } from './ui/downloads';
 import { changedValues, hashFor, readHash } from './ui/hash';
 import { NoViewer, PendingViewer, webglAvailable, type ModelViewer } from './ui/noviewer';
 import type { LampMap } from './ui/lampmaterial';
@@ -139,8 +138,6 @@ void startViewer().then((ok) => {
 });
 const status = $('status');
 const statusError = $('statusError');
-// A background refinement can finish while the user is retrying a failed export.
-let exportErrorRevision: number | undefined;
 
 const preview = new BuildCoordinator({
   get shape() { return shape.id; },
@@ -178,11 +175,11 @@ const preview = new BuildCoordinator({
     // say whether the relief shown is the quick sketch or the chosen detail
     const fine = lastRes < PREVIEW_RES && r.parts.some((p) => p.relief);
     status.textContent = fine ? t('status.builtFine', { ms: Math.round(ms), res: lastRes }) : t('status.built', { ms: Math.round(ms) });
-    if (exportErrorRevision !== preview.revision) statusError.textContent = '';
+    if (!downloads.failureShown()) statusError.textContent = '';
     applyShare();
   },
   failed(message) {
-    exportErrorRevision = undefined;
+    downloads.forgetFailure();
     status.textContent = '';
     statusError.textContent = t('status.error', { error: message ?? t('pictures.loadError') });
     applyShare();
@@ -492,13 +489,14 @@ function clearPrintError(): void {
 
 /** The bed the print view lays plates out on: the slicer profile's, else the setting, else 256 mm. */
 function printBed(): [number, number] {
+  const profile = downloads.profile;
   if (profile) return profile.bed;
   return typeof values.bedSize === 'number' ? [values.bedSize, values.bedSize] : [256, 256];
 }
 
 function printFailed(error: string): void {
   status.textContent = '';
-  if (exportErrorRevision !== preview.revision) {
+  if (!downloads.failureShown()) {
     printError = t('status.error', { error });
     statusError.textContent = printError;
     applyShare();
@@ -643,20 +641,6 @@ async function pictureGrids(resolution: number, current: () => boolean = () => t
   return out;
 }
 
-async function exportResult(): Promise<BuildResult | null> {
-  if (!pictures.placements.size) return preview.last;
-  const requested = preview.revision;
-  status.textContent = t('status.exporting');
-  try {
-    return await preview.fullQualityResult();
-  } catch (e) {
-    if (requested === preview.revision) downloadFailed(t('export.errBuild', { error: e instanceof Error ? e.message : String(e) }));
-    return null;
-  } finally {
-    if (requested === preview.revision) status.textContent = '';
-  }
-}
-
 /** Display name of a part; lithophanes are named after their slot. */
 function partName(id: string, shapeId = shape.id): string {
   const m = id.match(/^litho-(\w+?)(-fins|-cyan|-magenta|-yellow)?$/);
@@ -673,7 +657,7 @@ function bedIssue(r: BuildResult): Message | null {
   const f = oversizedPart(r, printBed());
   if (!f) return null;
   const own = r.warnings.find((w) => w.key === 'warn.bed');
-  if (own && !profile) return own;
+  if (own && !downloads.profile) return own;
   return { key: 'warn.bedPart', vars: { x: round(f.x), y: round(f.y), bed: bedLabel() } };
 }
 
@@ -715,17 +699,16 @@ function renderInfo(r: BuildResult): void {
   const list = $('info');
   list.replaceChildren();
   // The shape checks the manual bed size. An imported profile supersedes it.
-  const warnings = profile ? r.warnings.filter((w) => w.key !== 'warn.bed') : r.warnings;
+  const warnings = downloads.profile ? r.warnings.filter((w) => w.key !== 'warn.bed') : r.warnings;
   const issue = bedIssue(r);
   const allWarnings = issue && !warnings.includes(issue) ? [...warnings, issue] : warnings;
   const printable = r.parts.filter(isPrintablePart);
   const listed = printable.filter(p => !p.printOnly);
   renderFacts(r, issue, listed.length);
-  warningCount = allWarnings.length;
-  renderExportLabel();
+  downloads.setWarningCount(allWarnings.length);
   const warnBadge = $('exportWarn');
   warnBadge.textContent = '!';
-  warnBadge.hidden = warningCount === 0;
+  warnBadge.hidden = allWarnings.length === 0;
   for (const w of allWarnings) {
     const li = document.createElement('li');
     li.className = 'warn';
@@ -761,148 +744,26 @@ function renderInfo(r: BuildResult): void {
     b.innerHTML = `<span class="sw" style="background:${p.color}"></span>`;
     b.append(partName(p.id));
     b.title = t('export.stlOne');
-    b.addEventListener('click', () => downloadStl(p.id));
+    b.addEventListener('click', () => void downloads.downloadStl(p.id));
     parts.append(b);
   }
 }
 
-// ------------------------------------------------------------ export
+// ------------------------------------------------------------ downloads
 const baseName = () => `lithobox-${shape.id}`;
-
-// ------------------------------------------------------------ slicer profile
-let profile: StoredProfile | null = loadProfile();
-const profileInfo = $('profileInfo');
-
-function renderProfile(): void {
-  profileInfo.textContent = profile
-    ? t('profile.loaded', { printer: profile.printer, print: profile.print, filaments: profile.filaments.join(', ') })
-    : t('profile.none');
-  $('profileClear').hidden = !profile;
-}
-
-function refreshProfile(): void {
-  saveProfile(profile);
-  renderProfile();
-  if (preview.last) renderInfo(preview.last);
-  void preview.refreshPrintView();
-}
-
-$('profileLoad').addEventListener('click', () => $<HTMLInputElement>('profileFile').click());
-$<HTMLInputElement>('profileFile').addEventListener('change', async (e) => {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-  try {
-    profile = await profileFromFile(file);
-  } catch (err) {
-    profileInfo.textContent = t(err instanceof Error ? err.message : 'profile.errNotProject');
-    return;
-  }
-  refreshProfile();
-});
-$('profileClear').addEventListener('click', () => {
-  profile = null;
-  refreshProfile();
-});
-
-async function exportSnapshot(): Promise<ExportContext | null> {
-  hideDownloadToast();
-  await pictures.restore();
-  if (!await preview.wait()) return null;
-  const requested = preview.revision;
-  const shapeId = shape.id;
-  return {
-    isCurrent: () => requested === preview.revision,
-    result: exportResult(),
-    partName: (id) => partName(id, shapeId),
-    baseName: baseName(),
-    title: t('app.title'),
-    bed: printBed(),
-    profile,
-  };
-}
-
-/** A download that did not happen: say what to do, in the alert under the preview, until the design changes or a download works. */
-function downloadFailed(message: string): void {
-  exportErrorRevision = preview.revision;
-  statusError.textContent = message;
-  applyShare();
-}
-
-const downloadStl = wireExports(exportSnapshot, { bambu: $('export3mf'), plain: $('exportPlain'), stl: $('exportStl') }, {
-  done() {
-    if (exportErrorRevision !== preview.revision) return;
-    exportErrorRevision = undefined;
-    statusError.textContent = '';
-    applyShare();
+const downloads = wireDownloads({
+  pictures,
+  preview,
+  currentDesign: () => ({ shape, values }),
+  partName,
+  baseName,
+  printBed,
+  profileChanged() {
+    if (preview.last) renderInfo(preview.last);
+    void preview.refreshPrintView();
   },
-  failed(err) {
-    if (err instanceof NoPrintablePartsError) downloadFailed(t('export.errEmpty'));
-    else if (err instanceof MissingPartError) downloadFailed(t('export.errPart'));
-    else downloadFailed(t('export.errFile'));
-  },
+  alertChanged: applyShare,
 });
-// shortcut: counts the click, also in the rare case the build fails and nothing downloads
-for (const [format, id] of [['3mf', 'export3mf'], ['plain3mf', 'exportPlain'], ['stl', 'exportStl']]) {
-  $(id).addEventListener('click', () => track('export', { format, shape: shape.id, preset: matchingPreset(shape, values)?.id ?? 'custom' }));
-}
-
-// ------------------------------------------------------------ download details
-// The split arrow and Details open the other formats, the info list and the parts. On a
-// touch screen the panel is a bottom sheet; on a wide screen a small menu above the bar.
-const exportMenu = $<HTMLDivElement>('exportMenu');
-const splitArrow = $<HTMLButtonElement>('exportSplit');
-const factsDetails = $<HTMLButtonElement>('factsDetails');
-let warningCount = 0;
-/** The arrow's name includes the warning count, so a phone still hears what is wrong. */
-function renderExportLabel(): void {
-  const label = warningCount === 0 ? t('export.other') : warningCount === 1 ? t('export.otherWarning', { n: warningCount }) : t('export.otherWarnings', { n: warningCount });
-  splitArrow.setAttribute('aria-label', label);
-}
-function setExportMenu(open: boolean, returnFocus = false): void {
-  const wasOpen = !exportMenu.hidden;
-  exportMenu.hidden = !open;
-  splitArrow.setAttribute('aria-expanded', String(open));
-  factsDetails.setAttribute('aria-expanded', String(open));
-  if (open) $<HTMLButtonElement>('exportPlain').focus();
-  else if (wasOpen && returnFocus) splitArrow.focus();
-}
-for (const b of [splitArrow, factsDetails]) b.addEventListener('click', () => setExportMenu(Boolean(exportMenu.hidden)));
-for (const b of [$<HTMLButtonElement>('exportPlain'), $<HTMLButtonElement>('exportStl'), $<HTMLButtonElement>('exportMenuClose')]) b.addEventListener('click', () => setExportMenu(false, true));
-document.addEventListener('click', (e) => {
-  const target = e.target as Node;
-  if (!exportMenu.hidden && !exportMenu.contains(target) && !splitArrow.contains(target) && !factsDetails.contains(target)) setExportMenu(false);
-});
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || exportMenu.hidden) return;
-  setExportMenu(false, true);
-});
-
-// after a download: name the file and say what to do with it
-let toastTimer = 0;
-let statusTimer = 0;
-document.addEventListener('lithobox:downloaded', (e) => {
-  const name = (e as CustomEvent<{ name?: string }>).detail?.name;
-  if (!name) return;
-  const message = t('export.toast', { name });
-  $('toastText').textContent = message;
-  $('downloadToast').hidden = false;
-  // the status region is always in the page; set its text after the toast is shown
-  clearTimeout(statusTimer);
-  $('downloadStatus').textContent = '';
-  statusTimer = window.setTimeout(() => { $('downloadStatus').textContent = message; }, 50);
-  clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => { $('downloadToast').hidden = true; }, 12_000);
-});
-/** Take back the last "downloaded" note, including its announcement that may still be pending. */
-function hideDownloadToast(): void {
-  clearTimeout(toastTimer);
-  clearTimeout(statusTimer);
-  $('downloadToast').hidden = true;
-  $('downloadStatus').textContent = '';
-}
-$('toastClose').addEventListener('click', hideDownloadToast);
 
 // ------------------------------------------------------------ phone layout
 
@@ -1074,7 +935,7 @@ wireProject({
   currentDesign: () => ({ shape, values }),
   setShape,
   baseName,
-  hideDownloadToast,
+  hideDownloadToast: downloads.hideDownloadToast,
 });
 
 // ------------------------------------------------------------ language
@@ -1217,11 +1078,10 @@ function translateStatic(): void {
   renderPresets();
   pictures.render();
   if (noViewer) showNoViewer();
-  renderProfile();
+  downloads.render();
   renderChanges();
   renderFeedback();
   renderRating();
-  renderExportLabel();
   if (preview.last) renderInfo(preview.last);
 }
 // set by the inline script in index.html before the app stored anything
