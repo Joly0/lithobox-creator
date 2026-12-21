@@ -14,7 +14,7 @@ updates:
       # How often Dependabot looks for updates. "monthly" keeps the
       # pull request count low; "weekly" catches updates sooner at the
       # cost of more pull requests to review.
-      interval: monthly
+      interval: weekly
     groups:
       # Puts every npm bump into one pull request instead of one per
       # package. Remove the group if a single bump keeps breaking the
