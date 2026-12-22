@@ -14,6 +14,25 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-22',
+    items: [
+      {
+        en: 'The Polygon lid is now closed on top when it holds no top picture, like the box lid. Before, it had a large opening in the middle.',
+        de: 'Der Deckel beim Vieleck ist jetzt oben geschlossen, wenn kein Bild im Deckel sitzt, wie bei der Box. Vorher hatte er eine große Öffnung in der Mitte.',
+        fr: 'Le couvercle du Polygone est maintenant fermé sur le dessus quand il ne porte pas d’image, comme celui de la boîte. Avant, il avait une grande ouverture au milieu.',
+        es: 'La tapa del Polígono ahora queda cerrada por arriba cuando no lleva imagen, como la de la caja. Antes tenía una gran abertura en el centro.',
+        it: 'Il coperchio del Poligono ora è chiuso sopra quando non contiene un’immagine, come quello della scatola. Prima aveva una grande apertura al centro.',
+      },
+      {
+        en: 'The Cylinder has a new Closed top option: without a top picture, the ring on top can now close the whole top.',
+        de: 'Der Zylinder hat die neue Option „Oben geschlossen“: Ohne Bild oben kann der Ring jetzt die ganze Oberseite schließen.',
+        fr: 'Le Cylindre a une nouvelle option « Dessus fermé » : sans image sur le dessus, l’anneau peut maintenant fermer tout le haut.',
+        es: 'El Cilindro tiene la nueva opción “Parte superior cerrada”: sin imagen arriba, el anillo ahora puede cerrar toda la parte superior.',
+        it: 'Il Cilindro ha la nuova opzione “Chiuso sopra”: senza immagine in alto, l’anello ora può chiudere tutta la parte superiore.',
+      },
+    ],
+  },
+  {
     date: '2026-12-21',
     items: [
       {

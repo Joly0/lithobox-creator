@@ -556,6 +556,8 @@
   "shape.cylinder.param.lighting.plain": "Solo il cilindro, senza base",
   "shape.cylinder.param.topRing": "Anello in alto",
   "shape.cylinder.param.topRing.help": "Un anello sul bordo superiore. Mantiene il cilindro rotondo e copre il bordo; la luce esce ancora dal centro aperto.",
+  "shape.cylinder.param.topClosed": "Chiuso sopra",
+  "shape.cylinder.param.topClosed.help": "Chiude il centro dell’anello, così dall’alto non esce luce.",
   "shape.cylinder.param.baseRim": "Bordo fuori dal cilindro",
   "shape.cylinder.param.baseRim.help": "Quanto base e anello sporgono oltre il cilindro. Un bordo più largo è più stabile.",
   "shape.cylinder.part.base": "Base",

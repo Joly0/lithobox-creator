@@ -63,6 +63,16 @@ describe('polygon panel settings', () => {
 });
 
 describe('polygon lamp', () => {
+  it('closes the lid over the middle when there is no top picture', async () => {
+    const k = await loadKernel();
+    const p = sanitize(polygonShape, { ...defaultValues(polygonShape), sides: '5', topPanel: false });
+    const L = polygonLayout(p);
+    withScope(() => {
+      const lid = solid(k, polygonShape.build(k, p).parts.find((x) => x.id === 'lid')!.mesh);
+      const centre = k.Manifold.cube([10, 10, L.lidTop - L.lidBottom], true).translate([0, 0, (L.lidTop + L.lidBottom) / 2]);
+      expect(lid.intersect(centre).volume()).toBeGreaterThan(100);
+    });
+  });
   for (const sides of SIDES)
     it(`${sides} sides: closed parts, one picture per side, nothing in the pictures' way`, async () => {
       const k = await loadKernel();

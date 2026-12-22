@@ -556,6 +556,8 @@
   "shape.cylinder.param.lighting.plain": "Nur der Zylinder, ohne Sockel",
   "shape.cylinder.param.topRing": "Ring oben",
   "shape.cylinder.param.topRing.help": "Ein Ring auf der oberen Kante. Er hält den Zylinder rund und deckt die Kante ab; oben in der offenen Mitte kommt weiter Licht heraus.",
+  "shape.cylinder.param.topClosed": "Oben geschlossen",
+  "shape.cylinder.param.topClosed.help": "Schließt die Mitte des Rings, sodass oben kein Licht herauskommt.",
   "shape.cylinder.param.baseRim": "Rand außerhalb des Zylinders",
   "shape.cylinder.param.baseRim.help": "Wie weit Sockel und oberer Ring über den Zylinder hinausragen. Ein breiterer Rand steht sicherer.",
   "shape.cylinder.part.base": "Sockel",

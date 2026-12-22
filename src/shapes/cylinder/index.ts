@@ -110,7 +110,10 @@ function buildBase(k: Kernel, p: ParamValues, L: CylinderLayout): Manifold {
 
 function buildRing(k: Kernel, p: ParamValues, L: CylinderLayout): Manifold {
   const z0 = L.panelTop - L.groove;
-  if (!L.topR) return annulus(k, L.rIn - LIP, L.rBase, z0, L.top).subtract(groove(k, L, z0 - 1, L.panelTop + L.gap));
+  if (!L.topR) {
+    const top = bool(p, 'topClosed') ? cylinder(k, 0, 0, z0, L.top - z0, L.rBase) : annulus(k, L.rIn - LIP, L.rBase, z0, L.top);
+    return top.subtract(groove(k, L, z0 - 1, L.panelTop + L.gap));
+  }
   // a lid with a round picture: it snaps in from below, behind a ledge on the visible face
   const top = L.top - TOP_SKIN;
   const pocket = k.CrossSection.circle(L.topR + L.gap);

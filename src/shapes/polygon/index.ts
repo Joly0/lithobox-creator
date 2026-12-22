@@ -1,6 +1,6 @@
 // Polygon lamp: the box with 3, 5, 6 or 8 flat sides. A body (polygon base plate and a post
 // at every corner, printed as one) holds one flat lithophane per side in grooves; a polygon lid,
-// open in the middle, holds their top edges and closes on the posts like the box's lid (any of
+// closed unless it holds a top picture, holds their top edges and closes on the posts like the box's lid (any of
 // the closures in common/lid.ts).
 //
 // Model space: millimetres, Z up, centred on x = y = 0, standing on z = 0. Side 1 faces -Y
@@ -17,7 +17,7 @@ import { polygonGroups, polygonPanels, type PolygonPanelValues } from './params'
 const COLORS = { body: '#c9ccd3', lid: '#e9a23b', power: '#9aa3b5', panel: '#fff4dc', lamp: '#8fb7ff', text: '#3b4150' };
 
 const WALL = 1.2; // minimum printed wall around grooves and magnet pockets
-/** The lid reaches this far in over the pictures' inner face; the rest of the top is open. */
+/** Lid text stays on the strip this far in over the pictures' inner face. */
 const LID_LEDGE = 3;
 const BIG = 2000;
 
@@ -253,7 +253,7 @@ function buildTray(k: Kernel, p: ParamValues, L: PolygonLayout, P: PowerLayout):
   });
 }
 
-/** The lid's open middle: a polygon this far from the centre (a ledge over the pictures' inner face). */
+/** Where the lid text strip ends towards the centre (a ledge over the pictures' inner face). */
 const lidOpening = (L: PolygonLayout) => L.plane - L.thick / 2 - L.gap - LID_LEDGE;
 
 function buildLid(k: Kernel, p: ParamValues, L: PolygonLayout, joint: JointGeometry): Manifold {
@@ -268,7 +268,7 @@ function buildLid(k: Kernel, p: ParamValues, L: PolygonLayout, joint: JointGeome
     cuts.push(prism(pocket, L.lidBottom - 1, top));
     cuts.push(prism(outline(k, L, L.topR - num(p, 'topLedge'), 1), L.lidBottom - 1, L.lidTop + 1));
     tabs = snapTabs(k, pocket, L.wgap, top - (L.thick + 0.2));
-  } else cuts.push(prism(outline(k, L, lidOpening(L), Math.max(1, r - 2)), L.lidBottom - 1, L.lidTop + 1));
+  }
   lid = lid.subtract(k.Manifold.union(cuts));
   if (tabs) lid = lid.add(tabs);
   lid = applyLidJoint(k, lid, joint);

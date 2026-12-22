@@ -556,6 +556,8 @@
   "shape.cylinder.param.lighting.plain": "Cylindre seul, sans socle",
   "shape.cylinder.param.topRing": "Anneau en haut",
   "shape.cylinder.param.topRing.help": "Un anneau posé sur le bord supérieur. Il garde le cylindre rond et cache le bord ; la lumière sort toujours par le centre ouvert.",
+  "shape.cylinder.param.topClosed": "Dessus fermé",
+  "shape.cylinder.param.topClosed.help": "Ferme le centre de l’anneau : aucune lumière ne sort par le haut.",
   "shape.cylinder.param.baseRim": "Bord autour du cylindre",
   "shape.cylinder.param.baseRim.help": "Jusqu'où le socle et l'anneau dépassent le cylindre. Un bord plus large est plus stable.",
   "shape.cylinder.part.base": "Socle",

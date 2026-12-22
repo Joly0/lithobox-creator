@@ -556,6 +556,8 @@
   "shape.cylinder.param.lighting.plain": "Cylinder only, no base",
   "shape.cylinder.param.topRing": "Ring on top",
   "shape.cylinder.param.topRing.help": "A ring that sits on the upper edge. It keeps the cylinder round and covers the edge; light still comes out of the open middle.",
+  "shape.cylinder.param.topClosed": "Closed top",
+  "shape.cylinder.param.topClosed.help": "Closes the middle of the ring, so no light comes out at the top.",
   "shape.cylinder.param.baseRim": "Rim outside the cylinder",
   "shape.cylinder.param.baseRim.help": "How far the base and the top ring reach out past the cylinder. Wider rims stand more firmly.",
   "shape.cylinder.part.base": "Base",

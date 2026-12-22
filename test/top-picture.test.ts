@@ -62,3 +62,18 @@ describe('picture on top of the lid', () => {
       });
     });
 });
+
+describe('cylinder ring without a top picture', () => {
+  it('closes the middle only when Closed top is on', async () => {
+    const k = await loadKernel();
+    const ring = (topClosed: boolean) =>
+      withScope(() => {
+        const p = sanitize(cylinderShape, { ...defaultValues(cylinderShape), topRing: true, topPanel: false, topClosed });
+        const m = cylinderShape.build(k, p).parts.find((x) => x.id === 'ring')!.mesh;
+        const centre = k.Manifold.cube([10, 10, 1000], true);
+        return new k.Manifold(new k.wasm.Mesh({ numProp: 3, vertProperties: m.positions, triVerts: m.indices })).intersect(centre).volume();
+      });
+    expect(ring(false)).toBeLessThan(1e-3);
+    expect(ring(true)).toBeGreaterThan(100);
+  });
+});

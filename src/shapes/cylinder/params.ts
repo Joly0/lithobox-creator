@@ -34,6 +34,8 @@ export const cylinderGroups = [
       // the ring becomes a lid with a round picture in it (off at first: light leaves at the top)
       fromBox('topPanel', ring, { default: false }),
       fromBox('topLedge', ring),
+      // without a picture the ring can also close the top fully (off at first: light leaves at the top)
+      { key: 'topClosed', type: 'bool', default: false, visibleIf: (p) => ring(p) && p.topPanel !== true },
     ],
   },
   {
