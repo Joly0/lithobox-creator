@@ -34,5 +34,5 @@ html.christmas #christmas:empty { min-height: 407px; }
   html.christmas #christmas:empty { min-height: 265px; }
 }
 .chip { min-height: 34px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 99px; background: var(--panel); font-weight: 600; font-size: 13.5px; cursor: pointer; }
-.chip[aria-checked='true'] { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+.chip[aria-checked='true'], .chip[aria-pressed='true'] { border-color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
 .chip[aria-disabled='true'] { cursor: default; }

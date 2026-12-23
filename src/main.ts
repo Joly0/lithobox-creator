@@ -1,7 +1,7 @@
 import './style.css';
 import { linkFormat, settleFormats } from './core/format';
 import { allParams, defaultValues, matchingPreset, round, sanitize, settleLimits } from './core/shape';
-import { track } from './track';
+import { track, trackProblem } from './track';
 import type { BuildResult, Message, ParamValues } from './core/types';
 import { BuildCoordinator } from './geometry/buildCoordinator';
 import { detectLanguage, loadLanguage, onLanguageChange, setLanguage, shapeKey, t } from './i18n';
@@ -121,6 +121,8 @@ const preview = new BuildCoordinator({
     downloads.forgetFailure();
     pictures.slotsUnavailable();
     notices.buildFailed(message);
+    // without a message a picture could not be read
+    trackProblem('preview-failed', { shape: shape.id, reason: message === undefined ? 'picture' : 'build' }, message);
   },
   printing: notices.printing,
   showPrint,
@@ -540,6 +542,7 @@ function renderInfo(r: BuildResult): void {
   // The shape checks the manual bed size. An imported profile supersedes it.
   const warnings = downloads.profile ? r.warnings.filter((w) => w.key !== 'warn.bed') : r.warnings;
   const issue = bedIssue(r);
+  if (issue) trackProblem('too-big', { shape: shape.id });
   const allWarnings = issue && !warnings.includes(issue) ? [...warnings, issue] : warnings;
   const printable = r.parts.filter(isPrintablePart);
   const listed = printable.filter(p => !p.printOnly);

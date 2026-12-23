@@ -72,8 +72,6 @@ export function wireDesign(returning: boolean): boolean {
   store(INTRO_KEY, '1');
   if (!returning) return false;
   dialog.showModal();
-  // Umami loads deferred, after this runs: count the popup once it is there
-  if (document.readyState === 'complete') track('design-intro', {});
-  else addEventListener('load', () => track('design-intro', {}), { once: true });
+  track('design-intro', {});
   return true;
 }

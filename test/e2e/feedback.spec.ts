@@ -221,6 +221,47 @@ test('a rating retains the comment and stars after an uncertain send until edite
   expect(posts[2].requestId).not.toBe(posts[0].requestId);
 });
 
+test('fewer than five stars offer quick reasons, counted once without the server', async ({ page }) => {
+  await emulateWide(page);
+  // stands in for the blocked tracker and keeps what the page sends it
+  await page.addInitScript(() => {
+    const sent: unknown[] = [];
+    Object.assign(window, { sent, umami: { track: (...e: unknown[]) => sent.push(e), captureException() {} } });
+  });
+  await open(page, '/');
+  await built(page);
+  const posted = await mockFeedback(page);
+  const sent = () =>
+    page.evaluate(() =>
+      (window as unknown as { sent: [string, Record<string, string>][] }).sent.filter(([e]) => e.startsWith('rating')),
+    );
+
+  await page.locator('#rateTab').click();
+  const star = page.locator('#rateStars .star');
+  await star.nth(4).click();
+  await expect(page.locator('#rateReasons')).toBeHidden();
+  await star.nth(1).click();
+  const hard = page.getByRole('button', { name: 'Hard to use' });
+  const missing = page.getByRole('button', { name: 'Something is missing' });
+  await hard.click();
+  await missing.click();
+  await missing.click();
+  await expect(hard).toHaveAttribute('aria-pressed', 'true');
+  await expect(missing).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#rateClose').click();
+
+  expect(await sent()).toEqual([
+    ['rating', { stars: '2', shape: 'box' }],
+    ['rating-reason', { reason: 'hard', stars: '2', shape: 'box' }],
+  ]);
+  expect(posted()).toBeNull();
+
+  // opened again: nothing is left selected
+  await page.locator('#rateTab').click();
+  await star.nth(3).click();
+  await expect(hard).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('the Rate tab on the preview edge opens the rating panel, stars and message work', async ({ page }) => {
   // the tab lives on the preview's right edge at tablet and desktop widths
   await emulateWide(page);

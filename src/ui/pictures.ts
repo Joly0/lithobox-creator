@@ -3,6 +3,7 @@
 // a slot, or drag one slot onto another to swap them. Each slot keeps its own crop and
 // tone. Photos stay in this browser tab; nothing is uploaded.
 import { has, t } from '../i18n';
+import { track, trackProblem } from '../track';
 import { round } from '../core/shape';
 import { loadPhoto, samplePhoto, type Photo, type Placement } from '../litho/image';
 import { designPhoto, designsFor } from '../litho/designs';
@@ -275,7 +276,8 @@ export class PicturesPanel {
       try {
         added.push(await loadPhoto(f));
       } catch {
-        /* skip files that are not pictures */
+        // skip files that are not pictures; the type shows which formats people try (HEIC)
+        trackProblem('photo-failed', { type: f.type || 'unknown' });
       }
       this.adding.done++;
       this.render();
@@ -287,6 +289,7 @@ export class PicturesPanel {
       return;
     }
     addPhotos(this.state, this.slots, added);
+    track('photos', { source: 'own', count: String(added.length) });
     this.render();
     this.changed();
   }
@@ -334,6 +337,7 @@ export class PicturesPanel {
       if (!fitted) shared = photo;
       addAndPlace(this.state, s.id, photo);
     }
+    if (targets.length) track('photos', { source: 'design', count: String(targets.length) });
     this.render();
     this.changed();
   }
@@ -385,6 +389,7 @@ export class PicturesPanel {
       added = true;
     }
     if (!added) return;
+    track('photos', { source: 'samples', count: String(this.placements.size) });
     this.render();
     this.changed();
   }

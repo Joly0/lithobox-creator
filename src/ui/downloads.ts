@@ -5,7 +5,7 @@ import type { BuildResult, ParamValues } from '../core/types';
 import { loadProfile, profileFromFile, saveProfile, type StoredProfile } from '../export/profile';
 import type { BuildCoordinator } from '../geometry/buildCoordinator';
 import { t } from '../i18n';
-import { track } from '../track';
+import { track, trackProblem } from '../track';
 import { MissingPartError, NoPrintablePartsError, wireExports, type ExportContext } from './export';
 import type { PicturesPanel } from './pictures';
 
@@ -93,7 +93,7 @@ export function wireDownloads(controls: DownloadControls): Downloads {
       return await preview.fullQualityResult();
     } catch (e) {
       if (requested === preview.revision)
-        downloadFailed(t('export.errBuild', { error: e instanceof Error ? e.message : String(e) }));
+        downloadFailed(t('export.errBuild', { error: e instanceof Error ? e.message : String(e) }), 'build', e);
       return null;
     } finally {
       if (requested === preview.revision) status.textContent = '';
@@ -118,7 +118,8 @@ export function wireDownloads(controls: DownloadControls): Downloads {
   }
 
   /** A download that did not happen: say what to do, in the alert under the preview, until the design changes or a download works. */
-  function downloadFailed(message: string): void {
+  function downloadFailed(message: string, reason: string, error?: unknown): void {
+    trackProblem('download-failed', { reason, shape: controls.currentDesign().shape.id }, error);
     exportErrorRevision = preview.revision;
     statusError.textContent = message;
     controls.alertChanged();
@@ -135,9 +136,9 @@ export function wireDownloads(controls: DownloadControls): Downloads {
         controls.alertChanged();
       },
       failed(err) {
-        if (err instanceof NoPrintablePartsError) downloadFailed(t('export.errEmpty'));
-        else if (err instanceof MissingPartError) downloadFailed(t('export.errPart'));
-        else downloadFailed(t('export.errFile'));
+        if (err instanceof NoPrintablePartsError) downloadFailed(t('export.errEmpty'), 'empty');
+        else if (err instanceof MissingPartError) downloadFailed(t('export.errPart'), 'part');
+        else downloadFailed(t('export.errFile'), 'file', err);
       },
     },
   );
@@ -149,7 +150,12 @@ export function wireDownloads(controls: DownloadControls): Downloads {
   ]) {
     $(id).addEventListener('click', () => {
       const { shape, values } = controls.currentDesign();
-      track('export', { format, shape: shape.id, preset: matchingPreset(shape, values)?.id ?? 'custom' });
+      track('export', {
+        format,
+        shape: shape.id,
+        preset: matchingPreset(shape, values)?.id ?? 'custom',
+        pictures: String(pictures.placements.size),
+      });
     });
   }
 

@@ -59,9 +59,12 @@ to start with that shape already chosen.
 - Five languages: English, German, French, Spanish, Italian.
 
 Models are built in the browser, and the photos in a design are never uploaded.
-The live site counts anonymous usage (visits, chosen shapes, presets, download
-formats and star ratings) with a self-hosted Umami: no cookies, no photos, no
-settings.
+The live site counts anonymous usage with a self-hosted Umami: visits, chosen
+shapes, presets and Christmas cards, how many pictures were added (and the file
+type of one that could not be opened), downloads and their format, star ratings
+with the quick reasons, and which design is used. It also records page speed and
+problems, such as a failed preview or download, with the error message. No
+cookies, no photos or file names, no settings and nothing typed.
 
 Feedback is the exception to staying local, and only when the person sends it.
 The Feedback form sends the kind (bug or idea), the message, an email address if

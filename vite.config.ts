@@ -26,6 +26,8 @@ function languagePages(): Plugin {
   return {
     name: 'language-pages',
     apply: 'build',
+    // Umami's error list groups by release
+    transformIndexHtml: (html) => html.replaceAll('%APP_VERSION%', version().commit),
     closeBundle() {
       const html = readFileSync('dist/index.html', 'utf8');
       // the language list comes from the locale files; the root page is the English home,

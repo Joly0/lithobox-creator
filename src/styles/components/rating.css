@@ -20,6 +20,9 @@
 .star:focus-visible, .rate-close:focus-visible { border-radius: 4px; }
 .rate form { margin-top: 10px; }
 .rate .feedback-field { margin-bottom: 8px; }
+.rate .chips { gap: 6px; margin: 8px 0; }
+.rate .chips[hidden] { display: none; }
+.rate .chip { padding: 0 11px; font-size: 13px; color: var(--fg); }
 .rate .feedback-field textarea { min-height: 64px; }
 .rate-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rate-foot .link { font-size: 12.5px; text-align: left; }

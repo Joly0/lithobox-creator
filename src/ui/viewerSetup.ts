@@ -1,6 +1,7 @@
 // Starts the 3D viewer and stands in for it while it loads or where there is no WebGL.
 // The viewer itself (viewer.ts, with three.js) is only ever imported on demand from here.
 import { t } from '../i18n';
+import { trackProblem } from '../track';
 import { browserFamily } from './browser';
 import { NoViewer, PendingViewer, webglAvailable, type ModelViewer } from './noviewer';
 
@@ -47,6 +48,7 @@ export function setUpViewer(restarted: (viewer: ModelViewer) => void): ViewerSet
 
   /** No 3D in this browser: explain how to turn it on; settings and downloads still work. */
   function showNoViewer(): void {
+    trackProblem('no-3d', {});
     noViewer?.remove();
     // the retry below re-applies everything from the page's own state, so nothing is kept
     pending = null;

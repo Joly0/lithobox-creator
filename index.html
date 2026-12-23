@@ -125,8 +125,8 @@
         }
       })();
     </script>
-    <!-- Anonymous usage counts (self-hosted Umami, no cookies). The hash holds the design, so it is left out. -->
-    <script defer src="https://api.lithobox.app/lb.js" data-website-id="5b6ba8ba-2400-4ce2-933d-cbf4b38eb0ec" data-domains="lithobox.app" data-exclude-hash="true"></script>
+    <!-- Anonymous usage counts, page speed and errors (self-hosted Umami, no cookies). The hash holds the design, so it is left out. -->
+    <script defer src="https://api.lithobox.app/lb.js" data-website-id="5b6ba8ba-2400-4ce2-933d-cbf4b38eb0ec" data-domains="lithobox.app" data-exclude-hash="true" data-performance="true" data-errors="true" data-release="%APP_VERSION%"></script>
   </head>
   <body>
     <a class="skip-link" href="#learn" data-i18n="content.skip">Skip to content</a>
@@ -314,7 +314,12 @@
         <div class="rate-head"><strong id="rateTitle" aria-live="polite"></strong><button type="button" id="rateClose" class="rate-close">✕</button></div>
         <div id="rateStars" class="rate-stars" role="radiogroup" data-i18n-aria-label="feedback.rate.group"></div>
         <form id="rateForm" hidden>
-          <label class="feedback-field"><span><span id="rateAsk"></span> <small data-i18n="feedback.rate.optional"></small></span><textarea id="rateMessage" name="message" rows="3" minlength="5" maxlength="5000"></textarea></label>
+          <div class="feedback-field">
+            <label for="rateMessage"><span id="rateAsk"></span> <small data-i18n="feedback.rate.optional"></small></label>
+            <!-- quick reasons for fewer than five stars, filled in by src/ui/rating.ts -->
+            <div id="rateReasons" class="chips" role="group" aria-labelledby="rateAsk" hidden></div>
+            <textarea id="rateMessage" name="message" rows="3" minlength="5" maxlength="5000"></textarea>
+          </div>
           <p id="rateError" class="feedback-error" role="alert" data-i18n="feedback.failed" hidden></p>
           <div class="rate-foot"><button type="button" id="rateMore" class="link" data-i18n="feedback.rate.more"></button><button type="submit" id="rateSend" class="btn primary" data-i18n="feedback.send"></button></div>
         </form>

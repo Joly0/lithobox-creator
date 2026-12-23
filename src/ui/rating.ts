@@ -1,5 +1,5 @@
 // The quick rating that slides in after a download: one tap on a star, then an optional comment.
-// Stars only go to the page statistics; a written comment goes to the feedback server.
+// Stars and the quick reasons only go to the page statistics; a written comment goes to the feedback server.
 import { CHANGES } from '../changes';
 import { t } from '../i18n';
 import { track } from '../track';
@@ -49,6 +49,10 @@ let state: RatingState = { release: RELEASE, closes: 0 };
 let stars = 0;
 let hideTimer = 0;
 let trackTimer = 0;
+let reasonTimer = 0;
+/** Quick answers to "What should be better?", offered below five stars. */
+const REASONS = ['hard', 'missing', 'broken', 'print'];
+const counted = new Set<string>(); // reasons already sent for this rating
 let byHand = false; // opened from the tab: closing it is no answer to a question
 
 /** The texts the page sweep can't set; call again after a language change. */
@@ -56,7 +60,9 @@ export function renderRating(): void {
   $('rateTitle').textContent = t(
     stars ? 'feedback.rate.thanks' : newVersion ? 'feedback.rate.titleNew' : 'feedback.rate.title',
   );
-  $('rateAsk').textContent = t(stars && stars <= 3 ? 'feedback.rate.low' : 'feedback.rate.high');
+  $('rateAsk').textContent = t(stars && stars < 5 ? 'feedback.rate.low' : 'feedback.rate.high');
+  $('rateReasons').hidden = !stars || stars === 5;
+  reasonChips().forEach((b) => (b.textContent = t(`feedback.rate.reason.${b.value}`)));
   $('rateClose').setAttribute('aria-label', t('changes.close'));
   $('rateStars')
     .querySelectorAll<HTMLInputElement>('input')
@@ -73,11 +79,25 @@ function flush(): void {
   track('rating', { stars: String(stars), shape: feedbackContext().shape });
 }
 
+const reasonChips = () => $('rateReasons').querySelectorAll<HTMLButtonElement>('button');
+
+/** Count each chosen reason once. */
+function flushReasons(): void {
+  clearTimeout(reasonTimer);
+  if (stars === 5) return;
+  for (const b of reasonChips()) {
+    if (b.getAttribute('aria-pressed') !== 'true' || counted.has(b.value)) continue;
+    counted.add(b.value);
+    track('rating-reason', { reason: b.value, stars: String(stars), shape: feedbackContext().shape });
+  }
+}
+
 const isOpen = () => $('rate').classList.contains('open');
 
 /** Back to the tab on the desktop; gone on a phone. */
 function hide(): void {
   flush();
+  flushReasons();
   clearTimeout(hideTimer);
   $('rate').classList.remove('open');
   $('rateTab').setAttribute('aria-expanded', 'false');
@@ -98,6 +118,8 @@ function show(manual: boolean): void {
   // Keep the stars and the retry guidance with a pending or failed comment.
   if ($('rateError').hidden && !$('rateForm').inert) {
     stars = 0;
+    counted.clear();
+    reasonChips().forEach((b) => b.setAttribute('aria-pressed', 'false'));
     $('rateStars')
       .querySelectorAll('input')
       .forEach((b) => (b.checked = false));
@@ -172,6 +194,22 @@ export function wireRating(): void {
       return label;
     }),
   );
+  $('rateReasons').replaceChildren(
+    ...REASONS.map((reason) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.value = reason;
+      chip.setAttribute('aria-pressed', 'false');
+      chip.addEventListener('click', () => {
+        chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'));
+        // like the stars: a change of mind within a few seconds is not counted
+        clearTimeout(reasonTimer);
+        reasonTimer = window.setTimeout(flushReasons, 5000);
+      });
+      return chip;
+    }),
+  );
   $('rateClose').addEventListener('click', dismiss);
   $('rateTab').addEventListener('click', () => {
     if (isOpen()) return dismiss();
@@ -180,7 +218,10 @@ export function wireRating(): void {
   });
   panel.addEventListener('keydown', (e) => e.key === 'Escape' && dismiss());
   // once someone is using it, it stays until they close it
-  addEventListener('pagehide', flush);
+  addEventListener('pagehide', () => {
+    flush();
+    flushReasons();
+  });
   for (const type of ['pointerdown', 'focusin']) panel.addEventListener(type, () => clearTimeout(hideTimer));
 
   // more to say: carry the text over to the full form
@@ -195,6 +236,7 @@ export function wireRating(): void {
     e.preventDefault();
     if (send.disabled) return;
     flush();
+    flushReasons();
     // The stars are already counted. Only a comment goes to the server.
     $('rateStars').inert = true;
     const sent = await submit(async () =>
