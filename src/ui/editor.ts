@@ -11,12 +11,16 @@ const MIN_ZOOM = 0.2;
 export const THUMB = 64;
 export const EDITOR = 280;
 
-/** Crop and tone controls for one slot's placement; `onChange` after every edit. */
+/**
+ * Crop and tone controls for one slot's placement; `onChange` after every edit.
+ * `onCopy` adds the button that copies this edit to the other sides.
+ */
 export function pictureEditor(
   slot: SlotInfo,
   pl: Placement,
   thumb: HTMLCanvasElement,
   onChange: () => void,
+  onCopy?: () => void,
 ): HTMLElement {
   const ed = document.createElement('div');
   ed.className = 'pic-editor';
@@ -106,6 +110,7 @@ export function pictureEditor(
     fill,
     button(t('pictures.reset'), () => set({ ...DEFAULT_EDIT })),
   );
+  if (onCopy) tools.append(button(t('pictures.copyEdit'), onCopy, '', t('pictures.copyEditTip')));
 
   type Slider = [keyof PictureEdit, number, number, number, (v: number) => string];
   const pct = (v: number) => `${Math.round(v * 100)} %`;

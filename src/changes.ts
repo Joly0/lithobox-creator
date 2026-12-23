@@ -14,6 +14,18 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-23',
+    items: [
+      {
+        en: 'Adjust one picture and use the same settings on all sides: the picture editor has a new "Use on all sides" button. Brightness, contrast and the other tone settings go to every side with a picture. Zoom, position and rotation go to the sides with the same photo.',
+        de: 'Passe ein Bild an und übernimm die Einstellungen für alle Seiten: Im Bildeditor gibt es den neuen Knopf „Für alle Seiten übernehmen“. Helligkeit, Kontrast und die anderen Tonwerte gehen auf jede Seite mit Bild. Zoom, Position und Drehung gehen auf die Seiten mit demselben Foto.',
+        fr: 'Réglez une image et reprenez les mêmes réglages sur tous les côtés : l’éditeur d’image a un nouveau bouton « Appliquer à tous les côtés ». La luminosité, le contraste et les autres réglages de tonalité vont sur chaque côté qui a une image. Le zoom, la position et la rotation vont sur les côtés avec la même photo.',
+        es: 'Ajusta una imagen y usa los mismos ajustes en todos los lados: el editor de imagen tiene el nuevo botón “Usar en todos los lados”. El brillo, el contraste y los demás ajustes de tono pasan a cada lado con imagen. El zoom, la posición y la rotación pasan a los lados con la misma foto.',
+        it: 'Regola un’immagine e usa le stesse impostazioni su tutti i lati: l’editor delle immagini ha il nuovo pulsante “Usa su tutti i lati”. Luminosità, contrasto e le altre regolazioni di tonalità passano a ogni lato con un’immagine. Zoom, posizione e rotazione passano ai lati con la stessa foto.',
+      },
+    ],
+  },
+  {
     date: '2026-12-22',
     items: [
       {

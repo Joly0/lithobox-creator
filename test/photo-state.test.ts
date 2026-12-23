@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_EDIT, type Photo } from '../src/litho/image';
 import {
-  addAndPlace, addPhotos, clearPhotos, clearSide, createPhotoState, designTargets, placePhoto,
+  addAndPlace, addPhotos, clearPhotos, clearSide, copyEdit, createPhotoState, designTargets, placePhoto,
   projectSnapshot, reconcileSlots, removePhoto, replacePhotos, restorePhotos, sidesUsing, swapSides, undoRemoval,
 } from '../src/ui/photoState';
 
@@ -159,6 +159,42 @@ describe('photo state', () => {
     expect(state.parked.get('back')).toMatchObject({ photo: b, edit: { exposure: -1 }, version: 1 });
     reconcileSlots(state, sides('front', 'left', 'right', 'back'));
     expect(state.placements.get('back')).toMatchObject({ photo: b, edit: { exposure: -1 }, version: 2 });
+  });
+
+  it('copies tone to every side and framing only to the same photo, and undoes both after a swap', () => {
+    const state = createPhotoState();
+    const a = photo('a'), b = photo('b');
+    placePhoto(state, 'front', a);
+    placePhoto(state, 'left', a);
+    placePhoto(state, 'right', b);
+    const edit = { ...DEFAULT_EDIT, zoom: 2, offsetX: 0.4, flipH: true, exposure: 1, sharpness: 1.5 };
+    Object.assign(state.placements.get('front')!.edit, edit);
+    state.placements.get('right')!.edit.zoom = 3;
+
+    const undo = copyEdit(state, 'front');
+    expect(state.placements.get('front')).toEqual({ photo: a, edit, version: 1 });
+    expect(state.placements.get('left')).toEqual({ photo: a, edit, version: 2 });
+    expect(state.placements.get('left')!.edit).not.toBe(state.placements.get('front')!.edit);
+    const tone = { ...DEFAULT_EDIT, zoom: 3, exposure: 1, sharpness: 1.5 };
+    expect(state.placements.get('right')).toEqual({ photo: b, edit: tone, version: 2 });
+
+    swapSides(state, 'left', 'right');
+    undo();
+    expect(state.placements.get('front')!.edit).toEqual(edit);
+    expect(state.placements.get('left')).toMatchObject({ photo: b, edit: { ...DEFAULT_EDIT, zoom: 3 } });
+    expect(state.placements.get('right')).toMatchObject({ photo: a, edit: DEFAULT_EDIT });
+  });
+
+  it('leaves a photo placed after the copy alone on undo', () => {
+    const state = createPhotoState();
+    placePhoto(state, 'front', photo('a'));
+    placePhoto(state, 'left', photo('b'));
+    const undo = copyEdit(state, 'front');
+    const c = photo('c');
+    placePhoto(state, 'left', c);
+    const placed = state.placements.get('left');
+    undo();
+    expect(state.placements.get('left')).toBe(placed);
   });
 
   it('snapshots only active photos in library order and copies edits', () => {

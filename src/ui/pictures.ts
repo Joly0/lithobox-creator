@@ -11,9 +11,9 @@ import { loadPictures, type StoredPhoto } from './storage';
 import { PhotoAutosave } from './photoAutosave';
 import { button, pictureEditor, THUMB } from './editor';
 import {
-  addAndPlace, addPhotos, clearPhotos, clearSide, createPhotoState, designTargets, placePhoto,
+  addAndPlace, addPhotos, clearPhotos, clearSide, copyEdit, createPhotoState, designTargets, placePhoto,
   projectSnapshot, reconcileSlots, removePhoto, replacePhotos, restorePhotos, sidesUsing, swapSides,
-  undoRemoval, type ProjectSlots, type Removal,
+  undoRemoval, type ProjectSlots,
 } from './photoState';
 import { photoBitmaps } from '../litho/photoCache';
 import { maskKey, paintPlacement, type SlotInfo } from './paint';
@@ -397,7 +397,7 @@ export class PicturesPanel {
    * Its bottom edge sits above the download bar's measured viewport position,
    * including the app footer below the bar, so it never covers the Download button.
    */
-  private toast(message: string, removal: Removal): void {
+  private toast(message: string, undo: () => void): void {
     this.dismissToast();
     const el = document.createElement('div');
     el.className = 'pic-toast';
@@ -407,7 +407,7 @@ export class PicturesPanel {
     text.textContent = message;
     el.append(text, button(t('pictures.undo'), () => {
       this.dismissToast();
-      undoRemoval(this.state, removal);
+      undo();
       this.render();
       this.changed();
     }));
@@ -453,7 +453,7 @@ export class PicturesPanel {
         : sides.length
           ? t('pictures.removedFromSides', { sides: sides.join(', ') })
           : t('pictures.removedPhoto'),
-      removal,
+      () => undoRemoval(this.state, removal),
     );
   }
 
@@ -528,7 +528,7 @@ export class PicturesPanel {
         if (this.moving === slot.id) this.moving = null;
         this.render();
         this.changed();
-        this.toast(t('pictures.removedFromSide', { side: this.label(slot.id) }), removal);
+        this.toast(t('pictures.removedFromSide', { side: this.label(slot.id) }), () => undoRemoval(this.state, removal));
       }, 'ghost', t('pictures.clear')));
     }
     head.append(thumb, text, actions);
@@ -573,7 +573,15 @@ export class PicturesPanel {
     });
 
     if (this.choosing === slot.id) row.append(this.chooser(slot));
-    if (pl && this.editing === slot.id) row.append(pictureEditor(slot, pl, thumb, () => this.changed(true)));
+    if (pl && this.editing === slot.id) {
+      const copy = () => {
+        const undo = copyEdit(this.state, slot.id);
+        this.render();
+        this.changed();
+        this.toast(t('pictures.copiedEdit'), undo);
+      };
+      row.append(pictureEditor(slot, pl, thumb, () => this.changed(true), this.placements.size > 1 ? copy : undefined));
+    }
     return row;
   }
 

@@ -89,6 +89,32 @@ test('clearing a side shows an undo toast that restores its photo', async ({ pag
   await expect(page.locator('.pic-row.empty')).toHaveCount(0);
 });
 
+test('one side\'s adjustments go to all sides, and one Undo takes them back', async ({ page }) => {
+  await open(page, '/');
+  await built(page);
+  await loadSamples(page);
+
+  const rows = page.locator('.pic-row');
+  const exposure = page.getByLabel('Exposure');
+  const edit = (row: number) => rows.nth(row).getByRole('button', { name: 'Edit', exact: true }).click();
+  await edit(0);
+  await armBuild(page);
+  await exposure.fill('1');
+  await built(page);
+  await armBuild(page);
+  await page.getByRole('button', { name: 'Use on all sides' }).click();
+  await built(page);
+  await edit(1);
+  await expect(exposure).toHaveValue('1');
+
+  await armBuild(page);
+  await page.locator('.pic-toast').getByRole('button', { name: 'Undo' }).click();
+  await built(page);
+  await expect(exposure).toHaveValue('0');
+  await edit(0);
+  await expect(exposure).toHaveValue('1');
+});
+
 test('a placed photo moves to another side through Move to...', async ({ page }) => {
   await open(page, '/');
   await built(page);

@@ -86,6 +86,32 @@ export function reconcileSlots({ placements, parked }: PhotoState, slots: readon
   return changed;
 }
 
+const TONE = ['exposure', 'contrast', 'highlights', 'shadows', 'sharpness'] as const;
+
+/**
+ * Copy one side's edit to every other side with a picture: the tone always, the framing only
+ * where the same photo is used, since a crop rarely suits another photo. Returns the undo.
+ */
+export function copyEdit({ placements }: PhotoState, from: string): () => void {
+  const source = placements.get(from);
+  // Keyed by the new edit, which moves along when sides are swapped: undo then never touches
+  // a photo that was placed on the side in the meantime.
+  const before = new Map<PictureEdit, PictureEdit>();
+  for (const [id, p] of placements) {
+    if (!source || id === from) continue;
+    const edit = p.photo === source.photo ? { ...source.edit } : { ...p.edit };
+    for (const k of TONE) edit[k] = source.edit[k];
+    before.set(edit, p.edit);
+    placements.set(id, moved({ ...p, edit }));
+  }
+  return () => {
+    for (const [id, p] of placements) {
+      const edit = before.get(p.edit);
+      if (edit) placements.set(id, moved({ ...p, edit }));
+    }
+  };
+}
+
 export interface Removal {
   removed?: { index: number; photo: Photo };
   placements: [string, Placement][];
