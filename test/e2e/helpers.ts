@@ -12,6 +12,14 @@ export async function open(page: Page, path: string): Promise<void> {
   await page.goto(process.env.E2E_CDP_ENDPOINT ? `${APP}${path}` : path);
 }
 
+/**
+ * The path for a test the 3D preview has no part in (undo, autosave): it opens without the
+ * preview, except in the full run on a graphics card (npm run test:e2e:gpu).
+ */
+export function light(path: string): string {
+  return process.env.E2E_GPU ? path : path.replace(/#|$/, '?no3d$&');
+}
+
 /** Wait until the status line says the current build finished. */
 export async function built(page: Page, timeout = 120_000): Promise<void> {
   await expect

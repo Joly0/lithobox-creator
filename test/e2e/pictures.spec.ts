@@ -2,14 +2,14 @@
 // removing a photo or clearing a side is undoable, and a placed photo moves
 // to another side without drag and drop.
 import { expect, test, type Page } from './fixtures';
-import { armBuild, blockExternals, built, loadSamples, open } from './helpers';
+import { armBuild, blockExternals, built, light, loadSamples, open } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await blockExternals(page);
 });
 
 test('deleting a photo shows an undo toast that restores the photo and its placements', async ({ page }) => {
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
 
@@ -73,7 +73,7 @@ test('deleting a photo shows an undo toast that restores the photo and its place
 });
 
 test('clearing a side shows an undo toast that restores its photo', async ({ page }) => {
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
 
@@ -90,7 +90,7 @@ test('clearing a side shows an undo toast that restores its photo', async ({ pag
 });
 
 test('one side\'s adjustments go to all sides, and one Undo takes them back', async ({ page }) => {
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
 
@@ -116,7 +116,7 @@ test('one side\'s adjustments go to all sides, and one Undo takes them back', as
 });
 
 test('a placed photo moves to another side through Move to...', async ({ page }) => {
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
 
@@ -145,7 +145,7 @@ test('a placed photo moves to another side through Move to...', async ({ page })
 });
 
 test('moving to a cleared side by keyboard leaves the source empty', async ({ page }) => {
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
 
@@ -167,7 +167,7 @@ test('moving to a cleared side by keyboard leaves the source empty', async ({ pa
 });
 
 test('undoing deletion of a parked photo restores its side and crop when the box returns', async ({ page }) => {
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
   const names = page.locator('.pic-row .pic-text span');
@@ -211,7 +211,7 @@ test('undoing deletion of a parked photo restores its side and crop when the box
 
 test('Remove all drops the pending undo toast', async ({ page }) => {
   page.on('dialog', (d) => d.accept());
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
 
@@ -243,7 +243,7 @@ test.describe('a change of sides drops the pending undo toast', () => {
   };
 
   test('after deleting a photo parked on a side that another parked photo then fills', async ({ page }) => {
-    await open(page, '/');
+    await open(page, light('/'));
     await built(page);
     await loadSamples(page);
     await expect(sides(page)).toHaveText(BOX);
@@ -272,7 +272,7 @@ test.describe('a change of sides drops the pending undo toast', () => {
   });
 
   test('after clearing a side the new shape does not have', async ({ page }) => {
-    await open(page, '/');
+    await open(page, light('/'));
     await built(page);
     await loadSamples(page);
     await expect(sides(page)).toHaveText(BOX);
@@ -294,7 +294,7 @@ test.describe('a change of sides drops the pending undo toast', () => {
 });
 
 test('the Move to... menu closes when its side is emptied', async ({ page }) => {
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
 

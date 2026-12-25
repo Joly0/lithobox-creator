@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test -c test/e2e/playwright.config.ts --project=chromium",
+    "test:e2e:gpu": "E2E_GPU=1 npm run test:e2e --",
     "test:e2e:smoke": "playwright test -c test/e2e/playwright.config.ts --project=firefox-smoke --project=webkit-smoke --workers=2",
     "typecheck": "tsc --noEmit",
     "render:shapes": "node scripts/render-shapes.ts",

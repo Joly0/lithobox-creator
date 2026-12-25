@@ -116,3 +116,15 @@ test('the no-WebGL fallback still shows its message', async ({ page }) => {
   await expect(page.locator('#p-panelWidth')).toHaveValue('156');
   await expect(page.locator('#export3mf')).toBeVisible();
 });
+
+test('the browser draws the way this run expects', async ({ page }) => {
+  test.skip(!!process.env.E2E_CDP_ENDPOINT, 'an external Chrome has its own settings');
+  const { renderer, samples } = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2')!;
+    const info = gl.getExtension('WEBGL_debug_renderer_info')!;
+    return { renderer: String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)), samples: Number(gl.getParameter(gl.SAMPLES)) };
+  });
+  // the browser falls back to drawing in software, or ignores a dropped flag, without an error
+  if (process.env.E2E_GPU) expect(renderer).not.toMatch(/SwiftShader|llvmpipe/i);
+  else expect(samples, 'edge smoothing is off: in software it makes the suite slow and flaky').toBe(0);
+});

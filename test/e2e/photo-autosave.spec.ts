@@ -2,12 +2,12 @@ import { createHash } from 'node:crypto';
 import { writeProject } from '../../src/export/project';
 import type { Locator } from '@playwright/test';
 import { expect, test, type Page } from './fixtures';
-import { blockExternals, built, loadSamples, open } from './helpers';
+import { blockExternals, built, light, loadSamples, open } from './helpers';
 
 async function openPanel(page: Page) {
   await blockExternals(page);
   await page.addInitScript(() => Object.defineProperty(window, 'BroadcastChannel', { value: undefined }));
-  await open(page, '/#s=panel');
+  await open(page, light('/#s=panel'));
   await built(page);
 }
 

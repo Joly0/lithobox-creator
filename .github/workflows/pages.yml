@@ -22,7 +22,7 @@ jobs:
   # Formatting and type-aware lint checks for the opted-in source files.
   # Show failures on every pull request, including grouped Dependabot updates.
   # Keep this check optional in branch rules during the rollout. Deployment
-  # depends only on build, so this job cannot block a Pages release.
+  # depends only on build and browser, so this job cannot block a Pages release.
   tooling:
     if: github.event_name == 'pull_request'
     # Match the build runner. Change both jobs together if the project
@@ -64,37 +64,82 @@ jobs:
       # the checkout above is shallow and carries no tags, so fetch that one first
       - run: git fetch --depth=1 origin tag classic
       - run: sh scripts/build-classic.sh
-      # the core-feature browser suite against the built bundle, so a broken core
-      # feature blocks the deployment
-      - run: npx playwright install --with-deps chromium
-      # SwiftShader shares the runner CPU with the tests. Keep two Chromium
-      # workers here and four locally. Raise this only after checking that
-      # photo previews still leave time for scrolling and resizing.
-      - run: npm run test:e2e -- --workers=2 --trace=retain-on-failure
-      # The smoke suite already uses two workers. Keep traces for failures
-      # in either engine so we can inspect the browser state after a timeout.
-      - run: npx playwright install --with-deps firefox webkit
-      - run: npm run test:e2e:smoke -- --trace=retain-on-failure
-      # A failed browser step skips subsequent tests. Upload its traces
-      # before the job ends, keeping the failure as a deployment blocker.
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  # The core-feature browser suite against the built bundle, so a broken core
+  # feature blocks the deployment. The parts run at the same time on separate
+  # machines, because software rendering is slow and shares the CPU with the page.
+  browser:
+    runs-on: ubuntu-latest
+    # The tests only read the checkout. Keep Pages deployment permissions
+    # out of this job unless its responsibilities change.
+    permissions:
+      contents: read
+    strategy:
+      # Let the other parts finish when one fails, so a single run shows
+      # every broken test. Turn it on only to save runner minutes.
+      fail-fast: false
+      matrix:
+        # Each part names its check, the browsers to install and its command.
+        # To add a third Chromium part, change the shards to 1/3, 2/3 and 3/3.
+        # More parts finish sooner, but each repeats about a minute of setup.
+        #
+        # SwiftShader shares the runner CPU with the tests. Keep two Chromium
+        # workers here and four locally. Raise this only after checking that
+        # photo previews still leave time for scrolling and resizing.
+        # The smoke suite already uses two workers.
+        include:
+          - part: chromium-1
+            browsers: chromium
+            command: npm run test:e2e -- --workers=2 --shard=1/2
+          - part: chromium-2
+            browsers: chromium
+            command: npm run test:e2e -- --workers=2 --shard=2/2
+          - part: firefox-webkit
+            browsers: firefox webkit
+            command: npm run test:e2e:smoke --
+    name: browser (${{ matrix.part }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # Use the same Node major as the build. Update both together
+          # when switching the project to a new runtime.
+          node-version: 26
+          # Cache npm downloads by lockfile. Change this setting if the
+          # package manager changes. npm ci still installs the locked tools.
+          cache: npm
+      - run: npm ci
+      # The same bundle as the build job, including the classic app that one
+      # compatibility test opens. Building again takes only a few seconds.
+      - run: npm run build
+      - run: git fetch --depth=1 origin tag classic
+      - run: sh scripts/build-classic.sh
+      - run: npx playwright install --with-deps ${{ matrix.browsers }}
+      # Keep traces for failures in any engine so we can inspect the browser
+      # state after a timeout.
+      - run: ${{ matrix.command }} --trace=retain-on-failure
+      # Upload the traces before the job ends, keeping the failure as a
+      # deployment blocker.
       - if: failure() && hashFiles('test-results/**/trace.zip') != ''
         uses: actions/upload-artifact@v7
         with:
-          # Give each attempt a separate download. Keep the attempt number
-          # so rerunning a job preserves evidence from the original failure.
-          name: playwright-traces-${{ github.run_attempt }}
+          # Give each part and attempt a separate download. Keep the attempt
+          # number so rerunning a job preserves evidence from the original failure.
+          name: playwright-traces-${{ matrix.part }}-${{ github.run_attempt }}
           # Collect only Playwright traces. Update this glob if the test
           # output directory changes, along with the check above.
           path: test-results/**/trace.zip
           # A week gives us time to investigate while limiting storage.
           # Increase this for longer investigations or lower it to save space.
           retention-days: 7
-      - if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
+
   deploy:
-    needs: build
+    # Publish only when the unit tests, the build and every browser part passed.
+    needs: [build, browser]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:

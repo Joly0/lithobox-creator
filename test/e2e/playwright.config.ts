@@ -29,7 +29,16 @@ export default defineConfig({
         launchOptions: {
           // no GPU in CI or in a container: draw WebGL through SwiftShader everywhere,
           // so results are the same on a developer's machine and on a runner
-          args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+          // E2E_GPU (npm run test:e2e:gpu) draws on the Linux machine's graphics card instead
+          args: process.env.E2E_GPU
+            ? ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist']
+            : [
+                '--use-gl=angle',
+                '--use-angle=swiftshader',
+                '--enable-unsafe-swiftshader',
+                // smoothing edges in software makes a frame with photos take seconds, not a fraction
+                '--webgl-antialiasing-mode=none',
+              ],
         },
       },
     },

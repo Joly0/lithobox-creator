@@ -97,15 +97,33 @@ several worktrees share one emulator and each serves the app on its own port.
 Downloads are verified by capturing the blob the app hands to the browser. CI and
 developer machines do not need any of this.
 
+## Full run on a graphics card
+
+Without a graphics card (GitHub, `npm run test:e2e`) the 3D preview is drawn in software.
+Smoothing its edges there is so slow that unrelated checks time out, so those runs draw
+without it. Tests the preview has no part in (undo, autosave) open `light(path)`, which adds
+`?no3d`. Every test where the preview matters draws it, on GitHub too.
+
+```sh
+sh scripts/test-gpu.sh
+```
+
+This runs every test, the light ones included, with smooth edges on the graphics card. It needs Linux,
+Node, Docker and an NVIDIA (with Docker's NVIDIA runtime) or `/dev/dri` card, and passes on
+Playwright options. Where Playwright's Chromium is installed, `npm run test:e2e:gpu` does the
+same after a build. The run fails if the browser fell back to drawing in software.
+
+Run it before publishing changes to the preview or to how photos are handled.
+
 ## CI
 
-`.github/workflows/pages.yml` installs Chromium and runs `npm run test:e2e` after
-the unit tests and the build, so a broken core feature blocks the deployment. It
-then installs Firefox and WebKit and runs `npm run test:e2e:smoke`. The functional
-smoke checks block deployment too; engine-specific rendering pixels are not compared.
+`.github/workflows/pages.yml` runs the unit tests and the build in one job and the browser
+tests in three more at the same time: two halves of `npm run test:e2e` (Playwright's
+`--shard`) and `npm run test:e2e:smoke` on Firefox and WebKit. Any failing part blocks the
+deployment. Engine-specific rendering pixels are not compared.
 
 GitHub Actions runs Chromium with two workers so software rendering leaves CPU
 time for the page to respond. Local Chromium runs still use four workers.
-If a browser test fails, download `playwright-traces-<attempt>` from the workflow
+If a browser test fails, download `playwright-traces-<part>-<attempt>` from the workflow
 run within seven days. Extract the artifact and open the failing test's trace
 with `npx playwright show-trace path/to/trace.zip`.

@@ -3,7 +3,7 @@ import { expect, test, freshPage, APP } from './fixtures';
 import { readFileSync } from 'node:fs';
 import { readZipBytes } from '../../src/export/unzip';
 import { zip, type ZipEntry } from '../../src/export/zip';
-import { blockExternals, built, download, loadSamples, open, setNumber, zipText } from './helpers';
+import { blockExternals, built, download, light, loadSamples, open, setNumber, zipText } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await blockExternals(page);
@@ -83,7 +83,7 @@ test('a refused project leaves the current design and photos as they were', asyn
     dialogs.push(d.message());
     await d.accept();
   });
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
   await page.locator('#tab-design').click();
@@ -112,7 +112,7 @@ test('a project with a missing photo still opens, with a warning', async ({ page
     dialogs.push(d.message());
     await d.accept();
   });
-  await open(page, '/');
+  await open(page, light('/'));
   await built(page);
   await loadSamples(page);
   const saved = await download(page, '#saveProject', 'lithobox-box.lithobox');
@@ -137,7 +137,7 @@ test('saving identifies a photo too large to reopen without losing the design', 
   page.on('dialog', async d => { alerts.push(d.message()); await d.accept(); });
   const downloads: string[] = [];
   page.on('download', d => downloads.push(d.suggestedFilename()));
-  await open(page, '/#s=panel');
+  await open(page, light('/#s=panel'));
   await built(page);
   await page.locator('#tab-pictures').click();
   await page.evaluate(async () => {
