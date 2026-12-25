@@ -176,6 +176,8 @@ export function addLithophanes(k: Kernel, r: BuildResult, p: ParamValues, pictur
     const area = pictureArea(slot, p);
     let cmap: ColourMap | undefined;
     if (colour) ({ lum, colour: cmap } = colourPicture(lum, area.width, area.height, slot, p));
+    // a picture cut to an outline prints lying unless its shape stands it up, a colour one always
+    const lying = (!!slot.outline && !slot.upright) || colour;
     const spec: PanelSpec = {
       width: slot.width,
       height: slot.height,
@@ -184,6 +186,7 @@ export function addLithophanes(k: Kernel, r: BuildResult, p: ParamValues, pictur
       minThickness: thinnest(slot, p),
       curve: p.lithoCurve === 'linear' ? 'linear' : 'light',
       resolution,
+      prints: lying ? undefined : slot.upsideDown ? 'down' : 'up',
       wrapRadius: slot.wrap?.radius,
       wrapOpen: slot.wrap?.open,
       outline: slot.outline,
@@ -214,7 +217,7 @@ export function addLithophanes(k: Kernel, r: BuildResult, p: ParamValues, pictur
       explode: out,
       // (an outline has no straight bottom edge to stand on, nor straight sides for the fins:
       // it prints lying, the picture up)
-      printRotation: (o && !slot.upright) || colour ? [0, 0, 0] : slot.upsideDown ? [-90, 0, 0] : [90, 0, 0],
+      printRotation: lying ? [0, 0, 0] : slot.upsideDown ? [-90, 0, 0] : [90, 0, 0],
       // no slicer supports: inside a ball or a cylinder they could never come out, and flat
       // panels get the app's own breakaway fins
       slicer: colour

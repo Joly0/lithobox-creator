@@ -108,4 +108,29 @@ describe('lithophane mesh', () => {
     // first row is the top edge of the margin
     for (let i = 0; i < hm.cols; i++) expect(hm.data[i]).toBeCloseTo(3.2, 5);
   });
+
+  it.each(['up', 'down'] as const)('thickens the border over the picture at 45° when it prints %s', (prints) => {
+    const fine = { ...spec, resolution: 0.3 };
+    const white = { cols: 2, rows: 2, data: new Float32Array(4).fill(1) };
+    const lying = heightMap(fine, white), hm = heightMap({ ...fine, prints }, white);
+    const { cols, rows } = hm, step = fine.height / (rows - 1);
+    const at = (h: typeof hm, r: number, i: number) => h.data[(prints === 'up' ? rows - 1 - r : r) * cols + i];
+    for (let r = 1; r < rows; r++)
+      for (let i = 0; i < cols; i++) {
+        expect(at(hm, r, i) - at(hm, r - 1, i)).toBeLessThanOrEqual(step + 1e-5);
+        // the picture, the side borders and the border on the bed do not change
+        if (r * step < fine.height - fine.margin - 1e-6) expect(at(hm, r, i)).toBe(at(lying, r, i));
+      }
+    const mid = cols >> 1;
+    expect(at(hm, 0, mid)).toBeCloseTo(3.2, 5);
+    expect(at(hm, rows - 1, mid)).toBeGreaterThan(2.7);
+    expect(at(hm, rows - 1, 0)).toBeCloseTo(3.2, 5);
+    // all the way round: the rim keeps its full thickness, the picture gives only what the border lacks
+    const tube = heightMap({ ...fine, prints, wrapRadius: 25 }, white);
+    expect(at(tube, rows - 1, mid)).toBeCloseTo(3.2, 5);
+    for (let r = 1; r < rows; r++) {
+      expect(at(tube, r, mid) - at(tube, r - 1, mid)).toBeLessThanOrEqual(step + 1e-5);
+      if (r * step < fine.height - 2.4 - 1e-6) expect(at(tube, r, mid)).toBe(at(lying, r, mid));
+    }
+  });
 });

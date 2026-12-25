@@ -24,6 +24,11 @@ export interface PanelSpec {
   curve?: 'light' | 'linear';
   /** Grid spacing in mm. */
   resolution: number;
+  /**
+   * Which way it prints standing: 'up' as it is, 'down' on its top edge. The border over the
+   * picture then thickens at 45° instead of hanging out as a ledge. Left out: it prints lying.
+   */
+  prints?: 'up' | 'down';
   /** Runs all the way round a cylinder with this back radius (see wrapMesh): no side margins. */
   wrapRadius?: number;
   /** With wrapRadius: only part of the way round (an arc), with side margins. */
@@ -255,7 +260,11 @@ export function heightMap(spec: PanelSpec, lum: Luminance | null, back: Luminanc
   const sph = spec.sphere;
   const rm = (spec.wrapRadius ?? 0) + T / 2;
   const lat: [number, number] = sph ? [(sph.band[0] + sph.sMid) / rm, (sph.band[1] + sph.sMid) / rm] : [0, 0];
-  for (let j = 0; j < rows; j++) {
+  // rows in printing order, so the border can build on the row printed before it
+  const up = spec.prints === 'up';
+  const before = up ? cols : -cols;
+  for (let r = 0; r < rows; r++) {
+    const j = up ? rows - 1 - r : r;
     const y = H / 2 - (j * H) / (rows - 1);
     for (let i = 0; i < cols; i++) {
       const x = -W / 2 + (i * W) / (cols - 1);
@@ -286,6 +295,12 @@ export function heightMap(spec: PanelSpec, lum: Luminance | null, back: Luminanc
       if (inPicture) {
         const l = lum ? sample(lum, (x + pw / 2) / pw, (ph / 2 - y) / ph) : 1;
         t = thicknessFor(l, t0, T, spec.curve);
+        // all the way round there are no side borders to keep the size, so the rim must reach full
+        // thickness: where the border is too low for that, the picture's last rows start the rise
+        if (round && spec.prints) t = Math.max(t, T - (H - (r * H) / (rows - 1)));
+      } else if (spec.prints && r > 0) {
+        // no more than 45° out over the row below, in the border, so the picture stays as it is
+        t = Math.min(T, data[j * cols + i + before] + H / (rows - 1));
       }
       data[j * cols + i] = t;
     }

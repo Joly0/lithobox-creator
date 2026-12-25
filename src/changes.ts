@@ -14,6 +14,18 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-25',
+    items: [
+      {
+        en: 'Cleaner top borders on pictures that print standing up: the border above the picture now gets thicker gradually instead of sticking out all at once, so it should no longer leave hanging strings. Above bright parts of the picture, the lower part of the border lets a little light through.',
+        de: 'Sauberere obere Ränder bei Bildern, die stehend gedruckt werden: Der Rand über dem Bild wird jetzt nach und nach dicker, statt auf einmal vorzustehen. So sollten dort keine Fäden mehr herunterhängen. Über hellen Bildstellen lässt der untere Teil des Randes etwas Licht durch.',
+        fr: 'Des bords supérieurs plus propres sur les images imprimées debout : le bord au-dessus de l’image s’épaissit maintenant peu à peu au lieu de dépasser d’un coup. Il ne devrait donc plus y avoir de fils qui pendent. Au-dessus des zones claires de l’image, le bas du bord laisse passer un peu de lumière.',
+        es: 'Bordes superiores más limpios en las imágenes que se imprimen de pie: el borde sobre la imagen ahora se engrosa poco a poco en lugar de sobresalir de golpe. Así no deberían quedar hilos colgando. Sobre las zonas claras de la imagen, la parte baja del borde deja pasar un poco de luz.',
+        it: 'Bordi superiori più puliti nelle immagini che si stampano in piedi: il bordo sopra l’immagine ora diventa più spesso poco a poco invece di sporgere di colpo. Così non dovrebbero più restare fili penzolanti. Sopra le zone chiare dell’immagine, la parte bassa del bordo lascia passare un po’ di luce.',
+      },
+    ],
+  },
+  {
     date: '2026-12-23',
     items: [
       {
