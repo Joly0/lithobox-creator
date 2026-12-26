@@ -28,7 +28,7 @@ it('reports the same problem once per visit, and its error with it', async () =>
   trackProblem('preview-failed', { shape: 'box' }, 'out of memory');
   trackProblem('preview-failed', { shape: 'arc' });
   expect(umami.track.mock.calls).toEqual([
-    ['preview-failed', { shape: 'box' }],
+    ['preview-failed', { shape: 'box', error: 'out of memory' }],
     ['preview-failed', { shape: 'arc' }],
   ]);
   expect(umami.captureException).toHaveBeenCalledOnce();

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { blockExternals, built, download, loadSamples, open } from './helpers';
 
@@ -86,4 +87,37 @@ test('a synchronous post failure cancels refinement of a photo preview', async (
   await page.clock.runFor(1000);
   await expect(page.locator('body')).toHaveAttribute('data-attempts', '2');
   await expect(page.locator('body')).not.toHaveClass(/busy/);
+});
+
+/** Serve the site as a page from before an update sees it: the preview's own files are gone. */
+async function withoutPreviewFiles(page: Page, gone: () => boolean): Promise<void> {
+  await page.route(/\/assets\/(worker|viewer)-[^/]*\.js/, (route) => (gone() ? route.fulfill({ status: 404 }) : route.continue()));
+}
+
+test('a page from before an update loads the new version once and keeps the settings', async ({ page }) => {
+  let documents = 0;
+  await withoutPreviewFiles(page, () => documents < 3);
+  await page.route((url) => url.pathname === '/', async (route) => {
+    // the first page names another main script than the site does from then on
+    if (++documents > 1) return route.continue();
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/(<script type="module"[^>]* src="[^"]+)"/, '$1?old"');
+    await route.fulfill({ response, body });
+  });
+  await open(page, '/#s=shade');
+  await expect.poll(() => documents, { timeout: 30_000 }).toBe(3); // the old page, its check, the new page
+  await built(page);
+  await expect(page).toHaveURL(/#s=shade/);
+  await expect(page.locator('body')).not.toHaveClass(/no-3d/);
+  expect(documents).toBe(3);
+});
+
+test('a preview that cannot load on the current version explains itself without a reload', async ({ page }) => {
+  let documents = 0;
+  page.on('request', (r) => { if (r.isNavigationRequest()) documents++; });
+  await withoutPreviewFiles(page, () => true);
+  await open(page, '/#s=shade');
+  await expect(page.locator('#statusError')).not.toBeEmpty();
+  await expect(page.locator('body')).toHaveClass(/no-3d/);
+  expect(documents).toBe(1);
 });

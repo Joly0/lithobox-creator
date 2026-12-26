@@ -31,6 +31,7 @@ import { renderFeedback, wireFeedback } from './ui/feedback';
 import { renderRating, wireRating } from './ui/rating';
 import { wireDownloads } from './ui/downloads';
 import { changedValues, hashFor, readHash } from './ui/hash';
+import { reloadIfOutdated } from './ui/outdated';
 import { setUpViewer } from './ui/viewerSetup';
 import type { LampMap } from './ui/lampmaterial';
 import { keepViewToggles, wireViewControls } from './ui/viewControls';
@@ -66,7 +67,7 @@ let reframe = false;
 {
   // the page's own language before the first render; a failed fetch leaves English
   const lang = detectLanguage();
-  await loadLanguage(lang).catch(() => {});
+  await loadLanguage(lang).catch(() => void reloadIfOutdated());
   setLanguage(lang);
 }
 
@@ -117,12 +118,16 @@ const preview = new BuildCoordinator({
     renderInfo(r);
     notices.built(r, ms, lastRes);
   },
-  failed(message) {
+  failed(message, pictureError) {
     downloads.forgetFailure();
     pictures.slotsUnavailable();
     notices.buildFailed(message);
     // without a message a picture could not be read
-    trackProblem('preview-failed', { shape: shape.id, reason: message === undefined ? 'picture' : 'build' }, message);
+    const data = { shape: shape.id, reason: message === undefined ? 'picture' : 'build' };
+    const report = () => trackProblem('preview-failed', data, message ?? pictureError);
+    // nothing was ever built: the page may be older than the site
+    if (message === undefined || preview.last) report();
+    else void reloadIfOutdated().then((reloading) => reloading || report());
   },
   printing: notices.printing,
   showPrint,

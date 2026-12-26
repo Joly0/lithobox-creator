@@ -14,6 +14,18 @@ export interface ChangeDay {
 
 export const CHANGES: ChangeDay[] = [
   {
+    date: '2026-12-26',
+    items: [
+      {
+        en: 'Coming back after an update works again: if a tab from an earlier visit is too old to show the preview, the page now loads the new version by itself. Your settings and photos stay.',
+        de: 'Zurückkommen nach einem Update klappt wieder: Ist ein Tab von einem früheren Besuch zu alt für die Vorschau, lädt die Seite jetzt von selbst die neue Version. Deine Einstellungen und Fotos bleiben erhalten.',
+        fr: 'Revenir après une mise à jour fonctionne de nouveau : si un onglet d’une visite précédente est trop ancien pour afficher l’aperçu, la page charge maintenant elle-même la nouvelle version. Vos réglages et vos photos sont conservés.',
+        es: 'Volver después de una actualización funciona de nuevo: si una pestaña de una visita anterior es demasiado antigua para mostrar la vista previa, la página ahora carga sola la nueva versión. Tus ajustes y fotos se conservan.',
+        it: 'Tornare dopo un aggiornamento funziona di nuovo: se una scheda di una visita precedente è troppo vecchia per mostrare l’anteprima, la pagina ora carica da sola la nuova versione. Le tue impostazioni e le tue foto restano.',
+      },
+    ],
+  },
+  {
     date: '2026-12-25',
     items: [
       {

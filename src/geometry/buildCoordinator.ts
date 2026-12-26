@@ -17,7 +17,8 @@ interface BuildView {
   setPreview(result: BuildResult, printView: boolean): void;
   ready(): void;
   built(result: BuildResult, ms: number, resolution: number): void;
-  failed(message?: string): void;
+  /** Without a message a picture could not be read: `pictureError` says why. */
+  failed(message?: string, pictureError?: unknown): void;
   printing(): void;
   showPrint(result: BuildResult): void;
   printFailed(message: string): void;
@@ -101,8 +102,8 @@ export class BuildCoordinator {
       // Arm after sampling but before posting so a synchronous worker failure can cancel it.
       if (resolution === undefined) this.refineTimer = setTimeout(() => this.refine(), REFINE_DELAY);
       this.client.request({ revision, shape: this.design.shape, params: this.design.params, pictures, resolution });
-    } catch {
-      if (current()) this.failed(revision);
+    } catch (error) {
+      if (current()) this.failed(revision, undefined, error);
     } finally {
       if (current()) {
         this.sampling = undefined;
@@ -132,13 +133,13 @@ export class BuildCoordinator {
     this.view.built(result, ms, resolution);
   }
 
-  private failed(revision: number, message?: string): void {
+  private failed(revision: number, message?: string, pictureError?: unknown): void {
     if (revision !== this.revision) return;
     clearTimeout(this.refineTimer);
     this.sampling = undefined;
     this.updateBusy();
     this.readiness.finish(revision, false);
-    this.view.failed(message);
+    this.view.failed(message, pictureError);
   }
 
   /** Snapshot before decoding so later edits cannot change a download in progress. */

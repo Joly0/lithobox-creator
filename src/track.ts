@@ -23,15 +23,15 @@ const reported = new Set<string>();
 
 /**
  * Something that got in a person's way. Counted once per visit for the same data, so dragging
- * a slider doesn't repeat it. An `error` also goes to Umami's error list with its message:
+ * a slider doesn't repeat it. An `error` adds its message, and also goes to Umami's error list:
  * never pass one that can hold a file name or anything typed.
  */
 export function trackProblem(event: string, data: Record<string, string>, error?: unknown): void {
+  const err = error === undefined || error instanceof Error ? error : new Error(String(error));
+  if (err) data = { ...data, error: err.message };
   const key = JSON.stringify([event, data]);
   if (reported.has(key)) return;
   reported.add(key);
   track(event, data);
-  if (error === undefined) return;
-  const err = error instanceof Error ? error : new Error(String(error));
-  send((umami) => umami.captureException(err, { tags: { event, ...data }, fingerprint: [event, err.message] }));
+  if (err) send((umami) => umami.captureException(err, { tags: { event, ...data }, fingerprint: [event, err.message] }));
 }

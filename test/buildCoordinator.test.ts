@@ -166,7 +166,7 @@ describe('preview scheduling', () => {
     worker.postMessage.mockImplementation(() => { throw new Error('blocked'); });
     await advance(530);
     expect(await preview.wait()).toBe(false);
-    expect(view.failed).toHaveBeenCalledWith('blocked');
+    expect(view.failed).toHaveBeenCalledWith('blocked', undefined);
     expect(view.busy).toHaveBeenLastCalledWith(false);
     expect(worker.postMessage).toHaveBeenCalledTimes(2);
   });
